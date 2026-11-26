@@ -1,0 +1,67 @@
+# Orange Accesorios Acanceh — Plan de trabajo del sitio web
+
+> Estado (26-nov-2026): **sitio público y panel listos con los datos reales del brief** (`docs/BRIEF_NEGOCIO.md`),
+> probados con la vista local. Falta: repositorio propio, base de datos (Neon), publicación en Vercel y confirmar
+> con la dueña los datos de §2.2.
+
+## 1. Objetivo
+Página de alto impacto visual para el taller de celulares y tienda de accesorios **Orange** en Acanceh, Yucatán.
+Dos puntos fuertes: **reparación** (celulares y laptops; también tablets) y **venta** de accesorios y gadgets.
+Qué hace: cotizador de reparación por WhatsApp, proceso de reparación, tienda con carrito → pedido por WhatsApp,
+novedades, ubicación con mapa, horario y un panel para editar todo. Fuera de alcance: pagos en línea, cuentas de clientes,
+seguimiento de órdenes de reparación, envíos.
+
+## 2. Datos del negocio (fuente: `docs/BRIEF_NEGOCIO.md`)
+### 2.1 Usados en el sitio
+| Dato | Valor |
+|---|---|
+| Nombre | Orange (Orange Accesorios Acanceh) · eslogan «Tu tienda de confianza» |
+| Logo | Naranja con circuito «ORANGE ACANCEH» (`assets/logo-orange-acanceh.png`, símbolo en `assets/logo-mark*.webp`) |
+| Dirección | Calle 21 x 26 y 28, Centro, Acanceh, Yucatán, C.P. 97380 · al ladito del Six Sol, a media cuadra del Oxxo |
+| Mapa | 20.81393, -89.45716 · https://maps.app.goo.gl/kNRKCCShMMkfcmTR6 |
+| WhatsApp fundas y accesorios | 999 446 9278 (`settings.wa`) — pedidos de la tienda |
+| WhatsApp cotizaciones y reparaciones | 999 409 0309 (`settings.waRepair`) — cotizador, tarjetas y llamado final |
+| Atención | Solo por WhatsApp, no responden llamadas (aviso superior y en contacto) |
+| Facebook | https://www.facebook.com/profile.php?id=61574602543462 |
+| Pago | Tarjeta y transferencias |
+| Reparaciones | Pantalla y touch · centro de carga · micrófono · liberaciones y desbloqueos · flasheos · nivel componente · laptops |
+| Tienda | Fundas, micas, cargadores y cables, audífonos, bocinas, memorias y USB, power banks, soportes, celulares, tablets, laptops, smartwatch, cámaras WiFi, iluminación LED, auto y radio, hogar y más |
+| Cifras | 5.0 en Google (3 reseñas), reparando desde 2019 (DENUE), ~730 seguidores en Facebook |
+
+### 2.2 Por confirmar con la dueña antes de publicar
+- **Horario**: las fuentes no coinciden; se muestra «Lunes a domingo 10:00 am – 9:30 pm» con etiqueta «ejemplo» y sin «Abierto ahora».
+- **Precios**: el negocio no los publica; todo sale «Consultar precio» / «Precio según modelo» (no inventar).
+- ¿Se usa también el WhatsApp 999 433 3042? ¿Reparan tablets? (el cliente dijo que sí; el brief solo menciona celulares y laptops).
+- Fotos reales de productos y del local (las ilustraciones son provisionales); logo en vector si existe.
+- Mascota en PNG sin fondo (la actual es un recorte del concepto) y quitar el logo de Apple del celular que sostiene.
+- Cifras: actualizar seguidores y reseñas cuando cambien.
+- Nombre de la dueña: no se muestra en el sitio.
+
+## 3. Identidad visual
+Negro `#0B0B0D` + naranja `#FF7A1A`, hoja clara `#F6F2EF` para la tienda. Nunito 900 (títulos), Plus Jakarta Sans (texto),
+JetBrains Mono (etiquetas). Botones píldora con relleno, mosaicos de vidrio con brillo naranja, mascota protagonista.
+Movimiento: intro «cargando batería» con el logo, título letra por letra, mascota que flota y sigue al puntero,
+mosaicos flotantes, cinta que reacciona al scroll, celular estrellado que se repara al avanzar los pasos, tienda que sube
+como tarjeta, cortinilla circular naranja entre páginas. Tono cercano («Pásale, pásale»).
+
+## 4. Mapa del sitio
+| Ruta | Contenido |
+|---|---|
+| `/` | Portada · cinta · cotizador · proceso · tienda · novedades · cifras · ubicación · llamado final |
+| `/reparacion` | Cotizador · proceso · tarjetas de reparación |
+| `/tienda` | Categorías con ilustración, búsqueda, orden, ficha, carrito → WhatsApp de accesorios |
+| `/novedades`, `/noticia/<id>` | Publicaciones |
+| `/contacto` | Horario, dirección y referencias, dos WhatsApp, mapa embebido, pagos |
+| `/admin` | Panel |
+
+## 5. Siguientes pasos
+1. Crear el repositorio `orange` en GitHub y subir este proyecto.
+2. Confirmar §2.2 con la dueña.
+3. Base en Neon (`npm run migrate` + `npm run seed`) y proyecto en Vercel con las variables del README.
+4. Cargar fotos y existencias reales desde el panel; quitar las publicaciones de ejemplo; dominio.
+
+## 6. Calidad
+Cada cambio: prueba de uso real (`npm run prueba` con `PRECIOS=1 npm run vista`) + revisión visual en 1440 y 390 px +
+revisión por un agente de control de calidad. Primera revisión de QA (26-nov-2026): 16 hallazgos, corregidos los
+críticos e importantes (menú de celular tras scroll, estadísticas, ilustraciones por categoría, campos sin uso en el panel,
+equipos como interruptores, animaciones encimadas, foco en diálogos, href escapados, vista local segura).

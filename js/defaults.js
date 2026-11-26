@@ -1,0 +1,186 @@
+/* Orange Accesorios Acanceh — contenido inicial y valores por defecto de TODO lo editable desde el panel.
+   - En el navegador: los ajustes guardados en la base se combinan sobre estos (si falta una llave nueva, se usa la de aquí).
+   - En Node (scripts/seed.js): se usa para cargar la base por primera vez.
+   Datos del negocio: brief del 26-nov-2026 (PLAN_DE_TRABAJO.md §2). El negocio NO publica precios: todo va en 0
+   («Precio según modelo» / «Consultar precio») y se cotiza por WhatsApp. Lo no confirmado lleva pending / hoursPending. */
+(function (root) {
+  const DEFAULTS = {
+    "settings": {
+      "name": "Orange",
+      "tagline": "Accesorios y reparación · Acanceh",
+      "city": "Acanceh, Yucatán",
+      "wa": "529994469278",
+      "waRepair": "529994090309",
+      "waOnly": "Solo atendemos por WhatsApp, no respondemos llamadas.",
+      "payments": "Aceptamos pagos con tarjeta y transferencias.",
+      "address": "Calle 21 x 26 y 28, Centro, Acanceh, Yucatán, C.P. 97380",
+      "addressRef": "Al ladito del Six Sol, a media cuadra del Oxxo Acanceh.",
+      "coords": "20.81393,-89.45716",
+      "mapsUrl": "https://maps.app.goo.gl/kNRKCCShMMkfcmTR6",
+      "facebook": "https://www.facebook.com/profile.php?id=61574602543462",
+      "instagram": "",
+      "email": "",
+      "tz": "America/Merida",
+      "teamPhotos": [],
+      "hours": [
+        { "d": "Lunes a domingo", "h": "10:00 am – 9:30 pm" }
+      ],
+      "hoursPending": true,
+      "categories": [
+        "Fundas", "Micas", "Cargadores y cables", "Audífonos", "Bocinas", "Memorias y USB",
+        "Power banks", "Soportes", "Celulares", "Tablets", "Laptops", "Smartwatch",
+        "Cámaras WiFi", "Iluminación LED", "Auto y radio", "Hogar y más"
+      ],
+      "catArt": {
+        "Fundas": "assets/prod/funda.svg",
+        "Micas": "assets/prod/mica.svg",
+        "Cargadores y cables": "assets/prod/cargador.svg",
+        "Audífonos": "assets/prod/audifonos.svg",
+        "Bocinas": "assets/prod/bocina.svg",
+        "Memorias y USB": "assets/prod/memoria.svg",
+        "Power banks": "assets/prod/powerbank.svg",
+        "Soportes": "assets/prod/soporte.svg",
+        "Celulares": "assets/prod/celular.svg",
+        "Tablets": "assets/prod/tablet.svg",
+        "Laptops": "assets/prod/laptop.svg",
+        "Smartwatch": "assets/prod/reloj.svg",
+        "Cámaras WiFi": "assets/prod/camara.svg",
+        "Iluminación LED": "assets/prod/lampara.svg",
+        "Auto y radio": "assets/prod/radio.svg",
+        "Hogar y más": "assets/prod/accesorios.svg"
+      },
+      "sections": {
+        "diagnostico": true,
+        "proceso": true,
+        "tienda": true,
+        "novedades": true,
+        "instalaciones": true,
+        "entrenadores": true,
+        "team": false,
+        "ubicacion": true
+      },
+      "theme": { "accent": "#FF7A1A", "bg": "#0B0B0D", "surface": "#1A1A1F" },
+      "logo": "",
+      "announce": { "on": true, "text": "Solo atendemos por WhatsApp · no respondemos llamadas" },
+      "hero": {
+        "kicker": "Orange Accesorios · Acanceh, Yucatán",
+        "title1": "Tu celular",
+        "title2": "en las mejores",
+        "title3": "manos",
+        "sub": "Reparamos celulares y laptops, y tenemos los accesorios y gadgets que buscas. Tu tienda de confianza.",
+        "checks": ["Reparación de celulares y laptops", "Fundas, micas, audífonos y más", "Pago con tarjeta y transferencia"],
+        "image": "assets/mascota/mascota-saluda-760.webp",
+        "bgImage": "",
+        "btn1": "Cotiza tu reparación",
+        "btn2": "Ver tienda",
+        "pills": [
+          "Servicio técnico|Hasta nivel componente",
+          "Cotiza por WhatsApp|Sin llamadas, sin vueltas",
+          "Tarjeta y transferencia|Formas de pago",
+          "En Acanceh|Calle 21 x 26 y 28"
+        ],
+        "video": "",
+        "videoMobile": ""
+      },
+      "texts": {
+        "diagnostico": { "k": "Cotiza en 3 toques", "t": "¿Qué le pasó a tu equipo?", "s": "Elige el equipo y la falla, escribe el modelo y mándanos tu cotización por WhatsApp." },
+        "proceso": { "k": "Así trabajamos", "t": "De roto a como nuevo", "s": "" },
+        "planes": { "k": "Servicio técnico", "t": "Reparaciones", "s": "Celulares, tablets y laptops. El precio depende de la marca y el modelo: te cotizamos por WhatsApp." },
+        "tienda": { "k": "Todo lo que necesitas en un solo lugar", "t": "Explora nuestra tienda", "s": "" },
+        "novedades": { "k": "Lo nuevo en Orange", "t": "Novedades", "s": "Lo que va llegando a la tienda y consejos para cuidar tu equipo." },
+        "instalaciones": { "k": "Donde pasa la magia", "t": "Nuestro taller", "s": "" },
+        "team": { "k": "Así es Orange", "t": "Orange en fotos", "s": "" },
+        "equipo": { "k": "Quien repara tu equipo", "t": "Nuestro equipo", "s": "Escríbenos directo por WhatsApp." },
+        "ubicacion": { "k": "Pásale, pásale", "t": "Ubicación y horario", "s": "" },
+        "pagePlanes": { "k": "Celulares · tablets · laptops", "t": "Reparación", "s": "Pantallas, centros de carga, micrófonos, liberaciones, flasheos y reparación a nivel componente." },
+        "pageTienda": { "k": "Accesorios y gadgets", "t": "Tienda", "s": "Arma tu pedido y envíalo por WhatsApp. Te confirmamos disponibilidad y precio." },
+        "pageInst": { "k": "Donde pasa la magia", "t": "El taller", "s": "" },
+        "pageContacto": { "k": "Pásale, pásale", "t": "Contacto", "s": "Estamos en el centro de Acanceh. Atendemos solo por WhatsApp." },
+        "plansNote": "¿No ves la falla de tu equipo?",
+        "orderNote": "Te confirmamos disponibilidad y precio por WhatsApp. Pagas con tarjeta o transferencia.",
+        "join": "Cotiza tu reparación",
+        "featuredRibbon": "Lo más pedido",
+        "stats": { "k": "Orange en números", "t": "Tu tienda de confianza", "s": "" },
+        "cta2": "Pásale a la tienda o escríbenos por WhatsApp y te ayudamos.",
+        "assistantHi": "¡Hola! Soy Orange, tu asistente virtual. ¿En qué te ayudo?"
+      },
+      "steps": [
+        "Cotización|Nos escribes por WhatsApp con el modelo y la falla, y te decimos el precio antes de reparar.",
+        "Diagnóstico|Revisamos tu equipo en el taller para encontrar la falla real.",
+        "Reparación|Cambiamos la pieza o reparamos a nivel componente.",
+        "Entrega|Te avisamos por WhatsApp cuando está listo para que pases por él."
+      ],
+      "cta": { "title": "¿Tu celular necesita ayuda?", "btn": "Cotiza por WhatsApp", "bgImage": "" },
+      "footer": { "slogan": "Tu tienda de confianza. Reparación de celulares y laptops, accesorios y gadgets en Acanceh, Yucatán.", "privacy": "" },
+      "seo": {
+        "title": "Orange Accesorios Acanceh · Reparación de celulares y accesorios",
+        "description": "Reparación de celulares y laptops en Acanceh, Yucatán: pantallas, centros de carga, liberaciones y más. Fundas, micas, audífonos, bocinas, power banks y gadgets. Cotiza por WhatsApp."
+      },
+      "pageBg": "",
+      "artBg": { "planes": "", "tienda": "", "instalaciones": "", "contacto": "" },
+      "art": {
+        "inicio": "assets/mascota/mascota-saluda-760.webp",
+        "planes": "assets/mascota/mascota-pulgar-760.webp",
+        "tienda": "assets/mascota/mascota-saluda-760.webp",
+        "instalaciones": "assets/mascota/mascota-pulgar-760.webp",
+        "contacto": "assets/mascota/mascota-pulgar-760.webp"
+      },
+      "marquee": ["Pantallas y touch", "Centros de carga", "Liberaciones", "Fundas", "Micas", "Audífonos", "Bocinas", "Power banks", "Laptops"],
+      "stats": ["5.0|Calificación en Google", "2019|Reparando celulares desde", "730+|Seguidores en Facebook"],
+      "fx": { "intro": true, "motion": true, "cursor": true }
+    },
+    "posts": [
+      {
+        "id": "p1", "title": "Orange ya está en línea", "tag": "Novedad", "cover": "assets/prod/celular.svg",
+        "excerpt": "Ve los accesorios desde tu celular, arma tu pedido y confírmalo por WhatsApp.",
+        "body": "Ahora puedes ver lo que tenemos en la tienda desde la página.\n\nAgrega lo que necesitas al pedido, escribe tu nombre y envíalo por WhatsApp. Te confirmamos disponibilidad y precio.\n\nPara reparaciones, usa el cotizador: eliges el equipo y la falla, y nos mandas el modelo.",
+        "date": "2026-11-26", "active": true, "demo": true
+      },
+      {
+        "id": "p2", "title": "¿Se mojó tu celular? Qué hacer (y qué no)", "tag": "Consejo", "cover": "assets/prod/pantalla.svg",
+        "excerpt": "Apágalo, no lo cargues y no lo metas al arroz. Escríbenos lo antes posible.",
+        "body": "Lo primero: apágalo y no intentes cargarlo. La corriente con humedad es lo que más daña la placa.\n\nSécalo por fuera con un paño, quita la funda y la charola de la SIM.\n\nEl arroz no saca la humedad de adentro y deja polvo en los puertos. Escríbenos por WhatsApp para revisarlo cuanto antes.",
+        "date": "2026-11-20", "active": true, "demo": true
+      },
+      {
+        "id": "p3", "title": "Fundas para iPhone y Samsung", "tag": "Accesorios", "cover": "assets/prod/funda.svg",
+        "excerpt": "De silicón, MagSafe, con glitter y de personajes. Pregunta por tu modelo.",
+        "body": "Tenemos fundas de silicón para iPhone 11, 12, 13 y 14 y para Samsung S24, S25 y S26 Ultra, además de MagSafe, con glitter y de personajes.\n\nLas de uso rudo son bajo consulta. Escríbenos con tu modelo exacto y te decimos qué hay.",
+        "date": "2026-11-12", "active": true, "demo": true
+      }
+    ],
+    "plans": [
+      { "id": "r1", "name": "Pantalla y touch", "icon": "pantalla", "devices": ["Celular", "Tablet", "Laptop"], "sub": "Cristal roto, touch que no responde, manchas o pantalla en negro", "price": 0, "per": "", "time": "", "perks": ["Cambio de pantalla y touch", "Cotización por WhatsApp antes de reparar"], "featured": true, "active": true, "pending": false },
+      { "id": "r2", "name": "Centro de carga", "icon": "carga", "devices": ["Celular", "Tablet", "Laptop"], "sub": "No carga, carga lento o hay que mover el cable", "price": 0, "per": "", "time": "", "perks": ["Cambio de centro de carga", "Cotización por WhatsApp antes de reparar"], "featured": false, "active": true, "pending": false },
+      { "id": "r3", "name": "Micrófono", "icon": "audio", "devices": ["Celular", "Tablet", "Laptop"], "sub": "En las llamadas no te escuchan o se oye bajito", "price": 0, "per": "", "time": "", "perks": ["Cambio de micrófono", "Cotización por WhatsApp antes de reparar"], "featured": false, "active": true, "pending": false },
+      { "id": "r4", "name": "Liberación y desbloqueo", "icon": "candado", "devices": ["Celular", "Tablet"], "sub": "Equipo bloqueado o que no acepta tu compañía", "price": 0, "per": "", "time": "", "perks": ["Liberaciones y desbloqueos", "Pregunta si aplica para tu modelo"], "featured": false, "active": true, "pending": false },
+      { "id": "r5", "name": "Flasheo", "icon": "sistema", "devices": ["Celular", "Tablet"], "sub": "Se traba, se reinicia solo o se quedó en el logo", "price": 0, "per": "", "time": "", "perks": ["Reinstalación del sistema", "Cotización por WhatsApp antes de reparar"], "featured": false, "active": true, "pending": false },
+      { "id": "r6", "name": "Nivel componente", "icon": "chip", "devices": ["Celular", "Tablet", "Laptop"], "sub": "No enciende o falla la placa: reparamos el componente dañado", "price": 0, "per": "", "time": "", "perks": ["Reparación a nivel componente", "Requiere revisión del equipo"], "featured": false, "active": true, "pending": false },
+      { "id": "r7", "name": "Laptop", "icon": "teclado", "devices": ["Laptop"], "sub": "Laptops y netbooks: cuéntanos qué le pasa", "price": 0, "per": "", "time": "", "perks": ["Reparación de laptops y netbooks", "Cotización por WhatsApp antes de reparar"], "featured": false, "active": true, "pending": false }
+    ],
+    "products": [
+      { "id": "x1", "name": "Funda de silicón", "cat": "Fundas", "price": 0, "img": "assets/prod/funda.svg", "desc": "Para iPhone 11 a 14 y Samsung S24, S25 y S26 Ultra. También MagSafe, con glitter y de personajes. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": true, "demo": true },
+      { "id": "x2", "name": "Mica templada", "cat": "Micas", "price": 0, "img": "assets/prod/mica.svg", "desc": "Protege la pantalla de golpes y rayones. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
+      { "id": "x3", "name": "Mica de hidrogel", "cat": "Micas", "price": 0, "img": "assets/prod/mica.svg", "desc": "Mica flexible de hidrogel. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x4", "name": "Cargador y cable", "cat": "Cargadores y cables", "price": 0, "img": "assets/prod/cargador.svg", "desc": "Cargadores, cables y adaptadores USB-C, micro-USB y Lightning.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
+      { "id": "x5", "name": "Audífonos inalámbricos", "cat": "Audífonos", "price": 0, "img": "assets/prod/audifonos.svg", "desc": "Audífonos y auriculares, también con cancelación de ruido (ANC/ENC).", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
+      { "id": "x6", "name": "Bocina Bluetooth", "cat": "Bocinas", "price": 0, "img": "assets/prod/bocina.svg", "desc": "Bocinas portátiles e impermeables.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x7", "name": "Memoria SD", "cat": "Memorias y USB", "price": 0, "img": "assets/prod/memoria.svg", "desc": "Más espacio para fotos y videos. Pregunta por las capacidades.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x8", "name": "Memoria USB", "cat": "Memorias y USB", "price": 0, "img": "assets/prod/usb.svg", "desc": "Para llevar tus archivos a todos lados.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x9", "name": "Power bank 20,000 mAh", "cat": "Power banks", "price": 0, "img": "assets/prod/powerbank.svg", "desc": "Cargador portátil con cables integrados y carga rápida.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": true, "demo": true },
+      { "id": "x10", "name": "Soporte para auto y moto", "cat": "Soportes", "price": 0, "img": "assets/prod/soporte.svg", "desc": "Lleva tu celular a la vista mientras manejas.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x11", "name": "Smartwatch AMOLED", "cat": "Smartwatch", "price": 0, "img": "assets/prod/reloj.svg", "desc": "Pantalla AMOLED y resistente al agua.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": true, "demo": true },
+      { "id": "x12", "name": "Tablet Android con teclado", "cat": "Tablets", "price": 0, "img": "assets/prod/tablet.svg", "desc": "Incluye teclado y mouse inalámbrico. Pregunta por los modelos.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x13", "name": "Celulares", "cat": "Celulares", "price": 0, "img": "assets/prod/celular.svg", "desc": "Pregunta por los modelos disponibles.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x14", "name": "Laptops y netbooks", "cat": "Laptops", "price": 0, "img": "assets/prod/laptop.svg", "desc": "Venta y reparación. Pregunta por los modelos disponibles.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x15", "name": "Cámara WiFi inteligente", "cat": "Cámaras WiFi", "price": 0, "img": "assets/prod/camara.svg", "desc": "Vigila tu casa o negocio desde el celular.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x16", "name": "Lámpara solar LED", "cat": "Iluminación LED", "price": 0, "img": "assets/prod/lampara.svg", "desc": "Lámparas solares, de emergencia, reflectores y focos recargables.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x17", "name": "Autoestéreo MP3", "cat": "Auto y radio", "price": 0, "img": "assets/prod/radio.svg", "desc": "Reproductores MP3 para auto y radios.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x18", "name": "Controles y soportes para TV", "cat": "Hogar y más", "price": 0, "img": "assets/prod/accesorios.svg", "desc": "También mochilas, juguetes y accesorios para computadora.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true }
+    ],
+    "facilities": [],
+    "trainers": []
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = DEFAULTS;
+  else root.TF_DEFAULTS = DEFAULTS;
+})(typeof window !== 'undefined' ? window : globalThis);

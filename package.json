@@ -1,0 +1,26 @@
+{
+  "name": "orange-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Sitio web de Orange (taller de celulares, tecnología y accesorios): página estática + funciones serverless en Vercel + Neon Postgres.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "vista": "node tools/vista-local.js",
+    "prueba": "node tests/recorrido.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js",
+    "dev": "node scripts/dev-server.js",
+    "vendor:blob": "esbuild _blobclient.src.js --bundle --minify --format=iife --target=es2019 --outfile=vendor/blob-client.min.js",
+    "check": "node --check js/defaults.js && node --check js/store.js && node --check js/app.js && node --check js/fx.js && node --check js/admin.js && node --check api/_lib.js && node --check api/admin.js && node --check api/order.js && node --check api/video-token.js && node --check api/hit.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4",
+    "@vercel/blob": "^2.9.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

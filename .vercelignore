@@ -1,0 +1,6 @@
+scripts/
+db/
+.env.local
+tools/
+tests/
+*.md

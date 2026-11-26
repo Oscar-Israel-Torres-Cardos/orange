@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /api/site
+Allow: /api/img
+Disallow: /api/
