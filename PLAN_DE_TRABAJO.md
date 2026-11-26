@@ -33,7 +33,8 @@ seguimiento de órdenes de reparación, envíos.
 - **Precios**: el negocio no los publica; todo sale «Consultar precio» / «Precio según modelo» (no inventar).
 - ¿Se usa también el WhatsApp 999 433 3042? ¿Reparan tablets? (el cliente dijo que sí; el brief solo menciona celulares y laptops).
 - Fotos reales de productos y del local (las ilustraciones son provisionales); logo en vector si existe.
-- Mascota en PNG sin fondo (la actual es un recorte del concepto) y quitar el logo de Apple del celular que sostiene.
+- ~~Mascota en PNG sin fondo~~ (26-nov: llegaron limpias la mascota «pulgar» y los 6 stickers; la portada y la tienda
+  usan ahora «pulgar»). Falta, si existe, la mascota «saluda» limpia y sin logo de Apple (hoy queda solo como opción en el panel).
 - Cifras: actualizar seguidores y reseñas cuando cambien.
 - Nombre de la dueña: no se muestra en el sitio.
 

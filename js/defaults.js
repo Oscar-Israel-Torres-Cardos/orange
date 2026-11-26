@@ -69,7 +69,7 @@
         "title3": "manos",
         "sub": "Reparamos celulares y laptops, y tenemos los accesorios y gadgets que buscas. Tu tienda de confianza.",
         "checks": ["Reparación de celulares y laptops", "Fundas, micas, audífonos y más", "Pago con tarjeta y transferencia"],
-        "image": "assets/mascota/mascota-saluda-760.webp",
+        "image": "assets/mascota/mascota-pulgar-760.webp",
         "bgImage": "",
         "btn1": "Cotiza tu reparación",
         "btn2": "Ver tienda",
@@ -119,9 +119,9 @@
       "pageBg": "",
       "artBg": { "planes": "", "tienda": "", "instalaciones": "", "contacto": "" },
       "art": {
-        "inicio": "assets/mascota/mascota-saluda-760.webp",
+        "inicio": "assets/mascota/mascota-pulgar-760.webp",
         "planes": "assets/mascota/mascota-pulgar-760.webp",
-        "tienda": "assets/mascota/mascota-saluda-760.webp",
+        "tienda": "assets/mascota/mascota-pulgar-760.webp",
         "instalaciones": "assets/mascota/mascota-pulgar-760.webp",
         "contacto": "assets/mascota/mascota-pulgar-760.webp"
       },
