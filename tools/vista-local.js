@@ -5,7 +5,9 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PORT = Number(process.argv[2]) || 4180;
 const DEF = JSON.parse(JSON.stringify(require('../js/defaults.js')));
 if (process.env.PRECIOS) DEF.products.forEach((p, i) => { p.price = 99 + i * 50; }); // solo para probar el carrito
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain' };
+// mismos encabezados que en producción (vercel.json → «/(.*)»), para que la prueba detecte si la CSP bloquea algo
+const HDRS = Object.assign({}, ...((require('../vercel.json').headers || []).filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => ({ [h.key]: h.value }))));
 let num = 100; const ORD = [];
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -46,5 +48,5 @@ http.createServer((req, res) => {
   // solo archivos del sitio: nada fuera de la carpeta, ni ocultos (.git, .env), ni código del servidor
   const rel = f.slice(ROOT.length).split(path.sep);
   if (!f.startsWith(ROOT + path.sep) || rel.some((x) => x.startsWith('.')) || ['api', 'scripts', 'db', 'node_modules', 'tools', 'tests'].includes(rel[1]) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('no'); }
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+  res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }, HDRS)); fs.createReadStream(f).pipe(res);
 }).listen(PORT, '127.0.0.1', () => console.log('Orange (vista local) en http://localhost:' + PORT));

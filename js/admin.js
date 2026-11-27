@@ -196,7 +196,7 @@
     A.teamBusy = true; A.uploading = (A.uploading || 0) + 1; let added = 0;
     try {
       try { if (!(await DB.api('/api/auth')).admin) { TF.toast('Tu sesión expiró. Vuelve a entrar.'); A.authed = false; redo(); return; } } catch (e) { TF.toast('Sin conexión. Inténtalo de nuevo.'); return; }
-      const B = await blobLib(), toBlob = async (u) => (await fetch(u)).blob();
+      const B = await blobLib(), toBlob = async (u) => { const [h, b64] = String(u).split(','), bin = atob(b64), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: (h.match(/^data:([^;]+)/) || [])[1] || 'image/jpeg' }); }; // sin fetch(data:): la CSP no lo permite
       for (let n = 0; n < files.length; n++) {
         const f = files[n];
         if (!$('#team-val')) break;
@@ -451,7 +451,7 @@
       ${panel('Fotos del local', F(['teamPhotos', 'Fotos', 'teamphotos', 'full']), 'Se muestran en la portada, en este orden. Usa el bote para quitar una foto y ‹ para moverla antes. Si salen clientes, que hayan aceptado aparecer; evita fotos donde se identifique a menores.')}
       ${panel('Portada (inicio)', [['hero.kicker', 'Texto pequeño superior', 'text', 'full'], ['hero.title1', 'Título · línea 1', 'text'], ['hero.title2', 'Título · línea 2', 'text'], ['hero.title3', 'Título · palabra grande en naranja', 'text'], ['hero.image', 'Mascota de la portada (sin fondo)', 'image?', 'full'], ['hero.checks', 'Lista con palomitas (una por línea, máximo 4)', 'lines', 'full'], ['hero.sub', 'Frase bajo el título', 'text', 'full'], ['hero.btn1', 'Botón principal (lleva a Reparación)', 'text'], ['hero.btn2', 'Botón secundario (lleva a Tienda)', 'text'], ['hero.pills', 'Tarjetas bajo la portada (una por línea, «Título|texto», máximo 4)', 'lines', 'full'], ['hero.bgImage', 'Foto de fondo de la portada (opcional; se oscurece)', 'image?', 'full']].map(F).join(''))}
       ${panel('Cinta y cifras', [['marquee', 'Palabras de la cinta en movimiento (una por línea)', 'lines', 'full', 'Vacío = sin cinta.'], ['texts.stats.k', 'Cifras · texto pequeño', 'text'], ['texts.stats.t', 'Cifras · título', 'text'], ['stats', 'Cifras', 'stats', 'full', 'Escribe la cifra y su texto. Usa solo datos reales de la tienda y actualízalos si cambian precios u horarios.'], ['texts.cta2', 'Frase bajo el título de la franja final', 'text', 'full']].map(F).join(''))}
-      ${panel('Efectos y animaciones', [['fx.motion', 'Animaciones al navegar y hacer scroll', 'switch'], ['fx.intro', 'Pantalla de bienvenida (1 vez por visita)', 'switch'], ['fx.cursor', 'Cursor animado (solo computadora)', 'switch']].map(F).join(''), 'En los teléfonos que tienen las animaciones desactivadas, se apagan solas.')}
+      ${panel('Efectos y animaciones', [['fx.motion', 'Animaciones al navegar y hacer scroll', 'switch'], ['fx.intro', 'Pantalla de bienvenida (1 vez por visita)', 'switch'], ['fx.cursor', 'Brillo neón al pasar el mouse o seleccionar', 'switch']].map(F).join(''), 'En los teléfonos que tienen las animaciones desactivadas, se apagan solas.')}
       ${panel('Aviso superior', [['announce.on', 'Mostrar barra de aviso arriba de la página', 'switch'], ['announce.text', 'Texto del aviso', 'text', 'full']].map(F).join(''), 'Úsala para promociones o avisos (p. ej. horario especial).')}
       ${panel('Textos de secciones', SEC_TEXTS.map(([k, n]) => `<div class="f full grp"><b>${n}</b></div>` + [[`texts.${k}.k`, 'Texto pequeño', 'text'], [`texts.${k}.t`, 'Título', 'text'], [`texts.${k}.s`, 'Descripción (opcional)', 'text', 'full']].map(F).join('')).join(''))}
       ${panel('Otros textos', [['texts.join', 'Botón del encabezado', 'text'], ['texts.featuredRibbon', 'Cinta de la reparación destacada', 'text'], ['texts.plansNote', 'Nota bajo el cotizador', 'text', 'full'], ['texts.assistantHi', 'Saludo del asistente (mascota)', 'text', 'full'], ['steps', 'Pasos del proceso (uno por línea, «Título|texto», máximo 4)', 'lines', 'full'], ['texts.orderNote', 'Nota del pedido (carrito)', 'text', 'full']].map(F).join(''))}
@@ -517,8 +517,9 @@
     if (!A.authed) {
       app.innerHTML = `<div class="login"><div class="box"><div class="logo" style="margin-bottom:18px">${TF.logoHtml('ADMIN')}</div>
         <p style="color:var(--muted);margin-bottom:14px">Panel de administración de ${esc(D().settings.name)}.</p>
-        <form data-a="noop" onsubmit="return false"><input id="pin" type="password" autocomplete="current-password" placeholder="Contraseña" style="margin-bottom:12px"><button class="ab solid" style="width:100%;justify-content:center" data-a="adm-login">Entrar</button></form>
+        <form data-a="noop"><input id="pin" type="password" autocomplete="current-password" placeholder="Contraseña" style="margin-bottom:12px"><button class="ab solid" style="width:100%;justify-content:center" data-a="adm-login">Entrar</button></form>
         <p style="margin-top:14px"><a href="#/" class="y">← Volver al sitio</a></p></div></div>`;
+      const fm = app.querySelector('.login form'); if (fm) fm.addEventListener('submit', (e) => e.preventDefault());
       const p = $('#pin'); if (p) { p.focus(); p.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); A.click(null, 'adm-login'); } }); }
       return;
     }

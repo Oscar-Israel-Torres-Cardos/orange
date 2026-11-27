@@ -8,13 +8,14 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const G = window.gsap, ST = window.ScrollTrigger, Split = window.SplitText;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
   if (G && ST) G.registerPlugin(ST); if (G && Split) G.registerPlugin(Split);
-  const opts = () => Object.assign({ intro: true, motion: true, cursor: true }, ((TF.DB.data || {}).settings || {}).fx || {});
+  // antes de que llegue /api/site se usan los ajustes de la visita anterior (tf_fx), para no animar si el dueño lo apagó
+  const cachedFx = () => { try { return JSON.parse(localStorage.getItem('tf_fx') || '{}') || {}; } catch (e) { return {}; } };
+  const opts = () => Object.assign({ intro: true, motion: true, cursor: true }, TF.DB.data ? (TF.DB.data.settings || {}).fx || {} : cachedFx());
   const on = () => !!(G && ST) && !reduce.matches && opts().motion !== false;
   const EO = 'expo.out';
 
-  let ctx = null, lenis = null, cleanups = [], introActive = false, heroTl = null, busy = false, cur = null;
+  let ctx = null, lenis = null, cleanups = [], introActive = false, heroTl = null, busy = false;
 
   /* ---------- scroll suave (solo escritorio con rueda; en táctil se usa el nativo) ---------- */
   const raf = (t) => { if (lenis) lenis.raf(t * 1000); };
@@ -45,31 +46,6 @@
   }
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  /* ---------- cursor (solo mouse) ---------- */
-  function cursorInit() {
-    if (cur || !G || !fine.matches || !on() || opts().cursor === false) return;
-    cur = document.createElement('div'); cur.className = 'cur'; cur.setAttribute('aria-hidden', 'true'); cur.innerHTML = '<i></i><b></b>';
-    document.body.appendChild(cur);
-    const dot = cur.firstChild, ring = cur.lastChild;
-    const dx = G.quickTo(dot, 'x', { duration: 0.08 }), dy = G.quickTo(dot, 'y', { duration: 0.08 });
-    const rx = G.quickTo(ring, 'x', { duration: 0.45, ease: 'power3' }), ry = G.quickTo(ring, 'y', { duration: 0.45, ease: 'power3' });
-    window.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      cur.classList.add('on'); dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY);
-      cur.classList.toggle('hov', !!(e.target.closest && e.target.closest('a,button,[role=button],input,select,textarea,label')));
-    }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', () => cur.classList.remove('on'));
-  }
-
-  /* ---------- luz que sigue al puntero (tarjetas de reparación y botones principales) ---------- */
-  document.addEventListener('pointermove', (e) => {
-    if (!e.target.closest) return;
-    const c = e.target.closest('[data-spot]');
-    if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }
-    const b = e.target.closest('.btn');
-    if (b) { const r = b.getBoundingClientRect(); b.style.setProperty('--bx', (e.clientX - r.left) + 'px'); b.style.setProperty('--by', (e.clientY - r.top) + 'px'); }
-  }, { passive: true });
-
   /* ---------- portada ---------- */
   function heroAnim() {
     const hero = $('.hero'); if (!hero) return;
@@ -90,7 +66,6 @@
     heroTl = tl;
     if (!introActive) tl.play();
     heroProgress(hero);
-    stageParallax(hero);
   }
   // parallax SIN estado: el progreso se calcula siempre desde scrollY (no queda pegado tras resize/pestaña oculta)
   let heroOff = null;
@@ -108,17 +83,6 @@
     heroOff = () => { ['scroll', 'resize', 'pageshow', 'orientationchange'].forEach((ev) => window.removeEventListener(ev, req)); document.removeEventListener('visibilitychange', req); if (rf) cancelAnimationFrame(rf); heroOff = null; };
     cleanups.push(() => heroOff && heroOff());
     calc();
-  }
-  // la mascota y los mosaicos siguen al puntero en sentidos opuestos (profundidad); solo con mouse
-  function stageParallax(hero) {
-    if (!fine.matches) return;
-    const m = $('[data-mascot]', hero), t = $('[data-tiles]', hero); if (!m || !t) return;
-    const mx = G.quickTo(m, 'x', { duration: 0.9, ease: 'power3' }), my = G.quickTo(m, 'y', { duration: 0.9, ease: 'power3' }), mr = G.quickTo(m, 'rotate', { duration: 0.9, ease: 'power3' });
-    const tx = G.quickTo(t, 'x', { duration: 1.1, ease: 'power3' }), ty = G.quickTo(t, 'y', { duration: 1.1, ease: 'power3' });
-    const mv = (e) => { const r = hero.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5; mx(nx * 18); my(ny * 12); mr(nx * 3); tx(nx * -30); ty(ny * -22); };
-    const lv = () => { mx(0); my(0); mr(0); tx(0); ty(0); };
-    hero.addEventListener('pointermove', mv); hero.addEventListener('pointerleave', lv);
-    cleanups.push(() => { hero.removeEventListener('pointermove', mv); hero.removeEventListener('pointerleave', lv); });
   }
   function headings() {
     if (!Split) return;
@@ -172,15 +136,6 @@
     let idle = 0;
     ST.create({ onUpdate: (self) => { const v = G.utils.clamp(-10, 10, self.getVelocity() / -260); setters.forEach((s) => s(v)); clearTimeout(idle); idle = setTimeout(() => setters.forEach((s) => s(0)), 180); } });
   }
-  function magnetic() {
-    if (!fine.matches) return;
-    $$('.mag').forEach((b) => {
-      const xTo = G.quickTo(b, 'x', { duration: 0.5, ease: 'power3' }), yTo = G.quickTo(b, 'y', { duration: 0.5, ease: 'power3' });
-      const mv = (e) => { const r = b.getBoundingClientRect(); xTo((e.clientX - r.left - r.width / 2) * 0.2); yTo((e.clientY - r.top - r.height / 2) * 0.3); };
-      const lv = () => { xTo(0); yTo(0); };
-      b.addEventListener('pointermove', mv); b.addEventListener('pointerleave', lv);
-    });
-  }
   // al filtrar la tienda, las tarjetas nuevas entran escalonadas (30 ms) en lugar de aparecer de golpe
   function grid() {
     if (!on()) return;
@@ -199,11 +154,12 @@
     if (key === 'admin') { stopLenis(); return; }
     lastY = 0; onScroll();
     document.documentElement.classList.toggle('no-fx', !on());
+    document.documentElement.classList.toggle('no-neon', opts().cursor === false);
     if (!on()) { stopLenis(); TF.setStep(4); return; }
-    startLenis(); cursorInit();
+    startLenis();
     if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
     try {
-      ctx = G.context(() => { heroAnim(); headings(); reveals(); images(); sheet(); proceso(); counters(); tickerVelocity(); magnetic(); });
+      ctx = G.context(() => { heroAnim(); headings(); reveals(); images(); sheet(); proceso(); counters(); tickerVelocity(); });
     } catch (e) {
       // ante cualquier error de animación, se muestra el contenido sin efectos
       if (ctx) ctx.revert(); ctx = null; console.warn('fx', e);
@@ -216,26 +172,32 @@
   }
 
   /* ---------- intro: «cargando batería» con la mascota (una vez por sesión) ---------- */
+  // Arranca sin esperar a /api/site: la batería se llena mientras cargan los datos y la página se descubre
+  // solo cuando ya está dibujada (ready). Devuelve { ready }.
   function intro() {
-    const el = $('#intro'); if (!el) return;
+    const none = { ready() {} };
+    const el = $('#intro'); if (!el) return none;
     const skip = document.documentElement.classList.contains('no-intro') || !on() || opts().intro === false || /^#\/admin/.test(location.hash);
-    if (skip) { el.remove(); document.documentElement.classList.add('no-intro'); return; }
+    if (skip) { el.remove(); document.documentElement.classList.add('no-intro'); return none; }
     introActive = true;
     try { sessionStorage.setItem('tf_intro', '1'); } catch (e) {}
-    const s = TF.DB.data.settings || {};
+    const s = (TF.DB.data || {}).settings || (window.TF_DEFAULTS || {}).settings || {};
     const lg = $('#intro-logo');
     if (lg) { const src = TF.safeUrl(s.logo); lg.innerHTML = src ? `<img src="${TF.esc(src)}" alt="">` : `<img src="assets/logo-mark-256.webp" alt=""><b>${TF.esc(s.name || 'Orange')}</b>`; }
     const city = $('#intro-city'); if (city) city.textContent = 'Cargando';
     const num = $('#intro-n'), n = { v: 0 };
     const done = () => { el.remove(); introActive = false; document.documentElement.classList.add('no-intro'); };
-    G.timeline({ onComplete: done })
+    const tl = G.timeline({ onComplete: done })
       .from('#intro-logo img', { y: 30, scale: 0.85, opacity: 0, duration: 0.7, ease: EO }, 0)
       .from('#intro-logo b', { y: 16, opacity: 0, duration: 0.6, ease: EO }, 0.12)
       .to(n, { v: 100, duration: 1.1, ease: 'power2.inOut', onUpdate: () => { if (num) num.textContent = Math.round(n.v) + '%'; } }, 0.1)
       .to('#intro-bar', { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }, 0.1)
+      .addPause(1.3)
       .to('.intro-in', { y: -24, opacity: 0, duration: 0.4, ease: 'power2.out' }, 1.3)
       .to(el, { clipPath: 'circle(0% at 50% 50%)', duration: 0.8, ease: 'expo.inOut' }, 1.3)
       .add(() => { introActive = false; if (heroTl) heroTl.play(); }, 1.5);
+    let listo = false;
+    return { ready() { if (listo) return; listo = true; if (tl.paused()) tl.play(); else tl.removePause(1.3); } };
   }
 
   /* ---------- cortinilla entre páginas (naranja con la mascota) ---------- */

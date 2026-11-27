@@ -2,3 +2,5 @@ User-agent: *
 Allow: /api/site
 Allow: /api/img
 Disallow: /api/
+
+Sitemap: https://orange-topaz-xi.vercel.app/sitemap.xml

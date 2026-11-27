@@ -18,15 +18,18 @@
     return out;
   }
 
-  async function api(path, body) {
+  async function api(path, body, timeoutMs) {
     let r;
+    const ac = timeoutMs && window.AbortController ? new AbortController() : null;
+    const t = ac ? setTimeout(() => ac.abort(), timeoutMs) : 0;
     try {
-      r = await fetch(path, body
+      r = await fetch(path, Object.assign(body
         ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' }
-        : { credentials: 'same-origin' });
-    } catch (e) { const err = new Error('Sin conexión. Revisa tu internet e inténtalo de nuevo.'); err.status = 0; throw err; }
+        : { credentials: 'same-origin' }, ac ? { signal: ac.signal } : {}));
+    } catch (e) { clearTimeout(t); const err = new Error('Sin conexión. Revisa tu internet e inténtalo de nuevo.'); err.status = 0; throw err; }
     let j = {};
     try { j = await r.json(); } catch (e) {}
+    clearTimeout(t);
     if (!r.ok) { const e = new Error(j.error || 'Ocurrió un error. Inténtalo de nuevo.'); e.status = r.status; e.code = j.code; throw e; }
     return j;
   }
@@ -43,7 +46,11 @@
     },
     // fresh = saltar la caché del CDN (después de guardar en el panel o si cambió la disponibilidad)
     async load(fresh) {
-      try { this.data = this.normalize(await api('/api/site' + (fresh ? '?t=' + Date.now() : ''))); this.offline = false; }
+      // 6 s como máximo (la base en reposo tarda en despertar); después se muestra el contenido por defecto
+      try {
+        this.data = this.normalize(await api('/api/site' + (fresh ? '?t=' + Date.now() : ''), null, 6000)); this.offline = false;
+        try { localStorage.setItem('tf_fx', JSON.stringify(this.data.settings.fx || {})); } catch (e) {}
+      }
       catch (e) { this.data = this.normalize(clone(DEF)); this.offline = true; } // el sitio nunca queda en blanco
     },
     async loadAdmin() { this.data = this.normalize(await api('/api/admin', { action: 'data' })); this.admin = true; },

@@ -61,6 +61,7 @@ returns jsonb language plpgsql as $$
 declare
   it jsonb; prod jsonb; q int; lines jsonb := '[]'::jsonb; tot numeric := 0; o orders;
 begin
+  perform order_gate(p_ip);
   p_customer := btrim(coalesce(p_customer, ''));
   p_note := btrim(coalesce(p_note, ''));
   if length(p_customer) < 1 or length(p_customer) > 60 then raise exception 'NOMBRE'; end if;
@@ -158,3 +159,36 @@ create table if not exists stats_daily (
   n int not null default 0 check (n >= 0),
   primary key (day, kind, key)
 );
+
+-- ===== Límites anti-abuso (26-nov-2026) =====
+-- Intentos de entrada al panel: máximo 5 por conexión cada 15 minutos. Se cuenta ANTES de revisar la
+-- contraseña y con candado por conexión, así que mandar muchas solicitudes a la vez no lo salta.
+create table if not exists login_attempts (
+  ip_hash text not null,
+  at timestamptz not null default now()
+);
+create index if not exists login_attempts_idx on login_attempts (ip_hash, at);
+
+create or replace function login_attempt(p_ip text)
+returns int language plpgsql as $$
+declare n int;
+begin
+  perform pg_advisory_xact_lock(hashtext('login:' || coalesce(p_ip, '')));
+  delete from login_attempts where at < now() - interval '1 day';
+  insert into login_attempts (ip_hash) values (coalesce(p_ip, ''));
+  select count(*) into n from login_attempts where ip_hash = coalesce(p_ip, '') and at > now() - interval '15 minutes';
+  return n;
+end $$;
+
+-- Pedidos: el límite por conexión (8 cada 10 min) se revisa dentro de la misma transacción que crea el pedido,
+-- con candado por conexión. Sin tope global: permitiría bloquear la tienda a todos.
+create or replace function order_gate(p_ip text)
+returns void language plpgsql as $$
+begin
+  if p_ip is not null then
+    perform pg_advisory_xact_lock(hashtext('order:' || p_ip));
+    if (select count(*) from orders where ip_hash = p_ip and created_at > now() - interval '10 minutes') >= 8 then
+      raise exception 'LIMITE';
+    end if;
+  end if;
+end $$;

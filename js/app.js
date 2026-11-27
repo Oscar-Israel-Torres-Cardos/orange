@@ -110,7 +110,38 @@
     document.title = title ? `${title} · ${s.name || 'Orange'}` : (seo.title || s.name);
     const md = document.querySelector('meta[name="description"]'); if (md && seo.description) md.content = seo.description;
     let ld = document.getElementById('ld'); if (!ld) { ld = document.createElement('script'); ld.type = 'application/ld+json'; ld.id = 'ld'; document.head.appendChild(ld); }
-    ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ElectronicsStore', name: s.name, description: seo.description, address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: s.city, addressCountry: 'MX' }, telephone: '+' + s.wa, paymentAccepted: s.payments || undefined, geo: (() => { const m = String(s.coords || '').split(','); return m.length === 2 && isFinite(+m[0]) && isFinite(+m[1]) ? { '@type': 'GeoCoordinates', latitude: +m[0], longitude: +m[1] } : undefined; })(), url: location.origin + '/', image: location.origin + '/assets/icon-512.png', sameAs: [s.facebook, s.instagram].filter((x) => safeUrl(x)), openingHours: (s.hours || []).map((h) => h.d + ' ' + h.h).join(', ') });
+    ld.textContent = JSON.stringify(bizLd());
+  }
+  // Ficha del negocio para Google (schema.org). Solo datos confirmados: sin horario mientras sea de ejemplo
+  // y sin calificaciones propias (Google ignora las reseñas que publica el mismo negocio).
+  const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  function hoursSpec() {
+    const s = S(); if (s.hoursPending) return undefined;
+    const out = [];
+    for (const h of s.hours || []) {
+      if (!h || /cerrad/i.test(h.h || '')) continue;
+      const p = String(h.h || '').split(/\s*[–—]\s*|\s+-\s+|(?<=\d|m|\.)\s*-\s*(?=\d)|\s+a\s+/), a = toMin(p[0]), b = toMin(p[1]), days = dayIdx(h.d);
+      if (a == null || b == null || !days.size) continue;
+      out.push({ '@type': 'OpeningHoursSpecification', dayOfWeek: [...days].sort().map((i) => DOW[i]), opens: hhmm(a), closes: b === 0 ? '23:59' : hhmm(b) });
+    }
+    return out.length ? out : undefined;
+  }
+  function bizLd() {
+    const s = S(), seo = s.seo || {}, home = location.origin + '/';
+    const geo = (() => { const m = String(s.coords || '').split(','); return m.length === 2 && isFinite(+m[0]) && isFinite(+m[1]) ? { '@type': 'GeoCoordinates', latitude: +m[0], longitude: +m[1] } : undefined; })();
+    const cp = (n, t) => (n ? { '@type': 'ContactPoint', telephone: '+' + n, contactType: t + ' (WhatsApp)', availableLanguage: 'es' } : null);
+    return {
+      '@context': 'https://schema.org', '@type': ['MobilePhoneStore', 'ElectronicsStore'], '@id': home + '#negocio',
+      name: s.name, description: seo.description, url: home, image: home + 'assets/og.jpg', logo: home + 'assets/icon-512.png',
+      address: { '@type': 'PostalAddress', streetAddress: String(s.address || '').split(',').slice(0, 2).join(',').trim() || undefined, addressLocality: String(s.city || '').split(',')[0].trim() || undefined, addressRegion: String(s.city || '').split(',')[1] ? String(s.city).split(',')[1].trim() : undefined, postalCode: (String(s.address || '').match(/\b\d{5}\b/) || [])[0], addressCountry: 'MX' },
+      geo, hasMap: safeUrl(s.mapsUrl) ? s.mapsUrl : undefined,
+      telephone: s.wa ? '+' + s.wa : undefined,
+      contactPoint: [cp(s.wa, 'ventas de accesorios'), cp(s.waRepair, 'reparaciones')].filter(Boolean),
+      paymentAccepted: s.payments || undefined, currenciesAccepted: 'MXN',
+      openingHoursSpecification: hoursSpec(),
+      sameAs: [s.facebook, s.instagram].filter((x) => safeUrl(x))
+    };
   }
   TF.applyTheme = applyTheme;
 
@@ -189,8 +220,16 @@
     }).catch((e) => {
       toast(e.message);
       // si cambió la disponibilidad, se recarga el catálogo sin caché para mostrar lo real
-      if (e.code === 'NO_DISPONIBLE') DB.load(true).then(() => { cleanCart(); renderCart(); });
-      else renderCart();
+      if (e.code === 'NO_DISPONIBLE') { DB.load(true).then(() => { cleanCart(); renderCart(); }); return; }
+      renderCart();
+      // límite de pedidos, sin conexión o falla del servidor: la venta no se pierde, se manda directo por WhatsApp
+      if (e.status === 429 || e.status === 0 || e.status >= 500) {
+        const ft = $('#drawer footer');
+        const lines = TF.cart.map((i) => { const p = findP(i.id); return p ? `• ${i.q} x ${p.name} (${money(p.price)})` : ''; }).filter(Boolean).join('\n');
+        const tot = TF.cart.reduce((a, i) => { const p = findP(i.id); return a + (p ? (+p.price || 0) * i.q : 0); }, 0);
+        const m = `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.\n${lines}\n*Total: ${money(tot)}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
+        if (ft && !$('#wa-fallback')) ft.insertAdjacentHTML('afterbegin', `<a class="btn block" id="wa-fallback" target="_blank" rel="noopener" href="${esc(waUrl(m))}">${ic('wa')} Enviar pedido por WhatsApp</a>`);
+      }
     }).finally(() => { TF._sending = false; });
   }
 
@@ -228,6 +267,9 @@
   // .split = el título se anima por letras (js/fx.js); data-r = aparece al hacer scroll.
   const secHead = (key, right) => { const x = T(key); return `<div class="sec-h" data-r><div><span class="kicker"><i class="kdot"></i>${esc(x.k)}</span><h2 class="display split">${esc(x.t)}</h2>${x.s ? `<p>${esc(x.s)}</p>` : ''}</div>${right || ''}</div>`; };
 
+  // Mascotas incluidas: en celulares con pantalla normal basta la versión de 420 px (las subidas desde el panel van tal cual).
+  const M_W = { pulgar: 605, saluda: 760 };
+  const mSrcset = (src, sizes) => { const m = String(src || '').match(/^assets\/mascota\/mascota-(pulgar|saluda)-760\.webp$/); return m ? ` srcset="assets/mascota/mascota-${m[1]}-420.webp 420w, ${src} ${M_W[m[1]]}w" sizes="${sizes}"` : ''; };
   // ¿Abierto ahora? Se calcula con la hora de México a partir de los horarios editables.
   // Acepta «10:00 am – 8:00 pm», «10:00 - 20:00», «Lunes a viernes», «Lun–Vie», «Cerrado».
   const DAYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
@@ -287,10 +329,10 @@
         <h1 class="display hero-title"><span class="ln"><span>${esc(h.title1)}</span></span>${h.title2 ? `<span class="ln"><span>${esc(h.title2)}</span></span>` : ''}${h.title3 ? `<span class="ln"><span class="big">${esc(h.title3)}</span></span>` : ''}</h1>
         ${h.sub ? `<p class="hero-sub" data-h>${esc(h.sub)}</p>` : ''}
         ${checks.length ? `<ul class="checks" data-h>${checks.map((c) => `<li><span class="ck">${ic('check')}</span>${esc(c)}</li>`).join('')}</ul>` : ''}
-        <div class="hero-ctas" data-h>${h.btn1 ? `<a class="btn mag" href="#/reparacion">${esc(h.btn1)} ${ic('arrow', 'ico-go')}</a>` : ''}${h.btn2 ? `<a class="btn-soft mag" href="#/tienda">${esc(h.btn2)}</a>` : ''}</div>
+        <div class="hero-ctas" data-h>${h.btn1 ? `<a class="btn" href="#/reparacion">${esc(h.btn1)} ${ic('arrow', 'ico-go')}</a>` : ''}${h.btn2 ? `<a class="btn-soft" href="#/tienda">${esc(h.btn2)}</a>` : ''}</div>
       </div>
       ${art ? `<div class="hero-stage" aria-hidden="true"><div class="stage-floor"></div><div class="stage-ring"></div><div class="stage-dots">${'<i></i>'.repeat(8)}</div>
-        <div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}" alt="" fetchpriority="high" decoding="async"></div></div>
+        <div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '(max-width: 700px) 60vw, 450px')} alt="" fetchpriority="high" decoding="async"></div></div>
         <div class="tiles" data-tiles><span class="tile t1">${ic('phone')}</span><span class="tile t2">${ic('buds')}</span><span class="tile t3">${ic('plug')}</span><span class="tile t4">${ic('case')}</span></div></div>` : ''}
       </div>
       ${pills.length ? `<div class="wrap"><div class="feats">${pills.map(([a, b], i) => `<div class="feat" data-h><span class="fi">${ic(FEAT_IC[i])}</span><div><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</div></div>`).join('')}</div></div>` : ''}
@@ -332,7 +374,7 @@
       <div class="meta"><span class="chip hot">${ic('tag')} ${esc(p ? priceLbl(p) : 'Requiere diagnóstico')}</span>${p && p.time ? `<span class="chip">${ic('clock')} ${esc(p.time)}</span>` : ''}<span class="chip">${ic(DEVS.find((d) => d[0] === TF.dg.dev)[1])} ${esc(TF.dg.dev)}</span></div>
       ${p && (p.perks || []).length ? `<ul>${p.perks.map((x) => `<li>${ic('check')}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
       <label for="dg-model">Marca y modelo (opcional)</label><input id="dg-model" placeholder="Ej. Samsung A54, iPhone 13…" maxlength="60" autocomplete="off" value="${esc(TF.dg.model)}">
-      <a class="btn block mag" id="dg-wa" target="_blank" rel="noopener" href="${esc(waUrl(diagMsg(), true))}">${ic('wa')} Cotizar por WhatsApp</a></div>`;
+      <a class="btn block" id="dg-wa" target="_blank" rel="noopener" href="${esc(waUrl(diagMsg(), true))}">${ic('wa')} Cotizar por WhatsApp</a></div>`;
   }
   function secDiag() {
     if (!repairs().length) return '';
@@ -368,7 +410,7 @@
   /* reparaciones en tarjetas (página Reparación) */
   function repairCard(p, i) {
     const msg = `Hola, quiero cotizar: ${p.name}. Mi equipo es…`;
-    return `<div class="plan ${p.featured ? 'feat' : ''}" data-r data-spot style="--i:${i}">${p.featured ? `<span class="ribbon">${esc(S().texts.featuredRibbon || 'Lo más pedido')}</span>` : ''}
+    return `<div class="plan ${p.featured ? 'feat' : ''}" data-r style="--i:${i}">${p.featured ? `<span class="ribbon">${esc(S().texts.featuredRibbon || 'Lo más pedido')}</span>` : ''}
       <img class="art" src="${esc(artOf(p))}" alt="" loading="lazy">
       <h3>${esc(p.name)}${p.pending ? '<span class="tbc" title="Precio por confirmar con la tienda">por confirmar</span>' : ''}</h3><div class="sub">${esc(p.sub)}</div>
       <div class="price">${esc(priceLbl(p))}${p.time ? `<small>${esc(p.time)}</small>` : ''}</div>
@@ -401,7 +443,7 @@
     return list;
   }
   // aviso amable cuando una sección todavía no tiene contenido (la página nunca se ve rota)
-  const emptyBox = (msg, wa) => `<section class="sec"><div class="wrap"><div class="empty-box" data-r><img src="${STK('duda')}" alt=""><p>${esc(msg)}</p><a class="btn mag" target="_blank" rel="noopener" href="${esc(waUrl(wa))}">${ic('wa')} Escríbenos por WhatsApp</a></div></div></section>`;
+  const emptyBox = (msg, wa) => `<section class="sec"><div class="wrap"><div class="empty-box" data-r><img src="${STK('duda')}" alt=""><p>${esc(msg)}</p><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl(wa))}">${ic('wa')} Escríbenos por WhatsApp</a></div></div></section>`;
   const gridHtml = (full) => listProducts(full).map(prodCard).join('') || `<p class="empty-msg" style="grid-column:1/-1">No encontramos productos con ese filtro. <a class="y" target="_blank" rel="noopener" href="${esc(waUrl('Hola, busco un producto que no encuentro en la tienda.'))}">Pregúntanos por WhatsApp</a>.</p>`;
   // Categorías como mosaicos con ilustración (en el inicio enlazan a la tienda; en la tienda filtran).
   const catArt = (c) => okImg((S().catArt || {})[c]) || 'assets/prod/accesorios.svg';
@@ -529,7 +571,7 @@
     const c = S().cta || {};
     if (!c.title && !c.btn) return '';
     const m = okImg((S().art || {}).contacto) || 'assets/mascota/mascota-pulgar-760.webp';
-    return `<section class="cta">${ticker(true)}<div class="wrap"><div class="cta-card" data-r><div><h2 class="display split">${esc(c.title)}</h2>${S().texts.cta2 ? `<p class="cta-sub">${esc(S().texts.cta2)}</p>` : ''}${c.btn ? `<a class="btn mag" target="_blank" rel="noopener" href="${esc(waUrl('Hola, necesito ayuda con mi equipo.', true))}">${ic('wa')} ${esc(c.btn)}</a>` : ''}</div><div class="cta-m" aria-hidden="true"><img src="${esc(m)}" alt="" loading="lazy"></div></div></div></section>`;
+    return `<section class="cta">${ticker(true)}<div class="wrap"><div class="cta-card" data-r><div><h2 class="display split">${esc(c.title)}</h2>${S().texts.cta2 ? `<p class="cta-sub">${esc(S().texts.cta2)}</p>` : ''}${c.btn ? `<a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, necesito ayuda con mi equipo.', true))}">${ic('wa')} ${esc(c.btn)}</a>` : ''}</div><div class="cta-m" aria-hidden="true"><img src="${esc(m)}"${mSrcset(m, '(max-width: 700px) 45vw, 270px')} alt="" loading="lazy"></div></div></div></section>`;
   };
   const ART_KEY = { pagePlanes: 'planes', pageTienda: 'tienda', pageInst: 'instalaciones', pageContacto: 'contacto' };
   const pageHead = (key, fk, ft, fs) => { const k = ART_KEY[key], x = T(key), a = k && okImg((S().art || {})[k]); return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k || fk || '')}</span><h1 class="display split">${esc(x.t || ft || '')}</h1>${x.s || fs ? `<p data-h>${esc(x.s || fs)}</p>` : ''}</div>${a ? `<span class="page-art"><img src="${esc(a)}" alt="" decoding="async"></span>` : ''}</div></div>`; };
@@ -547,7 +589,7 @@
     if (!p) return pageHead('_', 'Ups', 'No encontrada') + `<div class="wrap" style="padding:40px 24px"><a class="btn-soft" href="#/">Volver al inicio</a></div>`;
     return `<article class="post"><a class="back" href="#/novedades">${ic('chevL')} Novedades</a><div class="post-meta"><span class="post-tag">${esc(p.tag || 'Novedad')}</span><time>${fmtDate(p.date)}</time></div><h1 class="display split">${esc(p.title)}</h1>
       <div class="post-img" data-r><img src="${img(p.cover)}" alt=""></div>${String(p.body || p.excerpt || '').split(/\n\n+/).map((x) => `<p data-r>${esc(x)}</p>`).join('')}
-      <div class="btns" style="margin-top:24px"><a class="btn mag" target="_blank" rel="noopener" href="${esc(waUrl('Hola, vi la nota «' + p.title + '» y quiero más información.'))}">${ic('wa')} Pedir información</a><a class="btn-soft" href="#/tienda">Ir a la tienda</a></div></article>`;
+      <div class="btns" style="margin-top:24px"><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, vi la nota «' + p.title + '» y quiero más información.'))}">${ic('wa')} Pedir información</a><a class="btn-soft" href="#/tienda">Ir a la tienda</a></div></article>`;
   }
 
   /* asistente: la mascota abre atajos (reparar, tienda, precios, otra duda) */
@@ -584,7 +626,7 @@
       <nav class="nav" id="nav">${nav.map((n, i) => `<a href="${n[0]}" class="${on(n[2])}" style="--i:${i}"${on(n[2]) ? ' aria-current="page"' : ''}>${n[1]}</a>`).join('')}</nav>
       <div class="hdr-actions"><a class="ibtn" href="#/tienda" data-a="go-search" aria-label="Buscar en la tienda">${ic('search')}</a>
         <button class="ibtn" data-a="open-cart" aria-label="Ver pedido">${ic('cart')}<span class="n" id="cart-n" style="display:none">0</span></button>
-        ${tx.join ? `<a class="btn sm join mag" href="#/reparacion">${esc(tx.join)} ${ic('arrow', 'ico-go')}</a>` : ''}
+        ${tx.join ? `<a class="btn sm join" href="#/reparacion">${esc(tx.join)} ${ic('arrow', 'ico-go')}</a>` : ''}
         <button class="burger" data-a="burger" aria-label="Menú" aria-expanded="false" aria-controls="nav"><span></span><span></span></button></div></div></header>
     <main>${inner}</main>
     <footer class="ftr"><div class="wrap"><div class="ftr-top"><div><div class="logo">${logoHtml()}</div><p class="ftr-slogan">${esc((s.footer || {}).slogan)}</p></div>
@@ -617,7 +659,14 @@
     // detener carrusel/temporizadores anteriores siempre (también al entrar al panel) y reaplicar el tema guardado
     TF.timers.forEach((t) => { clearInterval(t); clearTimeout(t); }); TF.timers = [];
     applyTheme();
-    if (h.startsWith('#/admin')) { salirVista(); document.body.classList.add('is-admin'); if (TF.fx) TF.fx.page('admin'); TF.admin.render(app, h); return; }
+    if (h.startsWith('#/admin')) {
+      salirVista(); document.body.classList.add('is-admin'); if (TF.fx) TF.fx.page('admin');
+      if (TF.admin && TF.admin.render) { TF.admin.render(app, h); return; }
+      app.innerHTML = '<div class="loading">Cargando panel…</div>';
+      loadAdmin().then(() => { if (location.hash.startsWith('#/admin')) TF.admin.render(app, location.hash); })
+        .catch(() => { app.innerHTML = '<div class="loading">No se pudo cargar el panel. Revisa tu conexión y recarga la página.</div>'; });
+      return;
+    }
     document.body.classList.remove('is-admin');
     // al salir del panel se vuelve a leer el contenido público (puede haber cambios recién guardados)
     if (DB.admin) { DB.admin = false; app.innerHTML = '<div class="loading">Cargando…</div>'; DB.load(true).then(() => { cleanCart(); route(); }); return; }
@@ -803,22 +852,40 @@
     return { add, flush, visita, goal, off };
   })();
   TF.ST = ST;
+  // El panel (js/admin.js + css/admin.css, ~100 KB) solo se descarga al entrar a #/admin.
+  let adminP = null;
+  function loadAdmin() {
+    if (TF.admin && TF.admin.render) return Promise.resolve();
+    return adminP || (adminP = new Promise((ok, bad) => {
+      let css = Promise.resolve();
+      if (!document.querySelector('link[data-admin-css]')) {
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=2'; l.setAttribute('data-admin-css', '');
+        css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
+      }
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=2'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
+    }));
+  }
   TF.start = async function () {
     if (ES_VISTA && !/^#\/admin/.test(location.hash)) {
       document.documentElement.classList.add('no-intro', 'is-vista');
       const _load = DB.load.bind(DB); DB.load = async (f) => { await _load(f); applyVista(); };
       const bar = document.createElement('div'); bar.className = 'vista-bar';
       bar.innerHTML = VISTA
-        ? `<span><b>Vista previa</b> · <span class="largo">Así se verá al guardar. Todavía no se ha publicado nada.</span><span class="corto">sin publicar</span></span><button type="button" onclick="window.close()">Cerrar</button>`
-        : `<span><b>No se encontró la vista previa.</b> Vuelve al panel y pulsa «Vista previa» otra vez.</span><button type="button" onclick="window.close()">Cerrar</button>`;
+        ? `<span><b>Vista previa</b> · <span class="largo">Así se verá al guardar. Todavía no se ha publicado nada.</span><span class="corto">sin publicar</span></span><button type="button" data-cerrar>Cerrar</button>`
+        : `<span><b>No se encontró la vista previa.</b> Vuelve al panel y pulsa «Vista previa» otra vez.</span><button type="button" data-cerrar>Cerrar</button>`;
+      bar.querySelector('[data-cerrar]').addEventListener('click', () => window.close());
       document.body.prepend(bar);
     }
     // «Ver en la página» desde el panel pide datos frescos (sin la caché de unos segundos)
     const fresco = /[?&]fresco=1\b/.test(location.search);
     if (fresco) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    // la intro arranca ya (no espera a la base) y se retira cuando la página está dibujada;
+    // si fx.js no cargó o falla, se quita aquí para que el sitio nunca quede tapado
+    let intro = null;
+    try { if (TF.fx) intro = TF.fx.intro(); else throw 0; } catch (e) { const i = $('#intro'); if (i) i.remove(); }
     await DB.load(fresco); loadCart(); cleanCart(); applyTheme();
-    // la intro solo la retira fx.js: si no cargó o falla, se quita aquí para que el sitio nunca quede tapado
-    try { if (TF.fx) TF.fx.intro(); else throw 0; } catch (e) { const i = $('#intro'); if (i) i.remove(); }
     route();
+    try { if (intro) intro.ready(); } catch (e) { const i = $('#intro'); if (i) i.remove(); }
   };
 })();

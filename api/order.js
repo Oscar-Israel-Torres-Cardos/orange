@@ -1,6 +1,6 @@
 // POST /api/order — crea un pedido. El cliente solo manda {customer, note, items:[{id,q}]};
 // precios y total se calculan en la base (función create_order).
-const { sql, send, readBody, ipHash } = require('./_lib');
+const { sql, send, readBody, ipHash, isJson } = require('./_lib');
 
 const MSG = {
   NOMBRE: 'Escribe tu nombre (máximo 60 caracteres).',
@@ -11,6 +11,7 @@ const MSG = {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { error: 'Método no permitido' });
+  if (!isJson(req)) return send(res, 415, { error: 'Solicitud no válida' });
   let b;
   try { b = await readBody(req); } catch (e) { return send(res, 400, { error: 'Solicitud no válida' }); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) return send(res, 400, { error: 'Solicitud no válida' });
@@ -28,14 +29,13 @@ module.exports = async (req, res) => {
   if (items.some((i) => i.q > 99)) return send(res, 400, { error: MSG.CANTIDAD });
   const ip = ipHash(req);
   try {
-    // límite simple anti-abuso: 8 pedidos por 10 minutos desde la misma conexión
-    const n = await sql()`select count(*)::int as n from orders where ip_hash = ${ip} and created_at > now() - interval '10 minutes'`;
-    if (n[0].n >= 8) return send(res, 429, { error: 'Demasiados pedidos seguidos. Espera unos minutos o escríbenos por WhatsApp.' });
+    // límite anti-abuso (8 pedidos por conexión cada 10 min) dentro de create_order → order_gate
     const r = await sql()`select create_order(${String(b.customer || '').slice(0, 200)}, ${String(b.note || '').slice(0, 1000)}, ${JSON.stringify(items)}::jsonb, ${ip}) as o`;
     const o = r[0].o;
     send(res, 200, { id: o.id, num: String(o.num).padStart(4, '0'), total: Number(o.total), items: o.items });
   } catch (e) {
     const m = String(e.message || '');
+    if (/LIMITE/.test(m)) return send(res, 429, { error: 'Demasiados pedidos seguidos. Espera unos minutos o escríbenos por WhatsApp.' });
     const code = (m.match(/(NOMBRE|NOTAS|ARTICULOS|CANTIDAD|NO_DISPONIBLE)(?::(.*))?/) || []);
     if (code[1] === 'NO_DISPONIBLE') return send(res, 409, { error: `«${code[2] || 'Un producto'}» ya no está disponible en esa cantidad. Revisa tu pedido.`, code: 'NO_DISPONIBLE' });
     if (MSG[code[1]]) return send(res, 400, { error: MSG[code[1]] });

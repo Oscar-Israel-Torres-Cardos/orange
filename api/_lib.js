@@ -27,6 +27,9 @@ async function readBody(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
+// Solo JSON: un formulario de otro sitio (text/plain) no puede mandar pedidos ni intentos de entrada sin preflight CORS.
+const isJson = (req) => /^application\/json\b/i.test(String(req.headers['content-type'] || ''));
+
 const query = (req) => Object.fromEntries(new URL(req.url, 'http://x').searchParams);
 
 /* ---------- sesión del administrador (cookie firmada HMAC, sin datos personales) ---------- */
@@ -83,4 +86,4 @@ async function loadContent(all) {
 
 const ipHash = (req) => crypto.createHash('sha256').update(String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim() + (process.env.SESSION_SECRET || '')).digest('hex').slice(0, 24);
 
-module.exports = { ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };
+module.exports = { isJson, ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };

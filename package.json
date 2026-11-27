@@ -14,7 +14,7 @@
     "seed": "node scripts/seed.js",
     "dev": "node scripts/dev-server.js",
     "vendor:blob": "esbuild _blobclient.src.js --bundle --minify --format=iife --target=es2019 --outfile=vendor/blob-client.min.js",
-    "check": "node --check js/defaults.js && node --check js/store.js && node --check js/app.js && node --check js/fx.js && node --check js/admin.js && node --check api/_lib.js && node --check api/admin.js && node --check api/order.js && node --check api/video-token.js && node --check api/hit.js"
+    "check": "node --check js/intro-gate.js && node --check js/boot.js && node --check api/auth.js && node --check js/defaults.js && node --check js/store.js && node --check js/app.js && node --check js/fx.js && node --check js/admin.js && node --check api/_lib.js && node --check api/admin.js && node --check api/order.js && node --check api/video-token.js && node --check api/hit.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",

@@ -2,7 +2,8 @@
    - En el navegador: los ajustes guardados en la base se combinan sobre estos (si falta una llave nueva, se usa la de aquí).
    - En Node (scripts/seed.js): se usa para cargar la base por primera vez.
    Datos del negocio: brief del 26-nov-2026 (PLAN_DE_TRABAJO.md §2). El negocio NO publica precios: todo va en 0
-   («Precio según modelo» / «Consultar precio») y se cotiza por WhatsApp. Lo no confirmado lleva pending / hoursPending. */
+   («Precio según modelo» / «Consultar precio») y se cotiza por WhatsApp.
+   Productos de la tienda: precios y fotos DE EJEMPLO (fotos libres de Pexels, licencia sin atribución) hasta cargar los reales. Lo no confirmado lleva pending / hoursPending. */
 (function (root) {
   const DEFAULTS = {
     "settings": {
@@ -23,9 +24,9 @@
       "tz": "America/Merida",
       "teamPhotos": [],
       "hours": [
-        { "d": "Lunes a domingo", "h": "10:00 am – 9:30 pm" }
+        { "d": "Lunes a domingo", "h": "10:00 am – 10:00 pm" }
       ],
-      "hoursPending": true,
+      "hoursPending": false,
       "categories": [
         "Fundas", "Micas", "Cargadores y cables", "Audífonos", "Bocinas", "Memorias y USB",
         "Power banks", "Soportes", "Celulares", "Tablets", "Laptops", "Smartwatch",
@@ -93,11 +94,11 @@
         "equipo": { "k": "Quien repara tu equipo", "t": "Nuestro equipo", "s": "Escríbenos directo por WhatsApp." },
         "ubicacion": { "k": "Pásale, pásale", "t": "Ubicación y horario", "s": "" },
         "pagePlanes": { "k": "Celulares · tablets · laptops", "t": "Reparación", "s": "Pantallas, centros de carga, micrófonos, liberaciones, flasheos y reparación a nivel componente." },
-        "pageTienda": { "k": "Accesorios y gadgets", "t": "Tienda", "s": "Arma tu pedido y envíalo por WhatsApp. Te confirmamos disponibilidad y precio." },
+        "pageTienda": { "k": "Accesorios y gadgets", "t": "Tienda", "s": "Arma tu pedido y envíalo por WhatsApp. Te confirmamos disponibilidad." },
         "pageInst": { "k": "Donde pasa la magia", "t": "El taller", "s": "" },
         "pageContacto": { "k": "Pásale, pásale", "t": "Contacto", "s": "Estamos en el centro de Acanceh. Atendemos solo por WhatsApp." },
         "plansNote": "¿No ves la falla de tu equipo?",
-        "orderNote": "Te confirmamos disponibilidad y precio por WhatsApp. Pagas con tarjeta o transferencia.",
+        "orderNote": "Te confirmamos disponibilidad por WhatsApp. Pagas con tarjeta o transferencia.",
         "join": "Cotiza tu reparación",
         "featuredRibbon": "Lo más pedido",
         "stats": { "k": "Orange en números", "t": "Tu tienda de confianza", "s": "" },
@@ -133,7 +134,7 @@
       {
         "id": "p1", "title": "Orange ya está en línea", "tag": "Novedad", "cover": "assets/prod/celular.svg",
         "excerpt": "Ve los accesorios desde tu celular, arma tu pedido y confírmalo por WhatsApp.",
-        "body": "Ahora puedes ver lo que tenemos en la tienda desde la página.\n\nAgrega lo que necesitas al pedido, escribe tu nombre y envíalo por WhatsApp. Te confirmamos disponibilidad y precio.\n\nPara reparaciones, usa el cotizador: eliges el equipo y la falla, y nos mandas el modelo.",
+        "body": "Ahora puedes ver lo que tenemos en la tienda desde la página.\n\nAgrega lo que necesitas al pedido, escribe tu nombre y envíalo por WhatsApp. Te confirmamos disponibilidad.\n\nPara reparaciones, usa el cotizador: eliges el equipo y la falla, y nos mandas el modelo.",
         "date": "2026-11-26", "active": true, "demo": true
       },
       {
@@ -159,24 +160,24 @@
       { "id": "r7", "name": "Laptop", "icon": "teclado", "devices": ["Laptop"], "sub": "Laptops y netbooks: cuéntanos qué le pasa", "price": 0, "per": "", "time": "", "perks": ["Reparación de laptops y netbooks", "Cotización por WhatsApp antes de reparar"], "featured": false, "active": true, "pending": false }
     ],
     "products": [
-      { "id": "x1", "name": "Funda de silicón", "cat": "Fundas", "price": 0, "img": "assets/prod/funda.svg", "desc": "Para iPhone 11 a 14 y Samsung S24, S25 y S26 Ultra. También MagSafe, con glitter y de personajes. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": true, "demo": true },
-      { "id": "x2", "name": "Mica templada", "cat": "Micas", "price": 0, "img": "assets/prod/mica.svg", "desc": "Protege la pantalla de golpes y rayones. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
-      { "id": "x3", "name": "Mica de hidrogel", "cat": "Micas", "price": 0, "img": "assets/prod/mica.svg", "desc": "Mica flexible de hidrogel. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x4", "name": "Cargador y cable", "cat": "Cargadores y cables", "price": 0, "img": "assets/prod/cargador.svg", "desc": "Cargadores, cables y adaptadores USB-C, micro-USB y Lightning.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
-      { "id": "x5", "name": "Audífonos inalámbricos", "cat": "Audífonos", "price": 0, "img": "assets/prod/audifonos.svg", "desc": "Audífonos y auriculares, también con cancelación de ruido (ANC/ENC).", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
-      { "id": "x6", "name": "Bocina Bluetooth", "cat": "Bocinas", "price": 0, "img": "assets/prod/bocina.svg", "desc": "Bocinas portátiles e impermeables.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x7", "name": "Memoria SD", "cat": "Memorias y USB", "price": 0, "img": "assets/prod/memoria.svg", "desc": "Más espacio para fotos y videos. Pregunta por las capacidades.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x8", "name": "Memoria USB", "cat": "Memorias y USB", "price": 0, "img": "assets/prod/usb.svg", "desc": "Para llevar tus archivos a todos lados.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x9", "name": "Power bank 20,000 mAh", "cat": "Power banks", "price": 0, "img": "assets/prod/powerbank.svg", "desc": "Cargador portátil con cables integrados y carga rápida.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": true, "demo": true },
-      { "id": "x10", "name": "Soporte para auto y moto", "cat": "Soportes", "price": 0, "img": "assets/prod/soporte.svg", "desc": "Lleva tu celular a la vista mientras manejas.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x11", "name": "Smartwatch AMOLED", "cat": "Smartwatch", "price": 0, "img": "assets/prod/reloj.svg", "desc": "Pantalla AMOLED y resistente al agua.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": true, "demo": true },
-      { "id": "x12", "name": "Tablet Android con teclado", "cat": "Tablets", "price": 0, "img": "assets/prod/tablet.svg", "desc": "Incluye teclado y mouse inalámbrico. Pregunta por los modelos.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x13", "name": "Celulares", "cat": "Celulares", "price": 0, "img": "assets/prod/celular.svg", "desc": "Pregunta por los modelos disponibles.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x14", "name": "Laptops y netbooks", "cat": "Laptops", "price": 0, "img": "assets/prod/laptop.svg", "desc": "Venta y reparación. Pregunta por los modelos disponibles.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x15", "name": "Cámara WiFi inteligente", "cat": "Cámaras WiFi", "price": 0, "img": "assets/prod/camara.svg", "desc": "Vigila tu casa o negocio desde el celular.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x16", "name": "Lámpara solar LED", "cat": "Iluminación LED", "price": 0, "img": "assets/prod/lampara.svg", "desc": "Lámparas solares, de emergencia, reflectores y focos recargables.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x17", "name": "Autoestéreo MP3", "cat": "Auto y radio", "price": 0, "img": "assets/prod/radio.svg", "desc": "Reproductores MP3 para auto y radios.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
-      { "id": "x18", "name": "Controles y soportes para TV", "cat": "Hogar y más", "price": 0, "img": "assets/prod/accesorios.svg", "desc": "También mochilas, juguetes y accesorios para computadora.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true }
+      { "id": "x1", "name": "Funda de silicón", "cat": "Fundas", "price": 149, "img": "https://images.pexels.com/photos/374140/pexels-photo-374140.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Para iPhone 11 a 14 y Samsung S24, S25 y S26 Ultra. También MagSafe, con glitter y de personajes. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": true, "demo": true },
+      { "id": "x2", "name": "Mica templada", "cat": "Micas", "price": 99, "img": "https://images.pexels.com/photos/7742507/pexels-photo-7742507.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Protege la pantalla de golpes y rayones. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
+      { "id": "x3", "name": "Mica de hidrogel", "cat": "Micas", "price": 149, "img": "https://images.pexels.com/photos/24503721/pexels-photo-24503721.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Mica flexible de hidrogel. Pregunta por tu modelo.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x4", "name": "Cargador y cable", "cat": "Cargadores y cables", "price": 199, "img": "https://images.pexels.com/photos/3921630/pexels-photo-3921630.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Cargadores, cables y adaptadores USB-C, micro-USB y Lightning.", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
+      { "id": "x5", "name": "Audífonos inalámbricos", "cat": "Audífonos", "price": 349, "img": "https://images.pexels.com/photos/33298188/pexels-photo-33298188.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Audífonos y auriculares, también con cancelación de ruido (ANC/ENC).", "stock": 10, "stockPending": true, "active": true, "featured": true, "isNew": false, "demo": true },
+      { "id": "x6", "name": "Bocina Bluetooth", "cat": "Bocinas", "price": 399, "img": "https://images.pexels.com/photos/3779780/pexels-photo-3779780.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Bocinas portátiles e impermeables.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x7", "name": "Memoria SD", "cat": "Memorias y USB", "price": 179, "img": "https://images.pexels.com/photos/175449/pexels-photo-175449.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Más espacio para fotos y videos. Pregunta por las capacidades.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x8", "name": "Memoria USB", "cat": "Memorias y USB", "price": 149, "img": "https://images.pexels.com/photos/5882581/pexels-photo-5882581.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Para llevar tus archivos a todos lados.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x9", "name": "Power bank 20,000 mAh", "cat": "Power banks", "price": 499, "img": "https://images.pexels.com/photos/4072683/pexels-photo-4072683.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Cargador portátil con cables integrados y carga rápida.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": true, "demo": true },
+      { "id": "x10", "name": "Soporte para auto y moto", "cat": "Soportes", "price": 169, "img": "https://images.pexels.com/photos/7738879/pexels-photo-7738879.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Lleva tu celular a la vista mientras manejas.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x11", "name": "Smartwatch AMOLED", "cat": "Smartwatch", "price": 699, "img": "https://images.pexels.com/photos/1682821/pexels-photo-1682821.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Pantalla AMOLED y resistente al agua.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": true, "demo": true },
+      { "id": "x12", "name": "Tablet Android con teclado", "cat": "Tablets", "price": 2499, "img": "https://images.pexels.com/photos/12863738/pexels-photo-12863738.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Incluye teclado y mouse inalámbrico. Pregunta por los modelos.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x13", "name": "Celulares", "cat": "Celulares", "price": 2999, "img": "https://images.pexels.com/photos/11297769/pexels-photo-11297769.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Pregunta por los modelos disponibles.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x14", "name": "Laptops y netbooks", "cat": "Laptops", "price": 5999, "img": "https://images.pexels.com/photos/8534385/pexels-photo-8534385.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Venta y reparación. Pregunta por los modelos disponibles.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x15", "name": "Cámara WiFi inteligente", "cat": "Cámaras WiFi", "price": 549, "img": "https://images.pexels.com/photos/24347621/pexels-photo-24347621.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Vigila tu casa o negocio desde el celular.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x16", "name": "Lámpara solar LED", "cat": "Iluminación LED", "price": 299, "img": "assets/prod/lampara.svg", "desc": "Lámparas solares, de emergencia, reflectores y focos recargables.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x17", "name": "Autoestéreo MP3", "cat": "Auto y radio", "price": 449, "img": "https://images.pexels.com/photos/12032743/pexels-photo-12032743.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "Reproductores MP3 para auto y radios.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true },
+      { "id": "x18", "name": "Controles y soportes para TV", "cat": "Hogar y más", "price": 149, "img": "https://images.pexels.com/photos/6159686/pexels-photo-6159686.jpeg?auto=compress&cs=tinysrgb&w=600", "desc": "También mochilas, juguetes y accesorios para computadora.", "stock": 10, "stockPending": true, "active": true, "featured": false, "isNew": false, "demo": true }
     ],
     "facilities": [],
     "trainers": []

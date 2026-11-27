@@ -29,8 +29,10 @@ seguimiento de órdenes de reparación, envíos.
 | Cifras | 5.0 en Google (3 reseñas), reparando desde 2019 (DENUE), ~730 seguidores en Facebook |
 
 ### 2.2 Por confirmar con la dueña antes de publicar
-- **Horario**: las fuentes no coinciden; se muestra «Lunes a domingo 10:00 am – 9:30 pm» con etiqueta «ejemplo» y sin «Abierto ahora».
-- **Precios**: el negocio no los publica; todo sale «Consultar precio» / «Precio según modelo» (no inventar).
+- ~~Horario~~ (26-nov, confirmado por Oscar): 10:00 am – 10:00 pm. Se muestra «Lunes a domingo»: confirmar si algún día cambia.
+- **Precios y fotos de la tienda**: por decisión de Oscar (26-nov) los 18 productos llevan **precios de ejemplo** y
+  **fotos libres de Pexels** para que el carrito funcione sin consultar antes. Reemplazarlos por los reales desde el panel
+  (siguen marcados `demo`; «Quitar ejemplos» los borra). Las reparaciones siguen en «Precio según modelo».
 - ¿Se usa también el WhatsApp 999 433 3042? ¿Reparan tablets? (el cliente dijo que sí; el brief solo menciona celulares y laptops).
 - Fotos reales de productos y del local (las ilustraciones son provisionales); logo en vector si existe.
 - ~~Mascota en PNG sin fondo~~ (26-nov: llegaron limpias la mascota «pulgar» y los 6 stickers; la portada y la tienda
@@ -41,7 +43,7 @@ seguimiento de órdenes de reparación, envíos.
 ## 3. Identidad visual
 Negro `#0B0B0D` + naranja `#FF7A1A`, hoja clara `#F6F2EF` para la tienda. Nunito 900 (títulos), Plus Jakarta Sans (texto),
 JetBrains Mono (etiquetas). Botones píldora con relleno, mosaicos de vidrio con brillo naranja, mascota protagonista.
-Movimiento: intro «cargando batería» con el logo, título letra por letra, mascota que flota y sigue al puntero,
+Movimiento: brillo neón al pasar el mouse o seleccionar y latido leve en lo elegido; intro «cargando batería» con el logo, título letra por letra, mascota que flota (sin efectos que sigan al puntero: cansan la vista),
 mosaicos flotantes, cinta que reacciona al scroll, celular estrellado que se repara al avanzar los pasos, tienda que sube
 como tarjeta, cortinilla circular naranja entre páginas. Tono cercano («Pásale, pásale»).
 
@@ -60,6 +62,17 @@ como tarjeta, cortinilla circular naranja entre páginas. Tono cercano («Pásal
 2. Confirmar §2.2 con la dueña.
 3. Base en Neon (`npm run migrate` + `npm run seed`) y proyecto en Vercel con las variables del README.
 4. Cargar fotos y existencias reales desde el panel; quitar las publicaciones de ejemplo; dominio.
+
+## 5.1 Hecho el 26-nov-2026
+- Publicado en Vercel (https://orange-topaz-xi.vercel.app) con Neon (proyecto `orange`). Panel: contraseña en la variable `ADMIN_PASSWORD`.
+- Recortes de la mascota limpios; mascota «pulgar» y stickers con los PNG del cliente.
+- Brillo neón al pasar el mouse o seleccionar, en lugar de efectos que siguen al puntero.
+- Ficha del negocio para Google (JSON-LD con horario, dirección, coordenadas y los dos WhatsApp), canonical, og:url, sitemap.
+- Límite de intentos del panel (5 cada 15 min) y de pedidos (8 cada 10 min por conexión) dentro de la base. Si el pedido no se registra, se ofrece enviarlo directo por WhatsApp.
+- Antes de publicar cambios de `db/schema.sql`: correr `npm run migrate` (o aplicarlos en Neon); el panel depende de `login_attempt`.
+- CSP y HSTS; sin scripts en línea; scripts diferidos; el panel se descarga solo al entrar a `#/admin`.
+- Fuentes alojadas en el sitio (sin Google Fonts); la intro ya no espera a la base (máx. 6 s de espera de datos).
+- Cuando haya dominio propio: cambiar la dirección en `index.html` (canonical, og:url, og:image, JSON-LD), `robots.txt` y `sitemap.xml`.
 
 ## 6. Calidad
 Cada cambio: prueba de uso real (`npm run prueba` con `PRECIOS=1 npm run vista`) + revisión visual en 1440 y 390 px +
