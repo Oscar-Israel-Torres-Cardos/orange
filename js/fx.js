@@ -193,20 +193,43 @@
     try { sessionStorage.setItem('tf_intro', '1'); } catch (e) {}
     const s = (TF.DB.data || {}).settings || (window.TF_DEFAULTS || {}).settings || {};
     const lg = $('#intro-logo');
-    if (lg) { const src = TF.safeUrl(s.logo); lg.innerHTML = src ? `<img src="${TF.esc(src)}" alt="">` : `<img src="assets/logo-mark-256.webp" alt="">`; }
+    const src = TF.safeUrl(s.logo);
+    // la naranja «se dibuja»: contorno trazado en barrido, relleno de abajo hacia arriba y circuitos que se encienden.
+    // Las tres capas salen de la misma imagen del logo (assets/logo-anim); al terminar queda el logo exacto.
+    if (lg) lg.innerHTML = src ? `<img src="${TF.esc(src)}" alt="">`
+      : '<div class="lg-draw"><img class="lg-c" src="assets/logo-anim/contorno.webp" alt=""><img class="lg-f" src="assets/logo-mark-256.webp" alt=""><img class="lg-k" src="assets/logo-anim/circuitos.webp" alt=""></div>';
     const city = $('#intro-city'); if (city) city.textContent = 'Cargando';
     const num = $('#intro-n'), n = { v: 0 };
     const done = () => { el.remove(); introActive = false; document.documentElement.classList.add('no-intro'); };
-    const tl = G.timeline({ onComplete: done })
-      .from('#intro-logo img', { y: 30, scale: 0.85, opacity: 0, duration: 0.7, ease: EO }, 0)
-      .to(n, { v: 100, duration: 1.1, ease: 'power2.inOut', onUpdate: () => { if (num) num.textContent = Math.round(n.v) + '%'; } }, 0.1)
-      .to('#intro-bar', { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }, 0.1)
-      .addPause(1.3)
-      .to('.intro-in', { y: -24, opacity: 0, duration: 0.4, ease: 'power2.out' }, 1.3)
-      .to(el, { clipPath: 'circle(0% at 50% 50%)', duration: 0.8, ease: 'expo.inOut' }, 1.3)
-      .add(() => { introActive = false; if (heroTl) heroTl.play(); }, 1.5);
+    const END = src ? 1.3 : 1.6; // el dibujo de la naranja pide 0.3 s más
+    const tl = G.timeline({ onComplete: done });
+    if (src) tl.from('#intro-logo img', { y: 30, scale: 0.85, opacity: 0, duration: 0.7, ease: EO }, 0);
+    else {
+      // barrido del contorno: polígono desde el centro del cuerpo (44 %, 64 %), empieza en el tallo (−100°) y gira en sentido horario
+      const c = $('#intro-logo .lg-c'), sw = { a: 0 };
+      const sweep = () => { const pts = ['44% 64%']; const a0 = -100, a1 = a0 + sw.a;
+        for (let t = a0; t < a1; t += 8) pts.push(`${(44 + 220 * Math.cos(t * Math.PI / 180)).toFixed(1)}% ${(64 + 220 * Math.sin(t * Math.PI / 180)).toFixed(1)}%`);
+        pts.push(`${(44 + 220 * Math.cos(a1 * Math.PI / 180)).toFixed(1)}% ${(64 + 220 * Math.sin(a1 * Math.PI / 180)).toFixed(1)}%`);
+        if (c) c.style.clipPath = sw.a >= 360 ? 'none' : `polygon(${pts.join(',')})`; };
+      sweep();
+      G.set('#intro-logo .lg-f', { clipPath: 'inset(100% 0% 0% 0%)' });
+      G.set('#intro-logo .lg-k', { clipPath: 'inset(100% 100% 0% 0%)' });
+      tl.from('#intro-logo .lg-draw', { y: 16, opacity: 0, duration: 0.45, ease: EO }, 0)
+        .to(sw, { a: 360, duration: 0.8, ease: 'power2.inOut', onUpdate: sweep }, 0.05)
+        .to('#intro-logo .lg-f', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.55, ease: 'power2.out' }, 0.6)
+        .to('#intro-logo .lg-c', { opacity: 0, duration: 0.3, ease: 'power2.out' }, 1.0)
+        .to('#intro-logo .lg-k', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.35, ease: 'expo.out' }, 1.0)
+        // el brillo se apaga antes de END: los circuitos ya están en el logo, así el cuadro final es el logo exacto
+        .to('#intro-logo .lg-k', { opacity: 0, duration: 0.22, ease: 'power2.out' }, 1.36);
+    }
+    tl.to(n, { v: 100, duration: END - 0.2, ease: 'power2.inOut', onUpdate: () => { if (num) num.textContent = Math.round(n.v) + '%'; } }, 0.1)
+      .to('#intro-bar', { scaleX: 1, duration: END - 0.2, ease: 'power2.inOut' }, 0.1)
+      .addPause(END)
+      .to('.intro-in', { y: -24, opacity: 0, duration: 0.4, ease: 'power2.out' }, END)
+      .to(el, { clipPath: 'circle(0% at 50% 50%)', duration: 0.8, ease: 'expo.inOut' }, END)
+      .add(() => { introActive = false; if (heroTl) heroTl.play(); }, END + 0.2);
     let listo = false;
-    return { ready() { if (listo) return; listo = true; if (tl.paused()) tl.play(); else tl.removePause(1.3); } };
+    return { ready() { if (listo) return; listo = true; if (tl.paused()) tl.play(); else tl.removePause(END); } };
   }
 
   /* ---------- cortinilla entre páginas (naranja con la mascota) ---------- */
