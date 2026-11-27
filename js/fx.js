@@ -197,7 +197,7 @@
     // la naranja «se dibuja»: contorno trazado en barrido, relleno de abajo hacia arriba y circuitos que se encienden.
     // Las tres capas salen de la misma imagen del logo (assets/logo-anim); al terminar queda el logo exacto.
     if (lg) lg.innerHTML = src ? `<img src="${TF.esc(src)}" alt="">`
-      : '<div class="lg-draw"><img class="lg-c" src="assets/logo-anim/contorno.webp" alt=""><img class="lg-f" src="assets/logo-mark-256.webp" alt=""><img class="lg-k" src="assets/logo-anim/circuitos.webp" alt=""></div>';
+      : '<div class="lg-draw"><img class="lg-c" src="assets/logo-anim/contorno.webp?v=2" alt=""><img class="lg-f" src="assets/logo-mark-256.webp" alt=""><img class="lg-k" src="assets/logo-anim/circuitos.webp" alt=""></div>';
     const city = $('#intro-city'); if (city) city.textContent = 'Cargando';
     const num = $('#intro-n'), n = { v: 0 };
     const done = () => { el.remove(); introActive = false; document.documentElement.classList.add('no-intro'); };
