@@ -65,15 +65,20 @@
   const fmtDate = (d) => { const x = new Date(d + 'T12:00:00'); return isNaN(x) ? '' : x.toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }); };
   // Solo enlaces http(s)/mailto/relativos: evita «javascript:» capturado en el panel.
   const safeUrl = (u) => { const s = String(u || '').trim(); return /^(https?:|mailto:|#|assets\/|\/api\/img\?id=|data:image\/)/i.test(s) ? s : ''; };
+  // Imágenes que se reemplazaron conservando el nombre (logo nuevo y mascota «saluda», 27-nov). /assets/ tiene caché
+  // de 7 días: ?v= obliga al navegador a bajar la nueva. En la base se guardan las rutas limpias; la versión se pone al pintar.
+  const FRESH = { 'assets/flota/celular.webp': 2, 'assets/logo-mark.png': 2, 'assets/logo-orange-acanceh.png': 2,
+    'assets/mascota/mascota-saluda-420.webp': 2, 'assets/mascota/mascota-saluda-760.webp': 2 };
+  const fresh = (u) => (typeof u === 'string' && FRESH[u] ? `${u}?v=${FRESH[u]}` : u);
   // Imagen editable: solo rutas permitidas (evita inyectar URLs raras desde datos).
-  const okImg = (u) => { const s = safeUrl(u); return s && !/['"()<>\\\s]/.test(s) ? s : ''; };
+  const okImg = (u) => { const s = safeUrl(u); return s && !/['"()<>\\\s]/.test(s) ? fresh(s) : ''; };
   const img = (u, fb) => esc(okImg(u) || fb || 'assets/prod/accesorios.svg');
   const STK = (n) => `assets/mascota/s-${n}.webp`; // stickers de la mascota: emocion · duda · celular · corazon · sorpresa · lentes
   // Textos de secciones editables con respaldo a los valores por defecto.
   const T = (k) => Object.assign({ k: '', t: '', s: '' }, (S().texts || {})[k]);
   const two = (x) => { const i = String(x).indexOf('|'); return i < 0 ? [String(x).trim(), ''] : [String(x).slice(0, i).trim(), String(x).slice(i + 1).trim()]; };
   // Símbolo del logo de Orange Acanceh (naranja con circuito) + nombre, cuando no hay logo completo subido.
-  const fruit = () => `<img class="fruit" src="assets/logo-mark-96.webp" srcset="assets/logo-mark-96.webp 1x, assets/logo-mark-256.webp 2x" alt="" width="38" height="46">`;
+  const fruit = () => `<img class="fruit" src="assets/logo-mark-96.webp?v=2" srcset="assets/logo-mark-96.webp?v=2 1x, assets/logo-mark-256.webp?v=2 2x" alt="" width="38" height="46">`;
   // logotipo: la naranja hace de «O» y el resto del nombre va en Orbitron (mayúsculas). Si el nombre no empieza con O,
   // la naranja queda como ícono antes del nombre. Para lectores de pantalla se lee el nombre completo.
   const wordmark = (name) => { const n = String(name || 'Orange'), rest = /^o/i.test(n) ? n.slice(1) : n;
@@ -83,7 +88,7 @@
   // Precio 0 = «Consultar precio»: se muestra, pero no se agrega al pedido hasta que la tienda capture el precio.
   const sellable = (p) => !DB.offline && !!p && p.active && p.price > 0 && p.stock > 0;
   const askPriceUrl = (p) => waUrl('Hola, ¿qué precio tiene ' + p.name + '?');
-  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, img, logoHtml, wordmark, facLink: (f) => facLink(f) });
+  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, fresh, img, logoHtml, wordmark, facLink: (f) => facLink(f) });
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -137,7 +142,7 @@
     const cp = (n, t) => (n ? { '@type': 'ContactPoint', telephone: '+' + n, contactType: t + ' (WhatsApp)', availableLanguage: 'es' } : null);
     return {
       '@context': 'https://schema.org', '@type': ['MobilePhoneStore', 'ElectronicsStore'], '@id': home + '#negocio',
-      name: s.name, description: seo.description, url: home, image: home + 'assets/og.jpg', logo: home + 'assets/icon-512.png',
+      name: s.name, description: seo.description, url: home, image: home + 'assets/og.jpg?v=2', logo: home + 'assets/icon-512.png?v=2',
       address: { '@type': 'PostalAddress', streetAddress: String(s.address || '').split(',').slice(0, 2).join(',').trim() || undefined, addressLocality: String(s.city || '').split(',')[0].trim() || undefined, addressRegion: String(s.city || '').split(',')[1] ? String(s.city).split(',')[1].trim() : undefined, postalCode: (String(s.address || '').match(/\b\d{5}\b/) || [])[0], addressCountry: 'MX' },
       geo, hasMap: safeUrl(s.mapsUrl) ? s.mapsUrl : undefined,
       telephone: s.wa ? '+' + s.wa : undefined,
@@ -276,7 +281,7 @@
   // las expresiones pequeñas (stickers) miden 240 px: se limitan a un tamaño mediano para que no se vean borrosas
   const isStk = (u) => /assets\/mascota\/s-[a-z]+\.webp$/.test(String(u || ''));
   const artImg = (key, fb) => okImg((S().art || {})[key]) || fb;
-  const mSrcset = (src, sizes) => { const m = String(src || '').match(/^assets\/mascota\/mascota-(pulgar|saluda)-760\.webp$/); return m ? ` srcset="assets/mascota/mascota-${m[1]}-420.webp 420w, ${src} ${M_W[m[1]]}w" sizes="${sizes}"` : ''; };
+  const mSrcset = (src, sizes) => { const m = String(src || '').match(/^assets\/mascota\/mascota-(pulgar|saluda)-760\.webp(\?v=\d+)?$/); return m ? ` srcset="${fresh(`assets/mascota/mascota-${m[1]}-420.webp`)} 420w, ${src} ${M_W[m[1]]}w" sizes="${sizes}"` : ''; };
   // ¿Abierto ahora? Se calcula con la hora de México a partir de los horarios editables.
   // Acepta «10:00 am – 8:00 pm», «10:00 - 20:00», «Lunes a viernes», «Lun–Vie», «Cerrado».
   const DAYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
