@@ -22,7 +22,8 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 html.lenis,html.lenis body{height:auto}
-.lenis.lenis-smooth{scroll-behavior:auto!important}
+/* con animaciones activas el desplazamiento suave lo da Lenis: el «smooth» nativo hace que ScrollTrigger mida mal al recalcular */
+html.lenis,.lenis.lenis-smooth{scroll-behavior:auto!important}
 .lenis.lenis-stopped{overflow:hidden}
 html,body{overflow-x:clip}
 @supports not (overflow:clip){body{overflow-x:hidden}}
@@ -267,7 +268,7 @@ html.menu-open{overflow:hidden}
 .pp-dim{position:absolute;inset:0;background:#000;opacity:.5;transition:opacity 600ms ease;z-index:1}
 .pp[data-step="4"] .pp-dim{opacity:0}
 .pp-scan{position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 45%,transparent) 85%,var(--glow));opacity:0;z-index:3;mix-blend-mode:screen}
-.pp[data-step="1"] .pp-scan{opacity:1;animation:scan 1.8s var(--ease-in-out) infinite}
+.pp[data-step="2"] .pp-scan{opacity:1;animation:scan 1.8s var(--ease-in-out) infinite}
 @keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(340%)}}
 .pp-card{position:absolute;left:14px;right:14px;z-index:4;border-radius:18px;padding:12px 14px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;line-height:1.35;opacity:0;transform:translateY(14px) scale(.97);transition:opacity 300ms ease,transform 400ms var(--ease-out)}
 .pp-card b{display:block;font-family:var(--f-display);font-size:16px}
@@ -281,8 +282,9 @@ html.menu-open{overflow:hidden}
 .pp-ok .okc .ico{width:44px;height:44px;stroke-width:3}
 .pp-ok b{font-size:22px}
 .pp-bat{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-family:var(--f-mono);font-size:12px;color:#c7f7d4}
-.pp[data-step="1"] .pp-diag,.pp[data-step="2"] .pp-quote,.pp[data-step="3"] .pp-tool,.pp[data-step="4"] .pp-ok{opacity:1;transform:none}
-.pp[data-step="2"] .pp-diag{opacity:.55;transform:none}
+/* 1 Cotización → 2 Diagnóstico (escaneo) → 3 Reparación → 4 Entrega; mismo orden que los pasos */
+.pp[data-step="1"] .pp-quote,.pp[data-step="2"] .pp-diag,.pp[data-step="3"] .pp-tool,.pp[data-step="4"] .pp-ok{opacity:1;transform:none}
+.pp[data-step="2"] .pp-quote{opacity:.55;transform:none}
 .pp-glow{position:absolute;inset:-2px;border-radius:48px;pointer-events:none;box-shadow:0 0 0 2px var(--ok),0 0 50px rgba(52,199,89,.5);opacity:0;transition:opacity 500ms ease}
 .pp[data-step="4"] .pp-glow{opacity:1}
 .steps{list-style:none;display:grid;position:relative}
@@ -614,7 +616,11 @@ html.is-vista #intro{display:none}
   .hero-stage{order:-1;max-width:400px;width:84%;justify-self:center;margin-bottom:-4px}
   .hero-blob{width:120vw;right:-40%;top:0}
   .diag-box,.proc-grid,.loc,.cta-card{grid-template-columns:1fr}
-  .proc-phone-wrap{top:calc(var(--top,var(--hdr)) - 2px);z-index:2;padding:8px 0 14px;background:linear-gradient(var(--bg) 78%,transparent)}
+  /* celular: el celular queda fijo arriba sobre una franja del color de fondo que va de orilla a orilla y llega hasta arriba
+     (aunque el encabezado se oculte al bajar, los pasos no se asoman por encima ni a los lados) */
+  .proc-phone-wrap{top:0;z-index:2;padding:calc(var(--top,var(--hdr)) + 6px) 0 14px;margin-top:calc(-1 * (var(--top,var(--hdr)) - 2px))}
+  .proc .sec-h{position:relative;z-index:3}
+  .proc-phone-wrap::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-50vw;right:-50vw;background:linear-gradient(var(--bg) 82%,transparent);pointer-events:none}
   .proc-phone-wrap::before{width:40%}
   .pp{width:min(140px,36vw);border-radius:28px;padding:7px}
   .pp-screen{border-radius:22px}
@@ -622,7 +628,7 @@ html.is-vista #intro{display:none}
   .pp-card{font-size:9px;left:8px;right:8px;padding:7px 8px;border-radius:12px}
   .pp-card b{font-size:11px}
   .pp-diag{top:36px}.pp-quote{bottom:40px}
-  .pp-tool{width:54px;height:54px;margin-left:-27px;padding:0}.pp-tool .ico{width:24px;height:24px}
+  .pp-tool{left:50%;right:auto;width:54px;height:54px;margin-left:-27px;padding:0}.pp-tool .ico{width:24px;height:24px}
   .pp-ok .okc{width:46px;height:46px;box-shadow:0 0 0 6px rgba(52,199,89,.18);margin-bottom:6px}.pp-ok .okc .ico{width:24px;height:24px}.pp-ok b{font-size:13px}
   .pp-bat{font-size:9px;margin-top:4px}
   .pp-glow{border-radius:30px}
@@ -637,6 +643,24 @@ html.is-vista #intro{display:none}
   .page-h h1,.page-h p{max-width:calc(100% - clamp(96px,24vw,140px))}
   .modal{grid-template-columns:1fr;max-height:88vh}
   .modal>img{min-height:0;aspect-ratio:4/3}
+}
+/* tableta: el proceso conserva las dos columnas (celular fijo a la izquierda, pasos a la derecha) */
+@media (min-width:641px) and (max-width:960px) and (min-height:600px){
+  .proc-grid{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:32px}
+  .proc-phone-wrap{top:calc(var(--top,var(--hdr)) + 24px);padding:20px 0;margin-top:0}
+  .proc-phone-wrap::after{display:none}
+  .proc-phone-wrap::before{width:80%}
+  .pp{width:min(230px,30vw);border-radius:38px;padding:10px}
+  .pp-screen{border-radius:30px}
+  .pp-notch{top:18px;width:64px;height:18px}
+  .pp-card{font-size:12px;left:12px;right:12px;padding:10px 12px;border-radius:16px}
+  .pp-card b{font-size:14px}
+  .pp-diag{top:56px}.pp-quote{bottom:70px}
+  .pp-tool{left:50%;right:auto;width:80px;height:80px;margin-left:-40px}.pp-tool .ico{width:36px;height:36px}
+  .pp-ok .okc{width:70px;height:70px;margin-bottom:10px}.pp-ok .okc .ico{width:36px;height:36px}.pp-ok b{font-size:18px}
+  .pp-bat{font-size:11px;margin-top:8px}
+  .pp-glow{border-radius:40px}
+  .step{padding:40px 0}
 }
 @media (max-width:640px){
   .grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

@@ -119,7 +119,9 @@
   function proceso() {
     const steps = $$('#steps .step'); if (!steps.length) return;
     TF.setStep(1);
-    steps.forEach((s) => ST.create({ trigger: s, start: 'top 62%', end: 'bottom 62%', onToggle: (self) => { if (self.isActive) TF.setStep(+s.dataset.s); } }));
+    // cada paso se activa al cruzar su borde superior la línea del 62 % y se regresa al anterior al volver a subir;
+    // así un deslizamiento rápido con el dedo nunca se salta un paso (onToggle fallaba si el paso pasaba entero en un cuadro)
+    steps.forEach((s) => { const n = +s.dataset.s; ST.create({ trigger: s, start: 'top 62%', onEnter: () => TF.setStep(n), onLeaveBack: () => TF.setStep(Math.max(1, n - 1)) }); });
   }
   function counters() {
     $$('[data-count]').forEach((el) => {
