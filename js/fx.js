@@ -193,13 +193,12 @@
     try { sessionStorage.setItem('tf_intro', '1'); } catch (e) {}
     const s = (TF.DB.data || {}).settings || (window.TF_DEFAULTS || {}).settings || {};
     const lg = $('#intro-logo');
-    if (lg) { const src = TF.safeUrl(s.logo); lg.innerHTML = src ? `<img src="${TF.esc(src)}" alt="">` : `<img src="assets/logo-mark-256.webp" alt=""><b>${TF.esc(s.name || 'Orange')}</b>`; }
+    if (lg) { const src = TF.safeUrl(s.logo); lg.innerHTML = src ? `<img src="${TF.esc(src)}" alt="">` : `<img src="assets/logo-mark-256.webp" alt="">`; }
     const city = $('#intro-city'); if (city) city.textContent = 'Cargando';
     const num = $('#intro-n'), n = { v: 0 };
     const done = () => { el.remove(); introActive = false; document.documentElement.classList.add('no-intro'); };
     const tl = G.timeline({ onComplete: done })
       .from('#intro-logo img', { y: 30, scale: 0.85, opacity: 0, duration: 0.7, ease: EO }, 0)
-      .from('#intro-logo b', { y: 16, opacity: 0, duration: 0.6, ease: EO }, 0.12)
       .to(n, { v: 100, duration: 1.1, ease: 'power2.inOut', onUpdate: () => { if (num) num.textContent = Math.round(n.v) + '%'; } }, 0.1)
       .to('#intro-bar', { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }, 0.1)
       .addPause(1.3)

@@ -74,12 +74,16 @@
   const two = (x) => { const i = String(x).indexOf('|'); return i < 0 ? [String(x).trim(), ''] : [String(x).slice(0, i).trim(), String(x).slice(i + 1).trim()]; };
   // Símbolo del logo de Orange Acanceh (naranja con circuito) + nombre, cuando no hay logo completo subido.
   const fruit = () => `<img class="fruit" src="assets/logo-mark-96.webp" srcset="assets/logo-mark-96.webp 1x, assets/logo-mark-256.webp 2x" alt="" width="38" height="46">`;
-  const logoHtml = (sub) => { const s = S(); return okImg(s.logo) ? `<img class="logo-img" src="${img(s.logo)}" alt="${esc(s.name || 'Orange')}">` : `${fruit()}<span class="lt"><b>${esc(s.name || 'Orange')}</b><small>${esc(sub || s.tagline || '')}</small></span>`; };
+  // logotipo: la naranja hace de «O» y el resto del nombre va en Orbitron (mayúsculas). Si el nombre no empieza con O,
+  // la naranja queda como ícono antes del nombre. Para lectores de pantalla se lee el nombre completo.
+  const wordmark = (name) => { const n = String(name || 'Orange'), rest = /^o/i.test(n) ? n.slice(1) : n;
+    return `<b class="wm"><span class="sr">${esc(n)}</span>${fruit()}<span aria-hidden="true">${esc(rest)}</span></b>`; };
+  const logoHtml = (sub) => { const s = S(); return okImg(s.logo) ? `<img class="logo-img" src="${img(s.logo)}" alt="${esc(s.name || 'Orange')}">` : `<span class="lt">${wordmark(s.name)}<small>${esc(sub || s.tagline || '')}</small></span>`; };
   const findP = (id) => DB.data.products.find((x) => x.id === id);
   // Precio 0 = «Consultar precio»: se muestra, pero no se agrega al pedido hasta que la tienda capture el precio.
   const sellable = (p) => !DB.offline && !!p && p.active && p.price > 0 && p.stock > 0;
   const askPriceUrl = (p) => waUrl('Hola, ¿qué precio tiene ' + p.name + '?');
-  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, img, logoHtml, facLink: (f) => facLink(f) });
+  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, img, logoHtml, wordmark, facLink: (f) => facLink(f) });
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');

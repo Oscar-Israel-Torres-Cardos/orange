@@ -6,6 +6,7 @@
    carga más rápida y no se envían las IP de los visitantes a terceros. */
 @font-face{font-family:'Nunito';font-style:normal;font-display:swap;font-weight:200 1000;src:url(../assets/fonts/nunito-latin-wght-normal.woff2) format('woff2-variations'),url(../assets/fonts/nunito-latin-wght-normal.woff2) format('woff2')}
 @font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-display:swap;font-weight:200 800;src:url(../assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format('woff2-variations'),url(../assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format('woff2')}
+@font-face{font-family:'Orbitron';font-style:normal;font-display:block;font-weight:400 900;src:url(../assets/fonts/orbitron-latin-wght-normal.woff2) format('woff2-variations'),url(../assets/fonts/orbitron-latin-wght-normal.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:100 800;src:url(../assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2-variations'),url(../assets/fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2')}
 :root{
   --accent:#FF7A1A; --accent-ink:#111; --glow:#FFB347; --hot:#F25C05;
@@ -63,10 +64,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
 /* ---------- logo ---------- */
 .logo{display:inline-flex;align-items:center;gap:10px;line-height:1;position:relative;z-index:3}
-.logo .fruit{width:auto;height:46px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 45%,transparent));transition:transform 400ms var(--ease-out)}
-.logo .lt{display:flex;flex-direction:column}
-.logo b{font-family:var(--f-display);font-weight:900;font-size:28px;letter-spacing:-.03em}
-.logo small{font-size:12px;color:#d9d6d2;margin-top:3px;font-weight:500}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* logotipo: la naranja es la «O» de ORANGE (Orbitron) */
+.wm{display:inline-flex;align-items:baseline;font-family:'Orbitron',var(--f-display);font-weight:800;font-size:30px;letter-spacing:.06em;text-transform:uppercase;line-height:1;color:#fff;white-space:nowrap}
+/* medidas ópticas (Orbitron: altura de mayúscula 0.72em; el cuerpo de la naranja es el 72 % del alto de la imagen):
+   el cuerpo mide lo mismo que una mayúscula más un pequeño excedente, como cualquier «O», y se apoya en la línea base */
+.wm .fruit{width:auto;height:1.06em;object-fit:contain;flex:none;margin:0 -.03em -.02em 0}
+.logo .fruit{filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 45%,transparent));transition:transform 400ms var(--ease-out)}
+.logo .lt{display:flex;flex-direction:column;align-items:center;text-align:center}
+.logo .wm{font-size:34px;margin-right:-.09em}
+.wm .sr{text-transform:none}
+.logo .lt{min-width:0;max-width:100%}
+.logo small{font-size:12px;color:#d9d6d2;margin-top:6px;font-weight:500}
 .logo-img{display:block;height:44px;width:auto;max-width:200px;object-fit:contain}
 @media (hover:hover) and (pointer:fine){.hdr .logo:hover .fruit{transform:rotate(-12deg)}}
 
@@ -78,8 +87,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 @keyframes intro-out{to{visibility:hidden;opacity:0}}
 .intro-in{display:grid;justify-items:center;gap:18px;text-align:center}
 .intro-logo{display:grid;justify-items:center;gap:10px}
-.intro-logo img{width:104px;height:auto;filter:drop-shadow(0 16px 40px color-mix(in srgb,var(--accent) 55%,transparent))}
-.intro-logo b{font-family:var(--f-display);font-weight:900;font-size:44px;letter-spacing:-.03em}
+.intro-logo>img{width:104px;margin-left:12px;height:auto;filter:drop-shadow(0 16px 40px color-mix(in srgb,var(--accent) 55%,transparent))}
 .intro-bat{display:flex;align-items:center;gap:3px}
 .intro-bar{width:150px;height:34px;border-radius:10px;border:2px solid rgba(255,255,255,.35);padding:3px}
 .intro-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--glow));transform:scaleX(0);transform-origin:left}
@@ -548,7 +556,7 @@ html.lb-open{overflow:hidden}
 .ftr p span{color:var(--muted)}
 @media (hover:hover) and (pointer:fine){.ftr a:hover{color:var(--accent)}}
 .ftr-slogan{max-width:34ch;margin-top:16px;color:var(--muted)!important}
-.ftr-word{font-family:var(--f-display);font-weight:900;font-size:clamp(90px,22vw,330px);letter-spacing:-.06em;line-height:.85;margin:40px 0 10px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0));-webkit-background-clip:text;background-clip:text;color:transparent;user-select:none}
+.ftr-word{font-family:'Orbitron',var(--f-display);font-weight:900;font-size:clamp(52px,14vw,220px);letter-spacing:.02em;text-transform:uppercase;overflow-wrap:anywhere;line-height:.85;margin:40px 0 10px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0));-webkit-background-clip:text;background-clip:text;color:transparent;user-select:none}
 .ftr-bot{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:20px}
 .ftr-bot a,.ftr-bot .lnk{display:inline;color:var(--muted);font-size:13px;margin:0}
 .lnk{text-decoration:underline;text-underline-offset:3px}
@@ -745,4 +753,4 @@ html.is-vista #intro{display:none}
 }
 
 /* celular: el texto bajo el logo en un solo renglón */
-@media (max-width:420px){.logo small{white-space:nowrap;font-size:11px}.logo b{font-size:25px}.logo .fruit{height:40px}}
+@media (max-width:420px){.logo small{white-space:nowrap;font-size:11px}.logo .wm{font-size:min(31px,7.4vw)}}
