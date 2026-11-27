@@ -71,11 +71,19 @@
   let heroOff = null;
   function heroProgress(hero) {
     if (heroOff) heroOff();
-    let rf = 0;
+    let rf = 0, lastHp = 0;
     const calc = () => {
       rf = 0;
-      const h = hero.offsetHeight || 1, y = Math.max(0, window.scrollY || window.pageYOffset || 0);
-      hero.style.setProperty('--hp', Math.min(1, y / h).toFixed(4));
+      // primero todas las lecturas de diseño y después las escrituras (así no se fuerza un recálculo por cuadro)
+      const h = hero.offsetHeight || 1, y = Math.max(0, window.scrollY || window.pageYOffset || 0), hp = Math.min(1, y / h);
+      const ctas = hero.querySelector('.hero-ctas'), hd = $('.hdr');
+      // el texto solo se desvanece cuando sus botones ya van saliendo por arriba (no mientras están a media pantalla;
+      // en celular la portada es muy alta y con --hp se opacaban al quedar centrados). Se toma el borde real del
+      // encabezado (sube al ocultarse) y se descuenta el desplazamiento propio del texto (--hp anterior × 60 px).
+      const b = ctas ? ctas.getBoundingClientRect().bottom + lastHp * 60 : 0;
+      const top = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0, zone = Math.max(120, window.innerHeight * 0.22);
+      hero.style.setProperty('--hp', hp.toFixed(4)); lastHp = hp;
+      hero.style.setProperty('--cf', ctas ? Math.min(1, Math.max(0, (top + zone - b) / zone)).toFixed(4) : '0');
     };
     const req = () => { if (!rf) rf = requestAnimationFrame(calc); };
     ['scroll', 'resize', 'pageshow', 'orientationchange'].forEach((ev) => window.addEventListener(ev, req, { passive: true }));

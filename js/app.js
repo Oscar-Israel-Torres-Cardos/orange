@@ -463,6 +463,51 @@
       ${full || feat.length ? `<div class="grid4" id="grid">${full ? gridHtml(true) : feat.map(prodCard).join('')}</div>` : ''}</div></section>`;
   }
 
+  /* «Lo nuevo»: carrusel deslizable justo debajo de la portada con productos y reparaciones marcados como «Nuevo»
+     (patrón de riel horizontal con snap de tiendas como Mercado Libre / Material «carousel»; sin autoavance) */
+  function nuevos() {
+    const prods = DB.data.products.filter((p) => p.active && p.isNew && p.stock > 0).map((p) => ({ t: 'p', p }));
+    const reps = repairs().filter((p) => p.isNew).map((p) => ({ t: 'r', p }));
+    return reps.concat(prods).slice(0, 12);
+  }
+  function nwCard({ t, p }) {
+    const x = S().texts || {};
+    if (t === 'r') return `<button type="button" class="nw-card" data-a="nw-rep" data-id="${esc(p.id)}"><span class="nw-ph rep"><img src="${esc(artOf(p))}" alt="" loading="lazy"></span>
+      <span class="nw-bd"><span class="nw-tag">${esc(x.nwRep || 'Nuevo servicio')}</span><b>${esc(p.name)}</b><span class="nw-pr">${esc(priceLbl(p))}</span></span></button>`;
+    return `<button type="button" class="nw-card" data-a="open-product" data-id="${esc(p.id)}"><span class="nw-ph"><img src="${img(p.img)}" alt="" loading="lazy"></span>
+      <span class="nw-bd"><span class="nw-tag">${esc(x.nwProd || 'Nuevo')} · ${esc(p.cat)}</span><b>${esc(p.name)}</b><span class="nw-pr">${p.price > 0 ? money(p.price) : 'Consultar precio'}</span></span></button>`;
+  }
+  function secNuevos() {
+    const list = nuevos();
+    if (!list.length) return '';
+    // las flechas se generan siempre que haya 2 o más y se muestran solo si el riel se desborda (initNuevos)
+    return `<section class="sec nw" id="lo-nuevo"><div class="wrap">${secHead('nuevos', list.length > 1 ? `<div class="nw-nav" data-r hidden><button type="button" data-a="nw" data-d="-1" aria-controls="nw-track" aria-label="Anterior">${ic('chevL')}</button><button type="button" data-a="nw" data-d="1" aria-controls="nw-track" aria-label="Siguiente">${ic('chevR')}</button></div>` : '')}
+      <div class="nw-track" id="nw-track" data-r>${list.map(nwCard).join('')}</div></div></section>`;
+  }
+  function initNuevos() {
+    const tr = $('#nw-track'), nav = $('.nw-nav'); if (!tr || !nav) return;
+    const [prev, next] = $$('button', nav);
+    const upd = () => {
+      if (!document.body.contains(tr)) { window.removeEventListener('resize', upd); return; }
+      nav.hidden = tr.scrollWidth <= tr.clientWidth + 1;
+      prev.disabled = tr.scrollLeft <= 2; next.disabled = tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 2;
+    };
+    tr.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd, { passive: true });
+    $$('img', tr).forEach((im) => { if (!im.complete) im.addEventListener('load', upd, { once: true }); });
+    upd();
+  }
+  // tarjeta de servicio nuevo: abre el cotizador con esa falla ya elegida
+  function nwRep(id) {
+    const p = repairs().find((x) => x.id === id); if (!p) return;
+    const dev = DEVS.map((d) => d[0]).find((d) => !Array.isArray(p.devices) || !p.devices.length || p.devices.some((x) => norm(x).slice(0, 5) === norm(d).slice(0, 5))) || TF.dg.dev;
+    TF.dg.dev = dev; TF.dg.id = id;
+    const sec = $('#diagnostico');
+    if (!sec) { location.hash = '#/reparacion'; return; }
+    sec.outerHTML = secDiag();
+    const o = $('#dg-out') || $('#diagnostico');
+    if (o) (TF.fx ? TF.fx.scrollTo(o) : o.scrollIntoView({ block: 'start' }));
+  }
+
   /* novedades */
   const activePosts = () => DB.data.posts.filter((p) => p.active).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   function secNovedades() {
@@ -578,7 +623,7 @@
 
   function pHome() {
     const sc = S().sections;
-    return hero() + ticker() + (sc.diagnostico ? secDiag() : '') + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + (sc.novedades ? secNovedades() : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + cta();
+    return hero() + (sc.nuevos !== false ? secNuevos() : '') + ticker() + (sc.diagnostico ? secDiag() : '') + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + (sc.novedades ? secNovedades() : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + cta();
   }
   const pReparacion = () => pageHead('pagePlanes') + secDiag() + secProceso() + secPlanes(true) + secInstalaciones() + secEntrenadores() + cta();
   const pTienda = () => pageHead('pageTienda') + secTienda(true) + cta();
@@ -684,7 +729,7 @@
     app.innerHTML = shell(page, key);
     const post = key === 'noticia' && DB.data.posts.find((x) => x.id === arg);
     applySeo(post ? post.title : TITLES[key]);
-    updateCartBadge(); initCarousel(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
+    updateCartBadge(); initCarousel(); initNuevos(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
     if (TF._focusSearch) { TF._focusSearch = false; const q = $('#s-q'); if (q) setTimeout(() => q.focus({ preventScroll: true }), 650); }
     // estadística: una vista por página dibujada (no cuenta panel ni vista previa)
     if (['home', 'reparacion', 'tienda', 'novedades', 'contacto', 'noticia'].includes(key)) { ST.visita(); ST.add('view', key); }
@@ -758,6 +803,8 @@
       case 'send-order': sendOrder(); break;
       case 'cat': TF.cat = el.dataset.c; $('#tabs').innerHTML = catsHtml(true); $('#grid').innerHTML = gridHtml(true); if (TF.fx && TF.fx.grid) TF.fx.grid(); break;
       case 'car': { const tr = $('#car-track'); if (!tr || !TF._n) break; const i = Math.round(tr.scrollLeft / (tr.clientWidth + 16)); TF._go((i + Number(el.dataset.d) + TF._n) % TF._n); break; }
+      case 'nw': { const tr = $('#nw-track'), c = tr && tr.firstElementChild; if (!c) break; const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (S().fx || {}).motion === false; tr.scrollBy({ left: Number(el.dataset.d) * (c.offsetWidth + 14) * (innerWidth > 900 ? 2 : 1), behavior: still ? 'auto' : 'smooth' }); break; }
+      case 'nw-rep': nwRep(id); break;
       case 'car-go': if (TF._go) TF._go(Number(el.dataset.i)); break;
       default: if (TF.admin && TF.admin.click) TF.admin.click(el, a, e);
     }

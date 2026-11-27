@@ -53,6 +53,7 @@
       "sections": {
         "diagnostico": true,
         "proceso": true,
+        "nuevos": true,
         "tienda": true,
         "novedades": true,
         "instalaciones": true,
@@ -89,7 +90,8 @@
         "proceso": { "k": "Así trabajamos", "t": "De roto a como nuevo", "s": "" },
         "planes": { "k": "Servicio técnico", "t": "Reparaciones", "s": "Celulares, tablets y laptops. El precio depende de la marca y el modelo: te cotizamos por WhatsApp." },
         "tienda": { "k": "Todo lo que necesitas en un solo lugar", "t": "Explora nuestra tienda", "s": "" },
-        "novedades": { "k": "Lo nuevo en Orange", "t": "Novedades", "s": "Lo que va llegando a la tienda y consejos para cuidar tu equipo." },
+        "nuevos": { "k": "Recién llegado", "t": "Lo nuevo", "s": "Desliza para ver lo último que llegó a la tienda y al taller." },
+        "novedades": { "k": "Noticias y consejos", "t": "Novedades", "s": "Lo que va llegando a la tienda y consejos para cuidar tu equipo." },
         "instalaciones": { "k": "Donde pasa la magia", "t": "Nuestro taller", "s": "" },
         "team": { "k": "Así es Orange", "t": "Orange en fotos", "s": "" },
         "equipo": { "k": "Quien repara tu equipo", "t": "Nuestro equipo", "s": "Escríbenos directo por WhatsApp." },
@@ -102,6 +104,8 @@
         "orderNote": "Te confirmamos disponibilidad por WhatsApp. Pagas con tarjeta o transferencia.",
         "join": "Cotiza tu reparación",
         "featuredRibbon": "Lo más pedido",
+        "nwProd": "Nuevo",
+        "nwRep": "Nuevo servicio",
         "stats": { "k": "Orange en números", "t": "Tu tienda de confianza", "s": "" },
         "cta2": "Pásale a la tienda o escríbenos por WhatsApp y te ayudamos.",
         "assistantHi": "¡Hola! Soy Orange, tu asistente virtual. ¿En qué te ayudo?"
