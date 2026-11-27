@@ -67,15 +67,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* logotipo: la naranja es la «O» de ORANGE (Orbitron) */
 .wm{display:inline-flex;align-items:baseline;font-family:'Orbitron',var(--f-display);font-weight:800;font-size:30px;letter-spacing:.06em;text-transform:uppercase;line-height:1;color:#fff;white-space:nowrap}
-/* medidas ópticas (Orbitron: altura de mayúscula 0.72em; el cuerpo de la naranja es el 72 % del alto de la imagen):
-   el cuerpo mide lo mismo que una mayúscula más un pequeño excedente, como cualquier «O», y se apoya en la línea base */
-.wm .fruit{width:auto;height:1.06em;object-fit:contain;flex:none;margin:0 -.03em -.02em 0}
+/* medidas ópticas: el cuerpo de la naranja (72 % del alto de la imagen) mide 1.4 veces la altura de mayúscula de
+   Orbitron (0.72em) para que se perciba como la «O» (con su contorno oscuro se ve más chica que una letra del mismo alto);
+   con align-items:baseline la imagen se apoya en la línea base; top:.147em la baja para que su centro coincida con el de las
+   mayúsculas (no se usa transform porque el hover lo ocupa). El margen derecho descuenta la hoja que sobresale */
+.wm .fruit{width:auto;height:1.4em;object-fit:contain;flex:none;margin:0 -.05em 0 0;position:relative;top:.147em}
 .logo .fruit{filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 45%,transparent));transition:transform 400ms var(--ease-out)}
 .logo .lt{display:flex;flex-direction:column;align-items:center;text-align:center}
 .logo .wm{font-size:34px;margin-right:-.09em}
 .wm .sr{text-transform:none}
 .logo .lt{min-width:0;max-width:100%}
-.logo small{font-size:12px;color:#d9d6d2;margin-top:6px;font-weight:500}
+.logo small{font-size:12px;color:#d9d6d2;margin-top:7px;font-weight:500}
 .logo-img{display:block;height:44px;width:auto;max-width:200px;object-fit:contain}
 @media (hover:hover) and (pointer:fine){.hdr .logo:hover .fruit{transform:rotate(-12deg)}}
 
@@ -753,4 +755,4 @@ html.is-vista #intro{display:none}
 }
 
 /* celular: el texto bajo el logo en un solo renglón */
-@media (max-width:420px){.logo small{white-space:nowrap;font-size:11px}.logo .wm{font-size:min(31px,7.4vw)}}
+@media (max-width:420px){.logo small{white-space:nowrap;font-size:11px}.logo .wm{font-size:min(31px,8vw)}}
