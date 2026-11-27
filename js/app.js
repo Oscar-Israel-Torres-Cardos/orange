@@ -268,7 +268,7 @@
   const secHead = (key, right) => { const x = T(key); return `<div class="sec-h" data-r><div><span class="kicker"><i class="kdot"></i>${esc(x.k)}</span><h2 class="display split">${esc(x.t)}</h2>${x.s ? `<p>${esc(x.s)}</p>` : ''}</div>${right || ''}</div>`; };
 
   // Mascotas incluidas: en celulares con pantalla normal basta la versión de 420 px (las subidas desde el panel van tal cual).
-  const M_W = { pulgar: 605, saluda: 760 };
+  const M_W = { pulgar: 605, saluda: 656 };
   // las expresiones pequeñas (stickers) miden 240 px: se limitan a un tamaño mediano para que no se vean borrosas
   const isStk = (u) => /assets\/mascota\/s-[a-z]+\.webp$/.test(String(u || ''));
   const artImg = (key, fb) => okImg((S().art || {})[key]) || fb;
@@ -624,7 +624,7 @@
     return `<section class="cta">${ticker(true)}<div class="wrap"><div class="cta-card" data-r><div><h2 class="display split">${esc(c.title)}</h2>${S().texts.cta2 ? `<p class="cta-sub">${esc(S().texts.cta2)}</p>` : ''}${c.btn ? `<a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, necesito ayuda con mi equipo.', true))}">${ic('wa')} ${esc(c.btn)}</a>` : ''}</div><div class="cta-m${isStk(m) ? ' is-stk' : ''}" aria-hidden="true"><img src="${esc(m)}"${mSrcset(m, '(max-width: 700px) 45vw, 270px')} alt="" loading="lazy"></div></div></div></section>`;
   };
   const ART_KEY = { pagePlanes: 'planes', pageTienda: 'tienda', pageInst: 'instalaciones', pageContacto: 'contacto' };
-  const pageHead = (key, fk, ft, fs) => { const k = ART_KEY[key], x = T(key), a = k && okImg((S().art || {})[k]); return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k || fk || '')}</span><h1 class="display split">${esc(x.t || ft || '')}</h1>${x.s || fs ? `<p data-h>${esc(x.s || fs)}</p>` : ''}</div>${a ? `<span class="page-art${isStk(a) ? ' is-stk' : ''}"><img src="${esc(a)}" alt="" decoding="async"></span>` : ''}</div></div>`; };
+  const pageHead = (key, fk, ft, fs) => { const k = ART_KEY[key], x = T(key), a = k && okImg((S().art || {})[k]); return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k || fk || '')}</span><h1 class="display split">${esc(x.t || ft || '')}</h1>${x.s || fs ? `<p data-h>${esc(x.s || fs)}</p>` : ''}</div>${a ? `<span class="page-art${isStk(a) ? ' is-stk' : ''}"><img src="${esc(a)}"${mSrcset(a, '(max-width:960px) 150px, 230px')} alt="" decoding="async"></span>` : ''}</div></div>`; };
 
   function pHome() {
     const sc = S().sections;

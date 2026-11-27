@@ -16,7 +16,7 @@ seguimiento de órdenes de reparación, envíos.
 | Dato | Valor |
 |---|---|
 | Nombre | Orange (Orange Accesorios Acanceh) · eslogan «Tu tienda de confianza» |
-| Logo | Naranja con circuito «ORANGE ACANCEH» (`assets/logo-orange-acanceh.png`, símbolo en `assets/logo-mark*.webp`) |
+| Logo | Naranja entera con hoja de circuitos (nuevo, 27-nov-2026) junto al texto «Orange» (`assets/logo-mark*.webp`; versión suelta en `assets/logo-orange-acanceh.png`) |
 | Dirección | Calle 21 x 26 y 28, Centro, Acanceh, Yucatán, C.P. 97380 · al ladito del Six Sol, a media cuadra del Oxxo |
 | Mapa | 20.81393, -89.45716 · https://maps.app.goo.gl/kNRKCCShMMkfcmTR6 |
 | WhatsApp fundas y accesorios | 999 446 9278 (`settings.wa`) — pedidos de la tienda |
