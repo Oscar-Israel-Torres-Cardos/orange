@@ -39,7 +39,15 @@
     admin: false,
     offline: false,
     normalize(d) {
-      d.settings = merge(DEF.settings, d.settings || {});
+      // migración (27-nov): Tienda y Contacto estrenan expresión propia y la franja final deja de usar la imagen de Contacto.
+      // Solo se cambia lo que sigue con el valor anterior por defecto; una imagen elegida por la dueña se respeta.
+      const raw = d.settings || {}, art = raw.art, OLD = 'assets/mascota/mascota-pulgar-760.webp';
+      if (art && typeof art === 'object') {
+        if (art.cta === undefined && art.contacto && art.contacto !== OLD) art.cta = art.contacto;
+        if (art.tienda === OLD) delete art.tienda;
+        if (art.contacto === OLD) delete art.contacto;
+      }
+      d.settings = merge(DEF.settings, raw);
       d.categories = d.settings.categories;
       for (const k of ['posts', 'plans', 'products', 'facilities', 'trainers', 'orders', 'sales']) d[k] = d[k] || [];
       return d;

@@ -127,9 +127,15 @@
       "art": {
         "inicio": "assets/mascota/mascota-pulgar-760.webp",
         "planes": "assets/mascota/mascota-pulgar-760.webp",
-        "tienda": "assets/mascota/mascota-pulgar-760.webp",
+        "tienda": "assets/mascota/s-lentes.webp",
         "instalaciones": "assets/mascota/mascota-pulgar-760.webp",
-        "contacto": "assets/mascota/mascota-pulgar-760.webp"
+        "contacto": "assets/mascota/mascota-saluda-760.webp",
+        "cta": "assets/mascota/s-corazon.webp",
+        "nuevos": "assets/mascota/s-sorpresa.webp",
+        "p1": "assets/mascota/s-sorpresa.webp",
+        "p2": "assets/mascota/s-duda.webp",
+        "p3": "assets/mascota/s-celular.webp",
+        "p4": "assets/mascota/s-emocion.webp"
       },
       "marquee": ["Pantallas y touch", "Centros de carga", "Liberaciones", "Fundas", "Micas", "Audífonos", "Bocinas", "Power banks", "Laptops"],
       "stats": ["5.0|Calificación en Google", "2019|Reparando celulares desde", "730+|Seguidores en Facebook"],

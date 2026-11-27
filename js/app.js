@@ -269,6 +269,9 @@
 
   // Mascotas incluidas: en celulares con pantalla normal basta la versión de 420 px (las subidas desde el panel van tal cual).
   const M_W = { pulgar: 605, saluda: 760 };
+  // las expresiones pequeñas (stickers) miden 240 px: se limitan a un tamaño mediano para que no se vean borrosas
+  const isStk = (u) => /assets\/mascota\/s-[a-z]+\.webp$/.test(String(u || ''));
+  const artImg = (key, fb) => okImg((S().art || {})[key]) || fb;
   const mSrcset = (src, sizes) => { const m = String(src || '').match(/^assets\/mascota\/mascota-(pulgar|saluda)-760\.webp$/); return m ? ` srcset="assets/mascota/mascota-${m[1]}-420.webp 420w, ${src} ${M_W[m[1]]}w" sizes="${sizes}"` : ''; };
   // ¿Abierto ahora? Se calcula con la hora de México a partir de los horarios editables.
   // Acepta «10:00 am – 8:00 pm», «10:00 - 20:00», «Lunes a viernes», «Lun–Vie», «Cerrado».
@@ -402,7 +405,8 @@
         <div class="pp-card pp-quote"><b>${ic('wa')} Cotización lista</b>Precio y tiempo antes de reparar.</div>
         <div class="pp-card pp-tool">${ic('wrench')}</div>
         <div class="pp-card pp-ok"><div class="okc">${ic('check')}</div><b>¡Como nuevo!</b><div class="pp-bat">${ic('battery')} 100%</div></div>
-      </div><span class="pp-notch"></span><span class="pp-glow"></span></div></div>
+      </div><span class="pp-notch"></span><span class="pp-glow"></span></div>
+        <div class="pp-m">${(() => { const M = [['p1', 'sorpresa'], ['p2', 'duda'], ['p3', 'celular'], ['p4', 'emocion']]; const k = steps.map((_, i) => (i === steps.length - 1 ? M[3] : M[i])); for (let i = k.length; i < 4; i++) k.push(M[3]); return k.map(([key, d], i) => `<img data-k="${i + 1}" src="${esc(artImg(key, STK(d)))}" alt="" loading="lazy" decoding="async">`).join(''); })()}</div></div>
       <ol class="steps" id="steps"><span class="rail" aria-hidden="true"></span>${steps.map(([t, d], i) => `<li class="step${i ? '' : ' on'}" data-s="${i + 1}"><span class="num">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol></div></div></section>`;
   }
   TF.setStep = (n) => { const pp = $('#pp'); if (pp) pp.dataset.step = n; $$('#steps .step').forEach((s) => s.classList.toggle('on', +s.dataset.s <= n)); const st = $('#steps'); if (st) st.style.setProperty('--rail', Math.max(0, (n - 1) / Math.max(1, $$('#steps .step').length - 1))); };
@@ -444,7 +448,7 @@
   }
   // aviso amable cuando una sección todavía no tiene contenido (la página nunca se ve rota)
   const emptyBox = (msg, wa) => `<section class="sec"><div class="wrap"><div class="empty-box" data-r><img src="${STK('duda')}" alt=""><p>${esc(msg)}</p><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl(wa))}">${ic('wa')} Escríbenos por WhatsApp</a></div></div></section>`;
-  const gridHtml = (full) => listProducts(full).map(prodCard).join('') || `<p class="empty-msg" style="grid-column:1/-1">No encontramos productos con ese filtro. <a class="y" target="_blank" rel="noopener" href="${esc(waUrl('Hola, busco un producto que no encuentro en la tienda.'))}">Pregúntanos por WhatsApp</a>.</p>`;
+  const gridHtml = (full) => listProducts(full).map(prodCard).join('') || `<p class="empty-msg" style="grid-column:1/-1"><img class="stk" src="${STK('duda')}" alt="">No encontramos productos con ese filtro. <a class="y" target="_blank" rel="noopener" href="${esc(waUrl('Hola, busco un producto que no encuentro en la tienda.'))}">Pregúntanos por WhatsApp</a>.</p>`;
   // Categorías como mosaicos con ilustración (en el inicio enlazan a la tienda; en la tienda filtran).
   const catArt = (c) => okImg((S().catArt || {})[c]) || 'assets/prod/accesorios.svg';
   const catsHtml = (full) => (full ? ['Todos'] : []).concat(DB.data.categories).map((c) => {
@@ -481,7 +485,8 @@
     const list = nuevos();
     if (!list.length) return '';
     // las flechas se generan siempre que haya 2 o más y se muestran solo si el riel se desborda (initNuevos)
-    return `<section class="sec nw" id="lo-nuevo"><div class="wrap">${secHead('nuevos', list.length > 1 ? `<div class="nw-nav" data-r hidden><button type="button" data-a="nw" data-d="-1" aria-controls="nw-track" aria-label="Anterior">${ic('chevL')}</button><button type="button" data-a="nw" data-d="1" aria-controls="nw-track" aria-label="Siguiente">${ic('chevR')}</button></div>` : '')}
+    const nm = artImg('nuevos', STK('sorpresa'));
+    return `<section class="sec nw" id="lo-nuevo"><div class="wrap"><img class="nw-m${isStk(nm) ? ' is-stk' : ''}" src="${esc(nm)}" alt="" loading="lazy" decoding="async" data-r>${secHead('nuevos', list.length > 1 ? `<div class="nw-nav" data-r hidden><button type="button" data-a="nw" data-d="-1" aria-controls="nw-track" aria-label="Anterior">${ic('chevL')}</button><button type="button" data-a="nw" data-d="1" aria-controls="nw-track" aria-label="Siguiente">${ic('chevR')}</button></div>` : '')}
       <div class="nw-track" id="nw-track" data-r>${list.map(nwCard).join('')}</div></div></section>`;
   }
   function initNuevos() {
@@ -615,11 +620,11 @@
   const cta = () => {
     const c = S().cta || {};
     if (!c.title && !c.btn) return '';
-    const m = okImg((S().art || {}).contacto) || 'assets/mascota/mascota-pulgar-760.webp';
-    return `<section class="cta">${ticker(true)}<div class="wrap"><div class="cta-card" data-r><div><h2 class="display split">${esc(c.title)}</h2>${S().texts.cta2 ? `<p class="cta-sub">${esc(S().texts.cta2)}</p>` : ''}${c.btn ? `<a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, necesito ayuda con mi equipo.', true))}">${ic('wa')} ${esc(c.btn)}</a>` : ''}</div><div class="cta-m" aria-hidden="true"><img src="${esc(m)}"${mSrcset(m, '(max-width: 700px) 45vw, 270px')} alt="" loading="lazy"></div></div></div></section>`;
+    const m = artImg('cta', STK('corazon'));
+    return `<section class="cta">${ticker(true)}<div class="wrap"><div class="cta-card" data-r><div><h2 class="display split">${esc(c.title)}</h2>${S().texts.cta2 ? `<p class="cta-sub">${esc(S().texts.cta2)}</p>` : ''}${c.btn ? `<a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, necesito ayuda con mi equipo.', true))}">${ic('wa')} ${esc(c.btn)}</a>` : ''}</div><div class="cta-m${isStk(m) ? ' is-stk' : ''}" aria-hidden="true"><img src="${esc(m)}"${mSrcset(m, '(max-width: 700px) 45vw, 270px')} alt="" loading="lazy"></div></div></div></section>`;
   };
   const ART_KEY = { pagePlanes: 'planes', pageTienda: 'tienda', pageInst: 'instalaciones', pageContacto: 'contacto' };
-  const pageHead = (key, fk, ft, fs) => { const k = ART_KEY[key], x = T(key), a = k && okImg((S().art || {})[k]); return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k || fk || '')}</span><h1 class="display split">${esc(x.t || ft || '')}</h1>${x.s || fs ? `<p data-h>${esc(x.s || fs)}</p>` : ''}</div>${a ? `<span class="page-art"><img src="${esc(a)}" alt="" decoding="async"></span>` : ''}</div></div>`; };
+  const pageHead = (key, fk, ft, fs) => { const k = ART_KEY[key], x = T(key), a = k && okImg((S().art || {})[k]); return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k || fk || '')}</span><h1 class="display split">${esc(x.t || ft || '')}</h1>${x.s || fs ? `<p data-h>${esc(x.s || fs)}</p>` : ''}</div>${a ? `<span class="page-art${isStk(a) ? ' is-stk' : ''}"><img src="${esc(a)}" alt="" decoding="async"></span>` : ''}</div></div>`; };
 
   function pHome() {
     const sc = S().sections;

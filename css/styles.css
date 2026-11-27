@@ -357,7 +357,24 @@ html.menu-open{overflow:hidden}
 .sheet .empty-msg{color:var(--ink-2)}
 .sheet a.y{color:#B8460A;font-weight:700}
 
-/* carrusel de novedades */
+/* ---------- expresiones de la mascota ---------- */
+/* proceso: la mascota cambia de cara con cada paso (sorpresa → duda → celular → emoción) */
+.pp-m{position:absolute;left:-4%;bottom:2%;width:clamp(120px,12vw,160px);aspect-ratio:1;z-index:3;pointer-events:none;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
+.pp-m img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:translateY(10px) scale(.92);transition:opacity 280ms var(--ease-out),transform 420ms var(--ease-out)}
+.pp[data-step="1"]~.pp-m [data-k="1"],.pp[data-step="2"]~.pp-m [data-k="2"],.pp[data-step="3"]~.pp-m [data-k="3"],.pp[data-step="4"]~.pp-m [data-k="4"]{opacity:1;transform:none}
+.no-fx .pp-m img{transition:none}
+.no-fx .page-art img,.no-fx .cta-m img{animation:none}
+/* «Lo nuevo»: la mascota sorprendida se asoma junto al título */
+.nw>.wrap{position:relative}
+.nw-m{position:absolute;right:clamp(16px,4vw,40px);top:-6px;width:clamp(104px,13vw,160px);height:auto;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45));pointer-events:none}
+.nw .sec-h{padding-right:clamp(100px,12vw,150px)}
+@media (hover:hover) and (pointer:fine){.nw .sec-h{padding-right:0}.nw .nw-nav{margin-right:clamp(130px,14vw,180px)}}
+/* stickers como figura de página o franja final: tamaño mediano (miden 240 px) */
+.page-art.is-stk{width:clamp(110px,14vw,170px)}
+.cta-m.is-stk{width:min(190px,100%);margin:-10px 0 -60px}
+.empty-msg .stk{display:block;width:120px;margin:0 auto 10px}
+
+/* carrusel de novedades: ver .car más abajo */
 /* ---------- «Lo nuevo»: riel deslizable debajo de la portada ---------- */
 .sec.nw{padding-top:clamp(28px,4vw,48px);padding-bottom:clamp(36px,5vw,64px)}
 .nw .sec-h{align-items:flex-end}
@@ -663,6 +680,9 @@ html.is-vista #intro{display:none}
   .slide .in{padding:6px 22px 84px}
   .bento{grid-template-columns:1fr 1fr;grid-auto-rows:200px}
   .cta-m{margin:0 auto -100px;width:min(220px,56%)}
+  .cta-m.is-stk{margin:0 auto -24px;width:min(170px,46%)}
+  .pp-m{left:calc(50% + min(70px,18vw) + 6px);bottom:auto;top:calc(var(--top,var(--hdr)) + 90px);width:clamp(84px,24vw,110px)}
+  .page-art.is-stk{bottom:-14px;width:clamp(96px,26vw,130px)}
   .page-h .wrap{grid-template-columns:1fr}
   .page-art{position:absolute;right:clamp(10px,4vw,30px);bottom:-46px;width:clamp(104px,26vw,150px)}
   .page-h h1,.page-h p{max-width:calc(100% - clamp(96px,24vw,140px))}
@@ -676,6 +696,7 @@ html.is-vista #intro{display:none}
   .proc-phone-wrap::after{display:none}
   .proc-phone-wrap::before{width:80%}
   .pp{width:min(230px,30vw);border-radius:38px;padding:10px}
+  .pp-m{left:-6%;top:auto;bottom:4%;width:120px}
   .pp-screen{border-radius:30px}
   .pp-notch{top:18px;width:64px;height:18px}
   .pp-card{font-size:12px;left:12px;right:12px;padding:10px 12px;border-radius:16px}
