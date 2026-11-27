@@ -62,7 +62,7 @@
       },
       "theme": { "accent": "#FF7A1A", "bg": "#0B0B0D", "surface": "#1A1A1F" },
       "logo": "",
-      "announce": { "on": true, "text": "Solo atendemos por WhatsApp · no respondemos llamadas" },
+      "announce": { "on": false, "text": "Solo atendemos por WhatsApp · no respondemos llamadas" },
       "hero": {
         "kicker": "Orange Accesorios · Acanceh, Yucatán",
         "title1": "Tu celular",
@@ -74,6 +74,7 @@
         "bgImage": "",
         "btn1": "Cotiza tu reparación",
         "btn2": "Ver tienda",
+        "floats": ["assets/flota/celular.webp", "assets/flota/audifonos-tws.webp", "assets/flota/camara.webp", "assets/flota/bocina.webp", "assets/flota/audifonos.webp"],
         "pills": [
           "Servicio técnico|Hasta nivel componente",
           "Cotiza por WhatsApp|Sin llamadas, sin vueltas",

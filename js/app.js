@@ -333,7 +333,7 @@
       </div>
       ${art ? `<div class="hero-stage" aria-hidden="true"><div class="stage-floor"></div><div class="stage-ring"></div><div class="stage-dots">${'<i></i>'.repeat(8)}</div>
         <div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '(max-width: 700px) 60vw, 450px')} alt="" fetchpriority="high" decoding="async"></div></div>
-        <div class="tiles" data-tiles><span class="tile t1">${ic('phone')}</span><span class="tile t2">${ic('buds')}</span><span class="tile t3">${ic('plug')}</span><span class="tile t4">${ic('case')}</span></div></div>` : ''}
+        <div class="tiles" data-tiles>${(h.floats || []).map(okImg).filter(Boolean).slice(0, 5).map((u, i) => `<span class="flo f${i + 1}"><img class="flo-in" src="${esc(u)}" alt="" decoding="async"></span>`).join('')}</div></div>` : ''}
       </div>
       ${pills.length ? `<div class="wrap"><div class="feats">${pills.map(([a, b], i) => `<div class="feat" data-h><span class="fi">${ic(FEAT_IC[i])}</span><div><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</div></div>`).join('')}</div></div>` : ''}
     </section>`;

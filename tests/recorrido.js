@@ -40,6 +40,8 @@ async function sitio(b, nombre, vp, extra) {
   await p.locator('#grid .card [data-a="add"]').nth(1).click();
   ok(await p.locator('#cart-n').innerText() === '2', 'contador del carrito');
   ok((await desborde()) <= 0, 'sin desborde en tienda');
+  // el encabezado se oculta al bajar; como haría una persona, se sube un poco para que vuelva a aparecer
+  await p.mouse.wheel(0, -600); await p.waitForTimeout(500);
   await p.click('[data-a="open-cart"]'); await p.waitForTimeout(500);
   await p.click('[data-a="send-order"]'); ok(/nombre/i.test(await p.locator('#toast').innerText()), 'pide nombre antes de enviar');
   await p.fill('#c-name', 'Prueba'); await p.fill('#c-note', 'iPhone 13'); await p.click('[data-a="send-order"]');

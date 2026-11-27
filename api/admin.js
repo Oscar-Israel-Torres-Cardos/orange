@@ -32,6 +32,8 @@ function cleanSettings(input) {
   for (const k of ['video', 'videoMobile']) if (out.hero && out.hero[k] && !urlOk(out.hero[k])) out.hero[k] = '';
   // figuras y fondos de sección: solo archivos del sitio, fotos guardadas o nuestro Blob
   for (const g of ['art', 'artBg']) for (const k of Object.keys(out[g] || {})) if (out[g][k] && !urlOk(out[g][k])) out[g][k] = '';
+  // productos flotando en la portada: solo archivos del sitio, fotos guardadas o nuestro Blob; máximo 5
+  if (out.hero && Array.isArray(out.hero.floats)) out.hero.floats = out.hero.floats.filter((u) => u && urlOk(u)).slice(0, 5);
   // Fotos del local: solo fotos del sitio, guardadas o de nuestro Blob; máximo 40
   const rawTeam = input && Array.isArray(input.teamPhotos) ? input.teamPhotos : null;
   out.teamPhotos = rawTeam ? rawTeam.filter((p) => p && typeof p.u === 'string' && urlOk(p.u) && (p.t == null || (typeof p.t === 'string' && urlOk(p.t))))

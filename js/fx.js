@@ -60,7 +60,7 @@
     tl.from('.hero-blob', { scale: 0.85, opacity: 0, duration: 1.6 }, 0)
       .from('.mascot-in', { y: 70, scale: 0.92, opacity: 0, duration: 1.2 }, 0.2)
       .from('.stage-floor', { scaleX: 0.6, opacity: 0, duration: 1 }, 0.3)
-      .from('.tile', { y: 30, scale: 0.8, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.6)
+      .from('.flo', { y: 30, scale: 0.8, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.6)
       .from('.wink i', { scaleY: 0.4, opacity: 0, duration: 0.5, stagger: 0.06 }, 1)
       .from($$('[data-h]', hero), { y: 24, opacity: 0, duration: 0.85, stagger: 0.06, clearProps: 'transform,opacity', onStart: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.add('rv-wait')), onComplete: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.remove('rv-wait')) }, 0.4);
     heroTl = tl;
