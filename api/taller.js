@@ -16,6 +16,7 @@ function cleanAi(a) {
   const out = {
     summary: str(a.summary, 600),
     probable: (Array.isArray(a.probable) ? a.probable : []).map((x) => str(x, 120)).filter(Boolean).slice(0, 3),
+    checks: (Array.isArray(a.checks) ? a.checks : []).map((x) => str(x, 120)).filter(Boolean).slice(0, 4),
     urgency: URG.includes(a.urgency) ? a.urgency : '',
     est: str(a.est, 60),
     service: /^[A-Za-z0-9_-]{1,40}$/.test(String(a.service || '')) ? String(a.service) : '',

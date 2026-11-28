@@ -27,7 +27,7 @@ async function sitio(b, nombre, vp, extra) {
   ok(/Equipo: Tablet/.test(href) && /Falla: Centro de carga/.test(href) && /wa\.me\/529994090309/.test(href), 'cotización por WhatsApp como alternativa');
   // la sección lleva al asistente con equipo y falla ya elegidos (sin IA en local: pregunta directo el modelo)
   await p.click('[data-t="asis-from"]'); await p.waitForTimeout(900);
-  ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')) && /marca y modelo/i.test(await p.locator('#ch-list').innerText()), 'diagnóstico lleva al asistente y pregunta el modelo');
+  ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')) && /parece más|marca y modelo/i.test(await p.locator('#ch-list').innerText()), 'diagnóstico lleva al asistente y sigue con el síntoma o el modelo');
   await p.click('.ch-new'); await p.waitForTimeout(200);
   ok((await p.locator('#ch-list .ch-m').count()) === 1, 'botón «Nueva» reinicia la plática');
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
@@ -69,14 +69,22 @@ async function sitio(b, nombre, vp, extra) {
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   ok(!(await p.locator('.asis').evaluate((e) => e.classList.contains('open'))), 'Esc cierra asistente');
   // diagnóstico con el asistente (sin IA en la vista local → modo guiado) hasta registrar un folio y rastrearlo
+  await p.click('.asis-btn'); await p.waitForTimeout(300); await p.click('.ch-new'); await p.waitForTimeout(200);
+  await p.fill('#ch-in', 'a mi Samsung se le infló la batería'); await p.press('#ch-in', 'Enter'); await p.waitForTimeout(800);
+  ok(/no lo cargues/.test(await p.locator('#ch-list').innerText()), 'modo guiado: aviso de seguridad por batería inflada');
+  await p.click('.ch-new'); await p.waitForTimeout(200);
+  await p.fill('#ch-in', '¿a qué hora abren?'); await p.press('#ch-in', 'Enter'); await p.waitForTimeout(500);
+  ok(/horario/i.test(await p.locator('#ch-list').innerText()), 'modo guiado: responde preguntas frecuentes');
+  await p.click('.ch-new'); await p.waitForTimeout(200); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   await p.click('.asis-btn'); await p.waitForTimeout(300);
   await p.click('.ch-chips .chip:has-text("Diagnosticar")'); await p.waitForTimeout(300);
   await p.fill('#ch-in', 'Mi celular no carga'); await p.press('#ch-in', 'Enter'); await p.waitForTimeout(800);
-  ok(await p.locator('.ch-chips .chip:has-text("Celular")').count() === 1, 'sin IA sigue en modo guiado');
-  await p.click('.ch-chips .chip:has-text("Celular")'); await p.waitForTimeout(250);
-  await p.click('.ch-chips .chip:has-text("Centro de carga")'); await p.waitForTimeout(250);
+  ok(/parece más/.test(await p.locator('#ch-list').innerText()), 'sin IA: modo guiado entiende «celular» y «no carga» y pregunta el síntoma');
+  await p.click('.ch-chips .chip:has-text("No prende nada")'); await p.waitForTimeout(250);
+  ok(/marca y modelo/.test(await p.locator('#ch-list').innerText()), 'modo guiado pide el modelo');
   await p.fill('#ch-in', 'Samsung A54'); await p.press('#ch-in', 'Enter'); await p.waitForTimeout(250);
   await p.click('.ch-chips .chip:has-text("nada de eso")'); await p.waitForTimeout(400);
+  ok(/En el taller se revisa/.test(await p.locator('.ch-diag').innerText()), 'diagnóstico con lo que se revisa en el taller');
   ok(await p.locator('.ch-diag').isVisible() && /Samsung/.test(await p.locator('.ch-diag').innerText()), 'diagnóstico base con el equipo');
   await p.click('.ch-diag [data-t="agenda"]'); await p.waitForTimeout(300);
   await p.fill('.ch-form [name="n"]', 'Prueba Folio'); await p.fill('.ch-form [name="p"]', '9991112233');

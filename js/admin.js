@@ -438,7 +438,7 @@
         <div class="f full rowbtns">${nx ? `<button class="ab solid" data-a="adm-rep-stage" data-id="${r.id}" data-s="${nx}">${ic('arrow')} Avanzar a «${esc(stLbl(nx))}»</button>` : ''}
           <a class="ab soft" target="_blank" rel="noopener" href="${esc(waClient(r, msgSt))}">${ic('wa')} Avisar al cliente</a>
           <button class="ab soft" data-a="adm-copy" data-v="${esc(trackLink(r))}">${ic('box')} Copiar enlace de rastreo</button></div></div></div>`) +
-      (ai ? `<div class="panel aibox"><h3>${ic('spark')} Diagnóstico base ${ai.mode === 'guiado' ? '(guiado)' : 'del asistente'}</h3><div style="padding:0 16px 14px"><p>${esc(ai.summary || '')}</p>${(ai.probable || []).length ? `<ul>${ai.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      (ai ? `<div class="panel aibox"><h3>${ic('spark')} Diagnóstico base ${ai.mode === 'guiado' ? '(guiado)' : 'del asistente'}</h3><div style="padding:0 16px 14px"><p>${esc(ai.summary || '')}</p>${(ai.probable || []).length ? `<ul>${ai.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${(ai.checks || []).length ? `<p class="muted">Revisar: ${ai.checks.map(esc).join(' · ')}</p>` : ''}
         <p class="muted">${[ai.urgency ? 'Urgencia: ' + ai.urgency : '', ai.est ? 'Tiempo aprox.: ' + ai.est : '', prods && prods.length ? 'Le sugerimos: ' + prods.join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</p></div></div>` : '') +
       `<div class="panel"><h3>Datos</h3><div class="frm" id="rep" data-id="${esc(r.id)}">
         <div class="f"><label>Cliente</label><input id="r-customer" maxlength="60" value="${esc(r.customer)}"></div>

@@ -40,7 +40,8 @@
   const load = () => { try { C = JSON.parse(sessionStorage.getItem('tf_chat') || 'null'); } catch (e) { C = null; } if (!C || !Array.isArray(C.m) || !C.at || Date.now() - C.at > 30 * 60e3) reset(); };
   const save = () => { try { C.at = Date.now(); sessionStorage.setItem('tf_chat', JSON.stringify(C)); } catch (e) {} };
   function reset() {
-    C = { m: [], mode: 'ia', g: {}, diag: null, busy: false };
+    let sinIA = false; try { sinIA = !!sessionStorage.getItem('tf_guiado'); } catch (e) {}
+    C = { m: [], mode: sinIA ? 'guiado' : 'ia', g: {}, diag: null, busy: false };
     const hi = String(tx().assistantHi || '¡Hola! Soy Orange, tu asistente virtual.').trim();
     bot(`${hi} ${tx().asisAsk || ''}`.trim(), [
       { t: 'Diagnosticar mi equipo', a: 'start' }, { t: 'Rastrear mi equipo', a: 'go', v: '#/rastreo' },
@@ -70,7 +71,8 @@
     return `<div class="ch-diag"><span class="ch-k">${ic('search')} Diagnóstico base</span>
       <b>${esc([d.type, d.brand, d.model].filter(Boolean).join(' · '))}</b>
       ${d.summary ? `<p>${esc(d.summary)}</p>` : ''}
-      ${(d.probable || []).length ? `<ul>${d.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${(d.probable || []).length ? `<p class="ch-sub">Causas probables</p><ul>${d.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${(d.checks || []).length ? `<p class="ch-sub">En el taller se revisa</p><ul>${d.checks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       <div class="ch-tags">${urg ? `<span class="u-${esc(d.urgency)}">${esc(urg)}</span>` : ''}${d.est ? `<span>${ic('clock')} ${esc(d.est)}</span>` : ''}</div>
       <small>${esc(tx().asisDisclaimer || '')}</small>
       <button type="button" class="btn sm block" data-t="agenda">${ic('arrow')} Agendar revisión en el taller</button></div>`;
@@ -162,48 +164,157 @@
       bot(r.status === 0 ? 'Parece que se fue el internet. Revisa tu conexión y vuelve a enviarlo.' : 'No alcancé a responder. ¿Me lo mandas otra vez?', [{ t: text, a: 'send' }, { t: 'Hablar por WhatsApp', a: 'wa' }]);
     } else {
       // sin IA: se sigue con el diagnóstico guiado sin perder lo que ya escribió
-      C.mode = 'guiado';
-      if (C.pref && C.pref.dev) { C.g = { dev: C.pref.dev, id: C.pref.id }; bot('Te ayudo paso a paso.', []); askModel(); }
-      else { C.g = { issueTxt: text }; bot('Te ayudo paso a paso. ¿Qué equipo es?', devChips()); C.g.step = 'dev'; }
+      C.mode = 'guiado'; try { sessionStorage.setItem('tf_guiado', '1'); } catch (e) {}
+      C.g = C.pref && C.pref.dev ? { dev: C.pref.dev, fam: C.pref.fam || null, row: null } : {};
+      C.m.pop(); paint(false); guidedText(text); return;
     }
     paint();
   }
 
-  // ---- modo guiado (sin IA): equipo → falla → modelo → golpe/agua → diagnóstico base ----
-  const devChips = () => [['Celular', 'phone'], ['Tablet', 'tablet'], ['Laptop', 'laptop']].map(([t]) => ({ t, a: 'g-dev', v: t }));
-  // En modo guiado también se puede escribir: el texto se usa según el paso en el que va.
+  // ---- modo guiado (sin IA, gratis) con el conocimiento del taller (docs/asistente-contexto.md) ----
+  // Mismo método del archivo: ficha (equipo, modelo) → familia del síntoma → síntoma → golpe o agua → causas probables
+  // en orden y qué se revisa en el taller. Lo que el cliente escribe se interpreta por palabras clave (como los bots de
+  // reglas de WhatsApp): avisos de seguridad primero, preguntas frecuentes, y equipo/modelo/síntoma si se reconocen.
+  const nrm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const GUIA = () => window.TF_GUIA || [];
+  const EXTRA = [
+    { id: 'agua', t: 'Se mojó', rows: [{ s: 'Se mojó o le cayó líquido', c: ['Corrosión en placa y conectores', 'Cortos por humedad', 'Componentes sulfatados'], r: ['Desarme', 'limpieza ultrasónica', 'revisión de cortos y componentes sulfatados'] }] },
+    { id: 'fisico', t: 'Golpe o caída', rows: [{ s: 'Golpe fuerte o marco doblado', c: ['Marco doblado que presiona pantalla, batería o placa', 'Daño interno escondido'], r: ['Enderezar o cambiar el marco según el modelo', 'revisar que no haya daño interno'] }] }
+  ];
+  // por familia: nombre corto, palabras clave, consejo para el cliente (del archivo), categorías de la tienda y reparación del catálogo
+  const META = {
+    '6.1': { t: 'No enciende o no carga', kw: ['prende', 'enciende', 'carga', 'cargar', 'cargador', 'pila', 'muerto', 'apaga'], tip: 'La mitad de los «no carga» son el puerto sucio o el cable: si puedes, prueba con otro cable y cargador.', cats: ['Cargadores y cables', 'Power banks'], plan: /carga/ },
+    '6.2': { t: 'Pantalla y touch', kw: ['pantalla', 'touch', 'tactil', 'cristal', 'display', 'mica', 'lineas', 'manchas', 'estrell', 'rota', 'quebr'], tip: 'Hay pantalla original y genérica: cambian el color, el brillo, el touch y la duración, y por eso cambia el precio.', cats: ['Micas', 'Fundas'], plan: /pantalla/ },
+    '6.3': { t: 'Batería', kw: ['bateria', 'pila', 'dura', 'descarga', 'infl', 'hinch', 'porcentaje'], tip: '', cats: ['Power banks', 'Cargadores y cables'], plan: /bater/ },
+    '6.4': { t: 'Audio (micrófono, bocina)', kw: ['microfono', 'escuchan', 'escucho', 'bocina', 'audio', 'auricular', 'suena', 'sonido', 'llamadas', 'volumen'], tip: '¿Falla en llamadas, en notas de voz o en las dos? Eso indica cuál micrófono es.', cats: ['Audífonos', 'Bocinas'], plan: /micr|audio|bocina/ },
+    '6.5': { t: 'Cámara', kw: ['camara', 'fotos', 'enfoca', 'borros', 'flash', 'lente'], tip: '', cats: [], plan: /c[aá]mara/ },
+    '6.6': { t: 'Señal, WiFi o Bluetooth', kw: ['senal', 'servicio', 'wifi', 'bluetooth', 'red\\b', 'sim\\b', 'datos', 'compania', 'liberar', 'liberacion'], tip: 'Si el IMEI está reportado como robado o extraviado, el taller no lo puede liberar.', cats: [], plan: /liber/ },
+    '6.7': { t: 'Software (lento, se reinicia, contraseña)', kw: ['lento', 'traba', 'reinicia', 'logo', 'bucle', 'virus', 'contrasena', 'patron', 'pin\\b', 'cuenta', 'google', 'icloud', 'actualiza', 'bloque'], tip: 'Ojo: el flasheo borra los datos, así que respalda antes si puedes.', cats: [], plan: /flash|sistema/ },
+    agua: { t: 'Se mojó', kw: ['moj', 'agua\\b', 'liquido', 'cayo al', 'lluvia', 'refresco', 'humedad'], tip: 'No lo prendas ni lo cargues y tráelo lo antes posible al taller: entre más rápido se limpie, más se salva. No sirve el arroz ni la secadora. En daño por agua no se garantiza que quede al 100 %.', cats: ['Fundas'], plan: null },
+    fisico: { t: 'Golpe o caída', kw: ['golpe', 'cayo', 'caida', 'doblado', 'marco'], tip: 'Un marco doblado puede presionar la pantalla, la batería o la placa; en el taller se revisa que no haya daño escondido.', cats: ['Fundas', 'Micas'], plan: null },
+    '8.3': { t: 'Laptop', kw: ['laptop', 'compu', 'computadora', 'netbook', 'teclado', 'windows', 'ventilador'], tip: 'No damos precios de laptops por chat: cada modelo cambia la refacción.', cats: [], plan: /laptop|teclado/ }
+  };
+  const fams = (dev) => (dev === 'Laptop' ? GUIA().filter((f) => f.id === '8.3') : GUIA().filter((f) => f.id !== '8.3').concat(EXTRA));
+  const famById = (id) => GUIA().concat(EXTRA).find((f) => f.id === id);
+  const devChips = () => ['Celular', 'Tablet', 'Laptop'].map((t) => ({ t, a: 'g-dev', v: t }));
+  const BRANDS = ['samsung', 'iphone', 'apple', 'xiaomi', 'redmi', 'poco', 'motorola', 'moto', 'huawei', 'honor', 'oppo', 'realme', 'zte', 'vivo', 'nokia', 'lg', 'lenovo', 'hp', 'dell', 'acer', 'asus', 'ipad', 'macbook', 'alcatel', 'infinix', 'tecno'];
+  const STOP = new Set(['que', 'muy', 'con', 'los', 'las', 'del', 'por', 'para', 'pero', 'sin', 'una', 'uno', 'nada', 'solo', 'sola', 'esta', 'este', 'tiene', 'mas', 'como', 'cuando', 'todo', 'algo', 'cel', 'celular', 'telefono']);
+  const words = (t) => nrm(t).replace(/[^a-z0-9ñ ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
+
+  // Lo que se reconoce en un texto libre
+  function read(text, dev) {
+    const t = nrm(text), out = {};
+    if (/laptop|compu|computadora|netbook|macbook/.test(t)) out.dev = 'Laptop';
+    else if (/tablet|ipad/.test(t)) out.dev = 'Tablet';
+    else if (/celular|telefono|movil|smartphone|iphone|samsung|xiaomi|redmi|motorola|huawei|oppo|honor|realme|\bcel\b/.test(t)) out.dev = 'Celular';
+    const ws = nrm(text).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+    const bi = ws.findIndex((w) => BRANDS.includes(w));
+    if (bi >= 0) { const mw = []; for (const w of ws.slice(bi, bi + 3)) { if (/^(se|le|no|ya|que|mi|con|y|la|el|lo|me|es|de|del|al|esta|tiene|su|un|una)$/.test(w)) break; mw.push(w); } if (mw.length > 1 || /\d/.test(mw[0] || '')) out.model = mw.join(' ').replace(/\b\w/g, (c) => c.toUpperCase()); }
+    out.safety = /infl[oa]|hinch|levant[oa] la (tapa|pantalla)|se levanto|abombad/.test(t) ? 'bateria' : /humo|(olor|huele) a quemado|exploto|chispa|se quemo/.test(t) ? 'humo' : /moj|\bagua\b|liquido|lluvia|cayo al (agua|bano|escusado)/.test(t) ? 'agua' : '';
+    out.hit = out.safety === 'agua' ? 'agua' : /cay|golpe|caida|doblad/.test(t) ? 'golpe' : '';
+    out.rule6 = /robad|reportad|extraviad|garantia de (fabrica|la marca|marca)|(esta|sigue) en garantia (de|con) (la marca|fabrica|el fabricante)/.test(t);
+    // síntoma: el renglón de la tabla que más palabras comparte (más las palabras clave de su familia)
+    const tw = new Set(words(text));
+    let best = null;
+    for (const f of fams(dev || out.dev)) {
+      const kw = (META[f.id] || {}).kw || [];
+      const fk = kw.filter((k) => new RegExp('\\b' + k).test(t)).length;
+      for (const r of f.rows) { const n = words(r.s).filter((w) => tw.has(w)).length, sc = n * 2 + fk; if (sc > (best ? best.sc : 1)) best = { f: f.id, r: f.rows.indexOf(r), sc, n }; }
+    }
+    if (best) { out.fam = best.f; out.row = best.n >= 2 ? best.r : null; }
+    if (out.safety === 'bateria') { const f = GUIA().find((x) => x.id === '6.3'); const i = f ? f.rows.findIndex((r) => /tapa|levant/i.test(r.s)) : -1; out.fam = '6.3'; out.row = i >= 0 ? i : null; }
+    return out;
+  }
+  // Preguntas frecuentes (reglas de oro y frases del archivo; datos del panel)
+  const tel = (n) => { const d = String(n || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : ''; };
+  function faq(text, sym) {
+    const t = nrm(text), st = S(), rep = tel(st.waRepair || st.wa) || 'en Contacto', acc = tel(st.wa) || 'en Contacto';
+    const hrs = (st.hours || []).map((h) => `${h.d}: ${h.h}`).join('; ');
+    if (/cuanto (cuesta|sale|cobran|es)|precio|costo|cotiza/.test(t)) return `El precio depende de la marca, el modelo y de lo que salga en la revisión física. En el WhatsApp de cotizaciones (${rep}) te lo dan exacto.`;
+    if (/garantia/.test(t)) return `La garantía la confirma el taller según la reparación. Pregúntala en el WhatsApp de cotizaciones (${rep}).`;
+    if (/cuanto (tiempo|tarda|se tardan)|cuando (esta|estara|queda)|para cuando|que tan rapido/.test(t)) return 'Los tiempos los confirma el taller según el modelo y si hay refacción disponible. Si ya dejaste tu equipo, en «Rastreo» ves en qué va.';
+    if (/horario|a que hora|abren|cierran|abierto/.test(t)) return hrs ? `Nuestro horario: ${hrs}.` : `Pregunta el horario por WhatsApp${rep ? ' (' + rep + ')' : ''}.`;
+    if (/donde (estan|queda|se ubican)|direccion|ubicacion|como llego/.test(t)) return st.address ? `Estamos en ${st.address}${st.addressRef ? ' (' + st.addressRef + ')' : ''}.` : 'La dirección está en la sección Contacto.';
+    if (/\b(pagos?|pagar|pago con)\b|aceptan tarjeta|con tarjeta|tarjeta de (credito|debito)|transferencia|efectivo/.test(t)) return st.payments || 'Aceptamos tarjeta y transferencias.';
+    if (/(puedo|les?|me pueden|para) (llamar|marcar)|numero (de telefono|para llamar)|telefono (de|del) (taller|tienda)|contestan (el telefono|llamadas)/.test(t)) return `${st.waOnly || 'Solo atendemos por WhatsApp, no respondemos llamadas.'} Reparaciones: ${rep} · accesorios: ${acc}.`;
+    if (/domicilio|envio|\ba casa\b/.test(t)) return `Eso lo confirma el taller por WhatsApp (${rep}).`;
+    if (/olvid\w* (el |mi )?(patron|pin|contrasena|clave)/.test(t)) return 'Si olvidaste tu patrón, PIN o contraseña, se desbloquea en el taller presentando comprobante de que el equipo es tuyo (ticket, caja o factura). Ojo: puede borrar los datos.';
+    if (/cuenta (de )?google|icloud|frp|cuenta bloqueada/.test(t)) return 'El bloqueo de cuenta Google o iCloud solo lo quita el dueño con sus datos; el taller no quita cuentas de otra persona. Si olvidaste tu patrón o PIN, se desbloquea con comprobante de que el equipo es tuyo.';
+    if (/liberar|liberacion|compania|operador/.test(t)) return 'Hacemos liberaciones si el IMEI no está reportado y el equipo no tiene adeudo con la compañía. El técnico confirma si aplica para tu modelo.';
+    if (/respald|mis fotos|contactos|(perder|borra\w*) (mis |los )?datos/.test(t)) return 'Te recomendamos respaldar tus fotos, contactos y chats antes: algunas reparaciones pueden borrar datos y el taller no se hace responsable de la información sin respaldo.';
+    if (/funda|mica|cargador|cable|audifono|bocina|power ?bank|memoria|accesorio/.test(t) && (!sym || /\b(venden|vendes|tienen|tienes|manejan|busco|quiero|necesito|comprar?)\b/.test(t))) return `Te dejo lo que tenemos en la tienda. Para confirmar modelo y existencias, escribe al WhatsApp de accesorios (${acc}).`;
+    return '';
+  }
+  const prodsFor = (cats, text) => {
+    const t = nrm(text || '');
+    const want = /funda/.test(t) ? ['Fundas'] : /mica/.test(t) ? ['Micas'] : /cargador|cable/.test(t) ? ['Cargadores y cables'] : /audifono/.test(t) ? ['Audífonos'] : /bocina/.test(t) ? ['Bocinas'] : /power ?bank/.test(t) ? ['Power banks'] : /memoria|usb/.test(t) ? ['Memorias y USB'] : cats || [];
+    return TF.DB.data.products.filter((x) => x.active && x.stock > 0 && want.includes(x.cat)).slice(0, 3).map((x) => x.id);
+  };
+  const SAFE = {
+    bateria: '⚠️ Si la batería se infló, no lo cargues ni lo uses y tráelo al taller hoy: una batería inflada es peligrosa (riesgo de incendio).',
+    humo: '⚠️ Desconéctalo y no lo uses. Si echa humo o huele a quemado, déjalo lejos de cosas que se quemen y tráelo al taller.',
+    agua: '⚠️ No lo prendas ni lo cargues, y tráelo lo antes posible: entre más rápido se limpie, más se salva. El arroz y la secadora no sirven.'
+  };
+
+  // Siguiente pregunta según lo que ya se sabe (equipo → familia → síntoma → modelo → golpe/agua → resultado)
+  function nextStep() {
+    const g = C.g;
+    if (g.rule6) { bot('En ese caso (equipo en garantía de fábrica o que pudo ser reportado) el técnico tiene que valorarlo antes de recibirlo. Escríbele por WhatsApp y te dice qué procede.', [{ t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Empezar otra consulta', a: 'new' }]); g.step = 'done'; return; }
+    if (!g.dev) { bot('¿Qué equipo es?', devChips()); g.step = 'dev'; return; }
+    if (!g.fam) { bot('¿Qué tipo de falla tiene?', fams(g.dev).map((f) => ({ t: (META[f.id] || {}).t || f.t, a: 'g-fam', v: f.id })).concat([{ t: 'Otra falla', a: 'g-fam', v: 'otro' }])); g.step = 'fam'; return; }
+    const f = famById(g.fam);
+    if (g.fam !== 'otro' && f && g.row == null) {
+      if (f.rows.length === 1) g.row = 0;
+      else { bot('¿Cuál se parece más a lo que le pasa?', f.rows.map((r, i) => ({ t: r.s, a: 'g-row', v: i })).concat([{ t: 'Otra cosa', a: 'g-row', v: -1 }])); g.step = 'row'; return; }
+    }
+    if (!g.model) { bot('¿Qué marca y modelo es? Lo ves en Ajustes → Acerca del teléfono, o en la caja. Escríbelo abajo.', [{ t: 'No lo sé', a: 'g-model', v: '' }]); g.step = 'model'; return; }
+    if (!g.hit && !['agua', 'fisico'].includes(g.fam)) { bot('¿Se cayó, se mojó o le pasó algo antes de fallar?', [{ t: 'Se cayó o se golpeó', a: 'g-hit', v: 'golpe' }, { t: 'Se mojó', a: 'g-hit', v: 'agua' }, { t: 'No, nada de eso', a: 'g-hit', v: 'no' }]); g.step = 'hit'; return; }
+    gResult();
+  }
+  function gResult() {
+    const g = C.g, f = famById(g.fam), r = f && g.row != null && g.row >= 0 ? f.rows[g.row] : null, meta = META[g.fam] || {};
+    const plan = meta.plan ? TF.DB.data.plans.find((p) => p.active && meta.plan.test(nrm(p.name + ' ' + (p.icon || '')))) : null;
+    const [brand, ...rest] = g.model === 'Modelo por confirmar' ? ['', 'por confirmar'] : String(g.model || '').trim().split(/\s+/);
+    const causes = r ? r.c.slice() : [];
+    if (g.hit === 'agua' && g.fam !== 'agua') causes.unshift('Humedad o corrosión por el líquido');
+    if (g.hit === 'golpe' && g.fam !== 'fisico') causes.unshift('Daño interno por el golpe');
+    const d = { type: g.dev || 'Otro', brand: brand || '', model: rest.join(' '), issue: [r ? r.s : (meta.t || 'Otra falla'), g.note].filter(Boolean).join(' · '),
+      summary: r ? `${r.s}.${g.hit === 'agua' && g.fam !== 'agua' ? ' Se mojó.' : g.hit === 'golpe' ? ' Tuvo un golpe.' : ''}` : 'Revisión general del equipo en el taller.',
+      probable: causes.slice(0, 3), checks: r ? r.r.slice(0, 4) : [], urgency: g.hit === 'agua' || g.fam === 'agua' || g.safety ? 'alta' : g.fam === '6.1' ? 'media' : 'baja',
+      est: (plan && plan.time) || '', service: plan ? plan.id : '' };
+    C.diag = d;
+    const tips = [g.hit === 'agua' && g.fam !== 'agua' ? 'En daño por agua no se garantiza que quede al 100 %.' : '', meta.tip, g.fam === '6.7' && r && /cuenta|google|icloud/i.test(r.s) ? 'El taller no quita cuentas de otra persona: solo el dueño con sus datos.' : ''].filter(Boolean).join(' ');
+    const prods = prodsFor(meta.cats, g.note);
+    bot(`Listo, este es tu diagnóstico base. El diagnóstico definitivo te lo da el técnico al revisarlo en físico.${tips ? ' ' + tips : ''}`, [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Tengo otra pregunta', a: 'g-ask' }], { diag: d, products: prods });
+    g.step = 'done';
+  }
+  // Texto libre en modo guiado: seguridad → preguntas frecuentes → equipo/modelo/síntoma
   function guidedText(text) {
     user(text);
-    const st = C.g.step;
-    if (st === 'model') { C.g.model = text; askHit(); }
-    else if (st === 'issue') { C.g.id = 'otro'; C.g.issueTxt = text; askModel(); }
-    else if (st === 'hit') { C.g.issueTxt = [C.g.issueTxt, text].filter(Boolean).join(' · '); C.g.hit = /moj|agua|liquid/i.test(text) ? 'agua' : /cay|golpe|caída/i.test(text) ? 'golpe' : 'no'; guidedDiag(); }
-    else if (st === 'done') { bot('Lo anoto para el técnico. ¿Agendamos tu revisión?', [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }]); if (C.diag) C.diag.issue = [C.diag.issue, text].filter(Boolean).join(' · '); }
-    else { C.g.issueTxt = [C.g.issueTxt, text].filter(Boolean).join(' · '); bot('¿Qué equipo es?', devChips()); C.g.step = 'dev'; }
-    paint();
-  }
-  function askIssue() {
-    const list = TF.forDev(C.g.dev);
-    bot('¿Qué le pasa?', list.map((p) => ({ t: p.name, a: 'g-issue', v: p.id })).concat([{ t: 'Otra falla', a: 'g-issue', v: 'otro' }]));
-    C.g.step = 'issue';
-  }
-  function askModel() { bot('¿Qué marca y modelo es? Escríbelo abajo.', []); C.g.step = 'model'; }
-  function askHit() { bot('¿Tuvo un golpe, una caída o se mojó?', [{ t: 'Se cayó o se golpeó', a: 'g-hit', v: 'golpe' }, { t: 'Se mojó', a: 'g-hit', v: 'agua' }, { t: 'No, nada de eso', a: 'g-hit', v: 'no' }]); C.g.step = 'hit'; }
-  // categorías de la tienda que suelen servir según la reparación (por el ícono de la reparación)
-  const CAT_FOR = { pantalla: ['Micas', 'Fundas'], crack: ['Micas', 'Fundas'], carga: ['Cargadores y cables', 'Power banks'], plug: ['Cargadores y cables', 'Power banks'], bateria: ['Power banks', 'Cargadores y cables'], audio: ['Audífonos', 'Bocinas'], agua: ['Fundas'] };
-  function guidedDiag() {
-    const g = C.g, p = TF.DB.data.plans.find((x) => x.id === g.id);
-    const [brand, ...rest] = String(g.model || '').trim().split(/\s+/);
-    const issue = p ? p.name : (g.issueTxt || 'Otra falla');
-    const extra = g.hit === 'agua' ? ' Como se mojó, apágalo y no lo cargues hasta que lo revisemos.' : g.hit === 'golpe' ? ' El golpe puede haber dañado piezas internas; lo revisamos completo.' : '';
-    const d = { type: g.dev || 'Otro', brand: brand || '', model: rest.join(' '), issue: g.issueTxt && p ? `${p.name}: ${g.issueTxt}` : issue,
-      summary: ((p && p.sub) || 'Revisión general del equipo.') + extra, probable: p && Array.isArray(p.perks) ? p.perks.slice(0, 2) : [],
-      urgency: g.hit === 'agua' ? 'alta' : 'media', est: (p && p.time) || 'Te confirmamos en el taller', service: p ? p.id : '' };
-    C.diag = d;
-    const cats = CAT_FOR[(p && p.icon) || (g.hit === 'agua' ? 'agua' : '')] || [];
-    const prods = TF.DB.data.products.filter((x) => x.active && x.stock > 0 && cats.includes(x.cat)).slice(0, 2).map((x) => x.id);
-    bot(`Listo, aquí tienes un diagnóstico base.${prods.length ? ' También te dejo algo que te puede servir.' : ''}`, [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }], { diag: d, products: prods });
-    g.step = 'done';
+    const g = C.g, k = read(text, g.dev), ans = k.rule6 ? '' : faq(text, !!k.fam);
+    // 1) seguridad primero (batería inflada, humo, agua)
+    if (k.safety && g.safety !== k.safety) { g.safety = k.safety; bot(SAFE[k.safety], []); }
+    // 2) regla 6: garantía de fábrica o equipo reportado → lo valora el técnico
+    if (k.rule6) { g.rule6 = true; nextStep(); paint(); return; }
+    // 3) lo que se reconoce: equipo, modelo, golpe/agua, síntoma
+    if (!g.dev && k.dev) g.dev = k.dev;
+    if (g.step === 'model' && !k.fam && !ans) g.model = String(text).trim().slice(0, 60);
+    else if (k.model && !g.model) g.model = k.model;
+    if (!g.hit && k.hit) g.hit = k.hit;
+    const nuevo = k.fam && (!g.fam || ['dev', 'fam', 'row', 'done'].includes(g.step));
+    if (nuevo) { g.fam = g.dev === 'Laptop' && k.fam !== '8.3' ? '8.3' : k.fam; g.row = g.fam === k.fam ? k.row : null; }
+    g.note = [g.note, text].filter(Boolean).join(' · ').slice(0, 300);
+    // 4) pregunta frecuente: se responde y, si además habló de una falla, se sigue con el diagnóstico
+    if (ans) {
+      const p = /funda|mica|cargador|cable|audifono|bocina|power ?bank|memoria|accesorio/.test(nrm(text)) ? prodsFor([], text) : [];
+      if (!nuevo || g.step === 'done') { bot(ans, g.step === 'done' ? [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }] : [{ t: 'Diagnosticar mi equipo', a: 'g-go' }, { t: 'Hablar por WhatsApp', a: 'wa' }], { products: p }); paint(); return; }
+      bot(ans, [], { products: p });
+    }
+    if (g.step === 'done' && !nuevo) { bot('Lo anoto para el técnico. ¿Agendamos tu revisión?', [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }]); if (C.diag) C.diag.issue = [C.diag.issue, text].filter(Boolean).join(' · ').slice(0, 300); paint(); return; }
+    if (g.step === 'fam' && !g.fam) g.fam = 'otro';
+    if (g.step === 'row' && g.row == null && !nuevo) g.row = -1;
+    if (g.step === 'hit' && !g.hit) g.hit = /no|nada|ningun/.test(nrm(text)) ? 'no' : 'no';
+    nextStep(); paint();
   }
 
   function chip(c) {
@@ -212,15 +323,19 @@
       case 'go': close(); location.hash = c.v; return;
       case 'start':
         user(c.t);
-        if (C.mode === 'guiado') { bot('¿Qué equipo es?', devChips()); C.g = { step: 'dev' }; paint(); return; }
+        if (C.mode === 'guiado') { C.g = {}; nextStep(); paint(); return; }
         bot('¡Va! Cuéntame: ¿qué equipo es, qué marca y modelo, y qué le pasa?', [{ t: 'Se me rompió la pantalla', a: 'send' }, { t: 'No carga', a: 'send' }, { t: 'Se mojó', a: 'send' }, { t: 'Se calienta mucho', a: 'send' }]);
         paint(); return;
       case 'send': ask(c.t); return;
       case 'new': reset(); shown = 0; paint(); return;
       case 'agenda': user(c.t); agenda(); return;
-      case 'g-dev': user(c.t); C.g.dev = c.v; askIssue(); paint(); return;
-      case 'g-issue': user(c.t); C.g.id = c.v; askModel(); paint(); return;
-      case 'g-hit': user(c.t); C.g.hit = c.v; guidedDiag(); paint(); return;
+      case 'g-dev': user(c.t); C.g.dev = c.v; if (c.v === 'Laptop' && C.g.fam && C.g.fam !== '8.3') { C.g.fam = '8.3'; C.g.row = null; } else if (c.v !== 'Laptop' && C.g.fam === '8.3') { C.g.fam = null; C.g.row = null; } nextStep(); paint(); return;
+      case 'g-fam': user(c.t); C.g.fam = c.v; C.g.row = c.v === 'otro' ? -1 : null; nextStep(); paint(); return;
+      case 'g-row': user(c.t); C.g.row = c.v; nextStep(); paint(); return;
+      case 'g-model': user(c.t || 'No lo sé'); C.g.model = c.v || 'Modelo por confirmar'; nextStep(); paint(); return;
+      case 'g-hit': user(c.t); C.g.hit = c.v; if (c.v === 'agua' && !C.g.safety) { C.g.safety = 'agua'; bot(SAFE.agua, []); } nextStep(); paint(); return;
+      case 'g-go': user(c.t); C.g.step = ''; nextStep(); paint(); return;
+      case 'g-ask': user(c.t); bot('Claro, pregúntame: precio, horario, garantía, contraseñas, liberación o lo que necesites.', []); paint(); return;
     }
   }
   function agenda() {
@@ -374,9 +489,10 @@
     const p = TF.DB.data.plans.find((x) => x.id === id);
     const a = $('#asis'); if (a && !a.classList.contains('open')) { const b = $('.asis-btn', a); if (b) b.click(); }
     reset(); shown = C.m.length;
-    C.pref = { dev, id: p ? id : 'otro' };
+    const fam = !p ? null : dev === 'Laptop' ? '8.3' : (Object.keys(META).find((k) => META[k].plan && k !== '8.3' && META[k].plan.test(nrm(p.name + ' ' + (p.icon || '')))) || (/compon|chip/.test(nrm(p.name + p.icon)) ? '6.1' : null));
+    C.pref = { dev, id: p ? id : 'otro', fam };
     const text = `Mi ${String(dev || 'equipo').toLowerCase()}: ${p ? p.name.toLowerCase() : 'tiene otra falla'}`;
-    if (C.mode === 'guiado') { user(text); C.g = { dev, id: C.pref.id }; askModel(); paint(); } else ask(text);
+    if (C.mode === 'guiado') { user(text); C.g = { dev, fam: fam || (p ? null : 'otro'), row: p ? null : -1 }; nextStep(); paint(); } else ask(text);
   }
   TF.taller = { pop, opened, page, after, myFolios, openWith };
 })();
