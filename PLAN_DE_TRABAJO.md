@@ -81,7 +81,7 @@ críticos e importantes (menú de celular tras scroll, estadísticas, ilustracio
 equipos como interruptores, animaciones encimadas, foco en diálogos, href escapados, vista local segura).
 
 ## Taller: asistente, folios y rastreo (28-nov-2026)
-- **Asistente** (`js/taller.js`, `api/asistente.js`): chat con IA por Vercel AI Gateway (modelo `google/gemini-3.1-flash-lite`,
+- **Asistente** (`js/taller.js`, `api/asistente.js`): chat con IA por Vercel AI Gateway (modelo `google/gemini-2.5-flash-lite`,
   cambiable con `AI_MODEL`). Diagnóstico general, sugerencias SOLO de productos reales y agenda de revisión → folio.
   Sin IA (sin crédito, error o tope de 120 mensajes al día) sigue en **modo guiado** con botones. Límite: 40 mensajes/10 min por conexión.
   **Pendiente del dueño:** registrar una tarjeta en Vercel (AI Gateway) para liberar los 5 USD gratis al mes; sin tarjeta responde 403.

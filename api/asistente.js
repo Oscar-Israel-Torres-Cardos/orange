@@ -5,7 +5,7 @@
 // estructurada que el sitio valida, y traspaso a una persona (folio + WhatsApp) cuando ya hay información suficiente.
 const { send, readBody, ipHash, isJson, loadContent, sql, str } = require('./_lib');
 
-const MODEL = process.env.AI_MODEL || 'google/gemini-3.1-flash-lite';
+const MODEL = process.env.AI_MODEL || 'google/gemini-2.5-flash-lite';
 const URL = 'https://ai-gateway.vercel.sh/v1/chat/completions';
 const URG = ['baja', 'media', 'alta'];
 const TYPES = ['Celular', 'Tablet', 'Laptop', 'Otro'];
