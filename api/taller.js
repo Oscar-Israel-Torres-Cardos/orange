@@ -3,6 +3,9 @@
 //   {action:'rastrear', folio, tel}  ó  {action:'rastrear', token}                 → estatus para el cliente
 // Límites por conexión: 5 folios por hora y 20 consultas de rastreo cada 10 minutos (evita adivinar folios).
 const { sql, send, readBody, ipHash, isJson, str, folio, publicRepair, notify } = require('./_lib');
+// El aviso al técnico se manda DESPUÉS de responder al cliente (waitUntil de Vercel): el folio sale al instante
+// y CallMeBot tiene hasta ~6.5 s para contestar. Sin el paquete (vista local) se espera normal.
+let waitUntil = (p) => p; try { ({ waitUntil } = require('@vercel/functions')); } catch (e) {}
 
 const TYPES = ['Celular', 'Tablet', 'Laptop', 'Otro'];
 const URG = ['baja', 'media', 'alta'];
@@ -57,7 +60,7 @@ module.exports = async (req, res) => {
       const when = appt ? new Date(appt).toLocaleString('es-MX', { timeZone: 'America/Merida', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'sin cita';
       const eq = [device.type, device.brand, device.model].filter(Boolean).join(' ');
       // al servicio de avisos solo va el nombre de pila (el teléfono y lo demás se ven en el panel)
-      await notify(`🍊 Nuevo folio ${f}\n${customer.split(/\s+/)[0]}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}`).catch(() => {});
+      waitUntil(notify(`🍊 Nuevo folio ${f}\n${customer.split(/\s+/)[0]}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}`).catch(() => {}));
       return send(res, 200, { folio: f, token: r[0].token });
     }
 

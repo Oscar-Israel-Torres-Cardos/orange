@@ -59,7 +59,9 @@ body.is-admin .cur{display:none}
 .colorrow button.on{border-color:#fff}
 .colorrow input[type=color]{width:44px;height:36px;padding:0;background:none}
 .hint{color:var(--muted);font-size:13px;padding:0 14px 12px}
-@media(max-width:980px){.adm{grid-template-columns:1fr}
+@media(max-width:980px){.adm{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start}
+.adm-main{min-width:0;padding:18px 16px 80px}
+.adm-side{align-items:center}
 .adm-side{position:static;height:auto;flex-direction:row;overflow:auto;padding:10px}
 .adm-side .logo,.adm-side .sp{display:none}
 .adm-side a{white-space:nowrap}
@@ -151,28 +153,40 @@ body.busy .ab{pointer-events:none;opacity:.7}
 @media (max-width:560px){.dev-sw{grid-template-columns:1fr}}
 
 /* ===== Taller: tablero por etapas (Kanban), detalle del folio y avisos (28-nov-2026) ===== */
-.seg{display:inline-flex;gap:4px;background:#1a1a1c;border-radius:12px;padding:4px;margin-bottom:16px;flex-wrap:wrap}
-.seg button{padding:8px 14px;border-radius:9px;font-weight:600;color:#bbb}
-.seg button[aria-selected="true"]{background:#2e2e31;color:#fff}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory;margin-bottom:12px}
-.bcol{background:#151516;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:160px;scroll-snap-align:start}
-.bcol h3{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;padding:4px 4px 2px}
-.bcol h3 span{font-size:12px;background:#2a2a2d;border-radius:99px;padding:2px 9px;color:#ccc}
-.bempty{color:#666;font-size:13px;padding:8px 4px}
-.rcard{background:#1f1f22;border-radius:12px;padding:12px;display:grid;gap:8px;box-shadow:inset 3px 0 0 transparent}
-.rcard.urg{box-shadow:inset 3px 0 0 #ff6b5e}
-.rc-a{display:grid;gap:6px}
-.rc-top{display:flex;justify-content:space-between;gap:8px}
-.rc-top b{font-family:var(--f-mono);font-size:14px;color:var(--accent)}
-.rc-top span{font-size:12px;color:#888}
-.rc-dev{font-weight:600;font-size:14px}
-.rc-iss{font-size:13px;color:#aaa;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.rc-tags{display:flex;flex-wrap:wrap;gap:6px}
-.rc-tags span{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;background:#2a2a2d;color:#ccc;border-radius:99px;padding:3px 8px}
-.rc-tags .ico{width:12px;height:12px}
-.rc-tags .warn{background:rgba(255,159,10,.18);color:#ffc266}
-.rc-tags .ok{background:rgba(52,199,89,.18);color:#6be08c}
-.rc-next{justify-content:center;width:100%}
+.tl-bar{display:grid;gap:10px;margin-bottom:12px}
+.tl-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.tl-chips::-webkit-scrollbar{display:none}
+.tl-chips button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;background:#1f1f22;color:#bbb;font-weight:600;font-size:13px}
+.tl-chips button span{font-size:11px;background:#2e2e31;border-radius:99px;padding:1px 7px;color:#ddd}
+.tl-chips button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.tl-chips button[aria-pressed="true"] span{background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent)}
+#tl-q{width:100%;max-width:420px;background:#1f1f22;border-radius:10px;padding:10px 12px}
+.panel.tl{padding:4px}
+.tl-row{display:grid;grid-template-columns:1fr 200px;gap:10px;align-items:center;padding:6px 8px 6px 10px;border-radius:10px}
+.tl-row+.tl-row{border-top:1px solid #232326}
+.tl-row:hover{background:#202023}
+.tl-main{display:grid;grid-template-columns:76px minmax(110px,1fr) minmax(0,2fr) auto 64px;gap:12px;align-items:center;min-width:0;font-size:14px}
+.tl-f{font-family:var(--f-mono);color:var(--accent);font-size:13px}
+.tl-c,.tl-d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-c{font-weight:600}
+.tl-d{color:#bbb}.tl-d i{font-style:normal;color:#888}
+.tl-w{font-size:12px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-w .warn{color:#ffc266}
+.tl-u{font-size:12px;color:#777;text-align:right;white-space:nowrap}
+.tl-st{width:100%;min-width:0;text-overflow:ellipsis;font-size:13px;font-weight:600;padding:7px 8px;border-radius:9px;background:#26262a;color:#ddd;border:0}
+.tl-st.st-agendado{color:#ffc266}.tl-st.st-listo{color:#6be08c}.tl-st.st-entregado{color:#8a8a8f}.tl-st.st-cancelado{color:#ff8a82}
+.tl-st.st-recibido,.tl-st.st-diagnostico,.tl-st.st-refaccion,.tl-st.st-reparacion{color:var(--accent)}
+/* menos de 1200 px: cada folio en 2 renglones (folio, cliente, tiempo / equipo y falla) con la etapa a la derecha */
+@media (max-width:1200px){
+  .tl-row{grid-template-columns:1fr 190px}
+  .tl-main{grid-template-columns:auto 1fr auto;grid-template-areas:"f c u" "d d d" "w w w";gap:2px 10px}
+  .tl-f{grid-area:f}.tl-c{grid-area:c}.tl-u{grid-area:u}.tl-d{grid-area:d}.tl-w{grid-area:w}.tl-w:empty{display:none}
+}
+@media (max-width:640px){
+  .tl-row{grid-template-columns:1fr;gap:6px;padding:10px}
+  .tl-main{grid-template-columns:auto 1fr auto;grid-template-areas:"f c u" "d d d" "w w w";gap:2px 10px}
+  .tl-f{grid-area:f}.tl-c{grid-area:c}.tl-u{grid-area:u}.tl-d{grid-area:d}.tl-w{grid-area:w}.tl-w:empty{display:none}
+}
 .stg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 14px 6px}
 .stg button{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:#212124;color:#bbb;font-weight:600;font-size:13px;text-align:left}
 .stg button i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#2e2e31;font-style:normal;font-size:12px}
@@ -189,3 +203,6 @@ body.busy .ab{pointer-events:none;opacity:.7}
   .board{grid-auto-columns:82%}
   .stg{grid-template-columns:1fr 1fr}
 }
+
+/* encabezados de pantalla del panel: en pantallas angostas el título va arriba y los botones abajo */
+@media (max-width:760px){.toolbar>.grow{flex-basis:100%}.toolbar>.ab{flex:1 1 auto;justify-content:center}}

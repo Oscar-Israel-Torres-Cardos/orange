@@ -47,6 +47,17 @@
         if (art.tienda === OLD) delete art.tienda;
         if (art.contacto === OLD) delete art.contacto;
       }
+      // migración (28-nov): sin etapa «autorización»; «refacción» pasa a «componente» si no la había cambiado la dueña
+      const tl = raw.taller;
+      if (tl && typeof tl === 'object') {
+        for (const g of ['stages', 'stageSub']) if (tl[g] && typeof tl[g] === 'object') delete tl[g].autorizacion;
+        if (tl.stages && tl.stages.refaccion === 'Esperando refacción') delete tl.stages.refaccion;
+        if (tl.stageSub && tl.stageSub.refaccion === 'Pedimos la pieza para tu equipo.') delete tl.stageSub.refaccion;
+      }
+      // migración (28-nov): la sección de diagnóstico ahora lleva al asistente (solo si seguía el texto original)
+      const dgx = raw.texts && raw.texts.diagnostico;
+      if (dgx && dgx.k === 'Cotiza en 3 toques') delete dgx.k;
+      if (dgx && /mándanos tu cotización por WhatsApp/.test(dgx.s || '')) delete dgx.s;
       d.settings = merge(DEF.settings, raw);
       d.categories = d.settings.categories;
       for (const k of ['posts', 'plans', 'products', 'facilities', 'trainers', 'orders', 'sales', 'repairs']) d[k] = d[k] || [];

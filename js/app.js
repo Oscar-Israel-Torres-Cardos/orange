@@ -412,8 +412,8 @@
       <h3>${esc(name)}${p && p.pending ? '<span class="tbc" title="Precio por confirmar con la tienda">por confirmar</span>' : ''}</h3><p class="ds">${esc(sub)}</p>
       <div class="meta"><span class="chip hot">${ic('tag')} ${esc(p ? priceLbl(p) : 'Requiere diagnóstico')}</span>${p && p.time ? `<span class="chip">${ic('clock')} ${esc(p.time)}</span>` : ''}<span class="chip">${ic(DEVS.find((d) => d[0] === TF.dg.dev)[1])} ${esc(TF.dg.dev)}</span></div>
       ${p && (p.perks || []).length ? `<ul>${p.perks.map((x) => `<li>${ic('check')}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
-      <label for="dg-model">Marca y modelo (opcional)</label><input id="dg-model" placeholder="Ej. Samsung A54, iPhone 13…" maxlength="60" autocomplete="off" value="${esc(TF.dg.model)}">
-      <a class="btn block" id="dg-wa" target="_blank" rel="noopener" href="${esc(waUrl(diagMsg(), true))}">${ic('wa')} Cotizar por WhatsApp</a></div>`;
+      <button type="button" class="btn block" data-t="asis-from" data-dev="${esc(TF.dg.dev)}" data-id="${esc(TF.dg.id)}">${ic('chat')} ${esc(S().texts.asisCta || 'Diagnosticar con el asistente')}</button>
+      <p class="dg-alt">${esc(S().texts.asisCtaNote || '')} <a class="y" id="dg-wa" target="_blank" rel="noopener" href="${esc(waUrl(diagMsg(), true))}">Cotiza por WhatsApp</a>.</p></div>`;
   }
   function secDiag() {
     if (!repairs().length) return '';
@@ -682,7 +682,7 @@
   // Asistente: el botón flotante abre el chat (js/taller.js dibuja la conversación).
   function asistente() {
     const s = S();
-    return `<div class="asis" id="asis"><div class="asis-pop" id="asis-pop" role="dialog" aria-label="Asistente de ${esc(s.name)}">${TF.taller ? TF.taller.pop() : ''}</div>
+    return `<div class="asis" id="asis"><div class="asis-pop" id="asis-pop" data-lenis-prevent role="dialog" aria-label="Asistente de ${esc(s.name)}">${TF.taller ? TF.taller.pop() : ''}</div>
       <span class="asis-peek" aria-hidden="true">¿Te ayudo?</span>
       <button type="button" class="asis-btn" data-a="asis" aria-expanded="false" aria-controls="asis-pop" aria-label="Abrir asistente"><img src="${STK('celular')}" alt=""></button></div>`;
   }

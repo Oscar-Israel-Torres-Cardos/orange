@@ -49,7 +49,7 @@
     const h = hint ? `<small class="fh">${hint}</small>` : '';
     if (type === 'switch') return `<div class="f full" style="grid-column:auto"><label class="sw"><span>${label}</span><input type="checkbox" data-f="${k}" data-t="bool" ${v ? 'checked' : ''}><i></i></label></div>`;
     let inner;
-    if (type === 'textarea') inner = `<textarea data-f="${k}">${esc(v)}</textarea>`;
+    if (type === 'textarea') inner = `<textarea data-f="${k}"${k === 'taller.kb' ? ' maxlength="12000" style="min-height:220px"' : ''}>${esc(v)}</textarea>`;
     else if (type === 'lines') inner = `<textarea data-f="${k}" data-t="lines">${esc((v || []).join('\n'))}</textarea>`;
     else if (type === 'cat') inner = `<select data-f="${k}">${D().categories.map((c) => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
     else if (type.startsWith('select:')) inner = `<select data-f="${k}">${type.slice(7).split(',').map((c) => `<option ${c === v ? 'selected' : ''}>${c}</option>`).join('')}</select>`;
@@ -384,7 +384,7 @@
 
 
   /* ---------- taller: folios de reparación (tablero por etapas, como RepairDesk/RepairShopr) ---------- */
-  const STG = ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'];
+  const STG = ['agendado', 'recibido', 'diagnostico', 'refaccion', 'reparacion', 'listo', 'entregado'];
   const stLbl = (st) => ((D().settings.taller || {}).stages || {})[st] || (st === 'cancelado' ? 'Cancelado' : st);
   const reps = () => D().repairs || [];
   // Fechas del taller siempre en la hora de la tienda (ajustes → zona horaria), sin importar la del dispositivo
@@ -396,33 +396,34 @@
   const toLocalInput = (d) => { if (!d) return ''; const x = new Date(d); return new Date(x.getTime() + tzOff(x)).toISOString().slice(0, 16); };
   // «AAAA-MM-DDTHH:MM» escrito en hora de la tienda → instante real
   const fromLocalInput = (v) => { if (!v) return null; const g = new Date(v + ':00Z'); if (isNaN(g)) return null; return new Date(g.getTime() - tzOff(new Date(g.getTime() - tzOff(g)))).toISOString(); };
-  const nextSt = (st) => STG[STG.indexOf(st) + 1];
+  const nextSt = (st) => (STG.indexOf(st) < 0 ? undefined : STG[STG.indexOf(st) + 1]);
   const trackLink = (r) => location.origin + '/#/rastreo/' + r.token;
   const waClient = (r, txt) => `https://wa.me/52${r.phone}?text=${encodeURIComponent(txt)}`;
   const nuevosTaller = () => reps().filter((r) => r.status === 'agendado' && !r.apptOk && !r.demo).length;
-  function repCard(r) {
-    const nx = nextSt(r.status), urg = r.ai && r.ai.urgency;
-    return `<div class="rcard${urg === 'alta' ? ' urg' : ''}"><a href="#/admin/taller/${r.id}" class="rc-a"><div class="rc-top"><b>${esc(r.folio)}</b><span>${ago(r.updated || r.date)}</span></div>
-      <p class="rc-dev">${esc(devTxt(r))}</p><p class="rc-iss">${esc(r.issue || '')}</p>
-      <div class="rc-tags"><span>${ic('users')} ${esc(r.customer)}</span>${r.status === 'agendado' && r.appt ? `<span class="${r.apptOk ? 'ok' : 'warn'}">${ic('clock')} ${esc(dt(r.appt, { weekday: 'short' }))}${r.apptOk ? '' : ' · por confirmar'}</span>` : ''}${r.eta && r.status !== 'agendado' ? `<span>${ic('clock')} entrega ${esc(dt(r.eta, { weekday: 'short' }))}</span>` : ''}${r.quote != null ? `<span>${money(r.quote)}</span>` : ''}${r.channel === 'mostrador' ? '<span>Mostrador</span>' : ''}</div></a>
-      ${nx ? `<button class="ab sm rc-next" data-a="adm-rep-stage" data-id="${r.id}" data-s="${nx}">${ic('arrow')} ${esc(stLbl(nx))}</button>` : ''}</div>`;
+  // Lista compacta (patrón de RepairDesk/RepairShopr «Tickets»): filtros por etapa con conteo, búsqueda y cambio de etapa
+  // en la misma fila (adelante o atrás). Pensada para cientos de folios: 50 por página.
+  const TL_F = [['activos', 'Activos'], ['agendado', 'Citas'], ['recibido', 'Recibidos'], ['diagnostico', 'Diagnóstico'], ['refaccion', 'Componente'], ['reparacion', 'Reparación'], ['listo', 'Listos'], ['entregado', 'Entregados'], ['cancelado', 'Cancelados'], ['todos', 'Todos']];
+  const tlMatch = (r, f) => (f === 'todos' ? true : f === 'activos' ? r.status !== 'entregado' && r.status !== 'cancelado' : r.status === f);
+  function tlList() {
+    const f = A.tf || 'activos', q = (A.tq || '').toLowerCase().trim(), n = A.tn || 50;
+    const l = reps().filter((r) => tlMatch(r, f) && (!q || [r.folio, r.customer, r.phone, devTxt(r), r.issue].join(' ').toLowerCase().includes(q)))
+      .sort((x, y) => new Date(y.updated || y.date) - new Date(x.updated || x.date));
+    const when = (r) => r.status === 'agendado' && r.appt ? `<span class="${r.apptOk ? '' : 'warn'}">${esc(dt(r.appt, { weekday: 'short' }))}${r.apptOk ? '' : ' · confirmar'}</span>` : r.eta && !['entregado', 'cancelado'].includes(r.status) ? `<span>Entrega ${esc(dt(r.eta, { weekday: 'short' }))}</span>` : '';
+    const rows = l.slice(0, n).map((r) => `<div class="tl-row"><a class="tl-main" href="#/admin/taller/${r.id}"><b class="tl-f">${esc(r.folio)}</b>
+        <span class="tl-c">${esc(r.customer)}</span><span class="tl-d">${esc(devTxt(r))}${r.issue ? ` · <i>${esc(r.issue)}</i>` : ''}</span><span class="tl-w">${when(r)}</span><span class="tl-u">${ago(r.updated || r.date)}</span></a>
+      <select class="tl-st st-${esc(r.status)}" data-rep-st="${r.id}" aria-label="Etapa de ${esc(r.folio)}">${STG.concat(['cancelado']).map((st) => `<option value="${st}" ${st === r.status ? 'selected' : ''}>${esc(stLbl(st))}</option>`).join('')}</select></div>`).join('');
+    return (rows || `<p class="hint" style="padding:14px">${q ? 'Sin resultados para esa búsqueda.' : 'No hay folios en esta vista.'}</p>`)
+      + (l.length > n ? `<div class="frm"><div class="f full rowbtns"><button class="ab soft" data-a="adm-tl-more">Mostrar más (${l.length - n})</button></div></div>` : '');
   }
   function vTaller(id) {
     if (id === 'avisos') return vAvisos();
     if (id) return vFolio(id);
     const f = A.tf || 'activos', list = reps();
-    const open = list.filter((r) => r.status !== 'entregado' && r.status !== 'cancelado');
-    const cols = STG.slice(0, 7).map((st) => [st, open.filter((r) => r.status === st)]);
-    const closed = list.filter((r) => r.status === 'entregado' || r.status === 'cancelado');
-    const hoy = new Date().toDateString();
-    return head('Taller', 'Cada equipo con su folio: avánzalo de etapa y el cliente lo ve al instante en «Rastrea tu equipo».',
+    return head('Taller', 'Folios del asistente y de mostrador. Cambia la etapa desde la lista; el cliente la ve en su rastreo.',
       `<a class="ab soft" href="#/admin/taller/avisos">${ic('chat')} Avisos</a><button class="ab soft" data-a="adm-refresh">Actualizar</button><a class="ab solid" href="#/admin/taller/nuevo">${ic('plus')} Folio de mostrador</a>`) +
-      `<div class="kpis"><div class="kpi"><small>Por confirmar</small><b>${nuevosTaller()}</b></div><div class="kpi"><small>En el taller</small><b>${open.filter((r) => r.status !== 'agendado').length}</b></div>
-        <div class="kpi"><small>Listos para recoger</small><b>${open.filter((r) => r.status === 'listo').length}</b></div><div class="kpi"><small>Entregados hoy</small><b>${closed.filter((r) => r.status === 'entregado' && new Date(r.updated).toDateString() === hoy).length}</b></div></div>
-      <div class="seg" role="tablist"><button role="tab" aria-selected="${f === 'activos'}" data-a="adm-tf" data-v="activos">Tablero</button><button role="tab" aria-selected="${f === 'cerrados'}" data-a="adm-tf" data-v="cerrados">Entregados y cancelados (${closed.length})</button></div>
-      ${f === 'cerrados' ? `<div class="panel">${closed.map((r) => `<a class="rowi" href="#/admin/taller/${r.id}"><div class="t"><b>${esc(r.folio)} · ${esc(r.customer)}</b><span>${esc(devTxt(r))} · ${esc(dt(r.updated))}</span></div><span class="st ${r.status === 'entregado' ? 'entregado' : 'cancelado'}">${esc(stLbl(r.status))}</span><span class="chev">${ic('chevR')}</span></a>`).join('') || '<p class="hint" style="padding:14px">Aún no hay folios cerrados.</p>'}</div>`
-      : `<div class="board">${cols.map(([st, l]) => `<section class="bcol"><h3>${esc(stLbl(st))} <span>${l.length}</span></h3>${l.map(repCard).join('') || '<p class="bempty">Sin equipos</p>'}</section>`).join('')}</div>
-        ${open.length ? '' : '<p class="hint">Aún no hay folios. Llegan solos cuando un cliente agenda desde el asistente, o créalos con «Folio de mostrador».</p>'}`}`;
+      `<div class="tl-bar"><div class="tl-chips" role="group" aria-label="Filtrar por etapa">${TL_F.map(([k, t]) => { const c = list.filter((r) => tlMatch(r, k)).length; return `<button aria-pressed="${f === k}" data-a="adm-tf" data-v="${k}">${t}<span>${c}</span></button>`; }).join('')}</div>
+        <input id="tl-q" type="search" placeholder="Buscar folio, cliente, teléfono o modelo" value="${esc(A.tq || '')}" aria-label="Buscar en el taller"></div>
+      <div class="panel tl" id="tl-list">${tlList()}</div>`;
   }
   function vFolio(id) {
     const isNew = id === 'nuevo';
@@ -552,10 +553,11 @@
       ${panel('Aviso superior', [['announce.on', 'Mostrar barra de aviso arriba de la página', 'switch'], ['announce.text', 'Texto del aviso', 'text', 'full']].map(F).join(''), 'Úsala para promociones o avisos (p. ej. horario especial).')}
       ${panel('Textos de secciones', SEC_TEXTS.map(([k, n]) => `<div class="f full grp"><b>${n}</b></div>` + [[`texts.${k}.k`, 'Texto pequeño', 'text'], [`texts.${k}.t`, 'Título', 'text'], [`texts.${k}.s`, 'Descripción (opcional)', 'text', 'full']].map(F).join('')).join(''))}
       ${panel('Otros textos', [['texts.join', 'Botón del encabezado', 'text'], ['texts.featuredRibbon', 'Cinta de la reparación destacada', 'text'], ['texts.nwProd', 'Etiqueta de productos en «Lo nuevo»', 'text'], ['texts.nwRep', 'Etiqueta de servicios en «Lo nuevo»', 'text'], ['texts.plansNote', 'Nota bajo el cotizador', 'text', 'full'], ['texts.assistantHi', 'Saludo del asistente (mascota)', 'text', 'full'], ['steps', 'Pasos del proceso (uno por línea, «Título|texto», máximo 4)', 'lines', 'full'], ['texts.orderNote', 'Nota del pedido (carrito)', 'text', 'full']].map(F).join(''))}
-      ${panel('Asistente, folios y rastreo', [['texts.asisAsk', 'Invitación del asistente (después del saludo)', 'text', 'full'], ['texts.asisDisclaimer', 'Aviso bajo el diagnóstico base', 'text', 'full'], ['texts.folioOk', 'Mensaje al registrar un folio', 'text', 'full'],
+      ${panel('Base de conocimiento del asistente', F(['taller.kb', 'Lo que el asistente debe saber de tu taller', 'textarea', 'full', 'Preguntas frecuentes con su respuesta, precios aproximados por modelo, tiempos, garantía, políticas, marcas que no trabajan… Escríbelo como se lo explicarías a un empleado nuevo (máximo 12,000 caracteres). Solo lo usa el asistente con IA.']), '')}
+      ${panel('Asistente, folios y rastreo', [['texts.asisAsk', 'Invitación del asistente (después del saludo)', 'text', 'full'], ['texts.asisCta', 'Botón de la sección de diagnóstico', 'text'], ['texts.chatNew', 'Botón «nueva conversación»', 'text'], ['texts.asisCtaNote', 'Nota bajo el botón de diagnóstico', 'text', 'full'], ['texts.chatAgain', 'Opción después de registrar el folio', 'text'], ['texts.trkWait', 'Rastreo de una cita · título', 'text'], ['texts.trkWaitSub', 'Rastreo de una cita · texto', 'text', 'full'], ['texts.asisDisclaimer', 'Aviso bajo el diagnóstico base', 'text', 'full'], ['texts.folioOk', 'Mensaje al registrar un folio', 'text', 'full'],
         ['texts.rastreo.k', 'Rastreo · texto pequeño', 'text'], ['texts.rastreo.t', 'Rastreo · título', 'text'], ['texts.rastreo.s', 'Rastreo · descripción', 'text', 'full'],
         ['texts.orderSent', 'Pedido enviado · título', 'text'], ['texts.orderRetry', 'Pedido · botón de respaldo', 'text'], ['texts.orderWa', 'Pedido enviado · explicación', 'text', 'full']].map(F).join('')
-        + ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'].map((k, i) => `<div class="f full grp"><b>Etapa ${i + 1}</b></div>` + [[`taller.stages.${k}`, 'Nombre de la etapa', 'text'], [`taller.stageSub.${k}`, 'Lo que lee el cliente', 'text']].map(F).join('')).join(''), 'Las etapas son las del tablero del Taller y las ve el cliente en su rastreo.')}
+        + STG.map((k, i) => `<div class="f full grp"><b>Etapa ${i + 1}</b></div>` + [[`taller.stages.${k}`, 'Nombre de la etapa', 'text'], [`taller.stageSub.${k}`, 'Lo que lee el cliente', 'text']].map(F).join('')).join(''), 'Las etapas son las del tablero del Taller y las ve el cliente en su rastreo.')}
       ${panel('Llamado final', [['cta.title', 'Título de la franja final', 'text', 'full'], ['cta.btn', 'Botón de la franja final (abre WhatsApp de reparaciones)', 'text']].map(F).join(''))}
       ${panel('Pie de página y Google', [['footer.slogan', 'Eslogan del pie de página', 'text', 'full'], ['footer.privacy', 'Aviso de privacidad', 'textarea', 'full', 'Se abre desde el pie de página. Si lo dejas vacío no se muestra. {nombre} y {direccion} se llenan solos. Revisa que el texto diga lo que de verdad hace tu negocio.'], ['seo.title', 'Título en Google y pestaña del navegador', 'text', 'full'], ['seo.description', 'Descripción en Google', 'textarea', 'full']].map(F).join('') + '<div class="f full"><button type="button" class="ab soft sm" data-a="adm-priv-ej">Escribir aviso de privacidad de ejemplo</button></div>')}
       <div class="panel"><h3>Secciones del inicio</h3><div style="padding:6px 14px 14px;display:grid;gap:8px">${Object.keys(secs).map((k) => `<label class="sw"><span>${secs[k]}</span><input type="checkbox" data-sec="${k}" ${s.sections[k] ? 'checked' : ''}><i></i></label>`).join('')}</div></div>
@@ -642,6 +644,7 @@
     app.innerHTML = `<datalist id="assets">${ASSETS.map((a) => `<option value="${a}">`).join('')}</datalist><div class="adm"><aside class="adm-side"><div class="logo">${TF.logoHtml('PANEL')}</div>
       ${NAV.map((n) => `<a href="#/admin/${n[0]}" class="${active === n[0] ? 'on' : ''}">${ic(n[2])} ${n[1]}${n[0] === 'pedidos' && nuevos ? ` <span class="st nuevo" style="margin-left:auto">${nuevos}</span>` : ''}${n[0] === 'taller' && nuevosTaller() ? ` <span class="st nuevo" style="margin-left:auto">${nuevosTaller()}</span>` : ''}</a>`).join('')}
       <span class="sp"></span><a href="#/">${ic('home')} Ver sitio</a><a href="#/admin" data-a="adm-logout">${ic('out')} Salir</a></aside><main class="adm-main">${body}</main></div>`;
+    const tq = $('#tl-q'); if (tq) tq.addEventListener('input', () => { A.tq = tq.value; A.tn = 50; const l = $('#tl-list'); if (l) l.innerHTML = tlList(); });
     const q = $('#adm-q'); if (q) q.addEventListener('input', () => { A.q = q.value; const pos = q.selectionStart; A.render(app, h).then(() => { const n = $('#adm-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); });
     A.dirty = false; descartarSubidas();
     if (!A.keepScroll) window.scrollTo(0, 0);
@@ -709,7 +712,8 @@
         DB.admin = false; A.keepScroll = true; redo();
         break;
       }
-      case 'adm-tf': A.tf = el.dataset.v; A.keepScroll = true; redo(); break;
+      case 'adm-tf': A.tf = el.dataset.v; A.tn = 50; A.keepScroll = true; redo(); break;
+      case 'adm-tl-more': A.tn = (A.tn || 50) + 50; $('#tl-list').innerHTML = tlList(); break;
       case 'adm-copy': { const v = el.dataset.v; try { await navigator.clipboard.writeText(v); TF.toast('Enlace copiado'); } catch (err) { prompt('Copia el enlace:', v); } break; }
       case 'adm-rep-stage': {
         const r = reps().find((x) => x.id === el.dataset.id), st = el.dataset.s; if (!r || r.status === st) return;
@@ -884,6 +888,13 @@
 
   A.change = async function (e) {
     const t = e.target, d = t.dataset || {};
+    if (d.repSt) { // etapa desde la lista del taller: adelante o atrás
+      const r = reps().find((x) => x.id === d.repSt); if (!r) return;
+      if (t.value === 'cancelado' && !confirm('¿Cancelar este folio? El cliente ya no podrá rastrearlo.')) { t.value = r.status; return; }
+      const res = await call({ action: 'repairStage', id: r.id, status: t.value, note: '' }, `${r.folio}: ${stLbl(t.value)}`);
+      if (!res || !res.repair) { t.value = r.status; return; }
+      Object.assign(r, res.repair); A.keepScroll = true; await redo(); const sel = $(`[data-rep-st="${r.id}"]`); if (sel) sel.focus({ preventScroll: true }); return;
+    }
     // equipos de una reparación: los interruptores llenan el campo oculto (sin ninguno = aparece en los tres)
     if (d.dev) { const v = $('#dev-val'); if (v) { v.value = JSON.stringify($$('[data-dev]').filter((x) => x.checked).map((x) => x.dataset.dev)); markDirty(); } return; }
     if (d.aFile) {

@@ -9,9 +9,9 @@
   const S = () => TF.S();
   const tx = () => S().texts || {};
   const tz = () => S().tz || 'America/Mexico_City';
-  const STAGES = ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'];
-  const ST_IC = { agendado: 'clock', recibido: 'box', diagnostico: 'search', autorizacion: 'chat', refaccion: 'truck', reparacion: 'wrench', listo: 'check', entregado: 'spark' };
-  const ST_M = { agendado: 'celular', recibido: 'sorpresa', diagnostico: 'lentes', autorizacion: 'duda', refaccion: 'duda', reparacion: 'lentes', listo: 'emocion', entregado: 'corazon' };
+  const CLIENT = ['recibido', 'diagnostico', 'refaccion', 'reparacion', 'listo']; // lo que el cliente ve (el técnico maneja más)
+  const ST_IC = { agendado: 'clock', recibido: 'box', diagnostico: 'search', refaccion: 'chip', reparacion: 'wrench', listo: 'check', entregado: 'spark' };
+  const ST_M = { agendado: 'celular', recibido: 'sorpresa', diagnostico: 'lentes', refaccion: 'duda', reparacion: 'lentes', listo: 'emocion', entregado: 'corazon' };
   const stLbl = (s) => ((S().taller || {}).stages || {})[s] || s;
   const stSub = (s) => ((S().taller || {}).stageSub || {})[s] || '';
   const DEV_ART = { Celular: 'celular', Tablet: 'tablet', Laptop: 'laptop' };
@@ -36,8 +36,9 @@
   /* ==================== asistente ==================== */
   // Estado de la conversación (se conserva al cambiar de página durante la visita).
   let C = null;
-  const load = () => { try { C = JSON.parse(sessionStorage.getItem('tf_chat') || 'null'); } catch (e) { C = null; } if (!C || !Array.isArray(C.m)) reset(); };
-  const save = () => { try { sessionStorage.setItem('tf_chat', JSON.stringify(C)); } catch (e) {} };
+  // la plática se conserva al cambiar de página; tras 30 min sin actividad empieza una nueva
+  const load = () => { try { C = JSON.parse(sessionStorage.getItem('tf_chat') || 'null'); } catch (e) { C = null; } if (!C || !Array.isArray(C.m) || !C.at || Date.now() - C.at > 30 * 60e3) reset(); };
+  const save = () => { try { C.at = Date.now(); sessionStorage.setItem('tf_chat', JSON.stringify(C)); } catch (e) {} };
   function reset() {
     C = { m: [], mode: 'ia', g: {}, diag: null, busy: false };
     const hi = String(tx().assistantHi || '¡Hola! Soy Orange, tu asistente virtual.').trim();
@@ -143,8 +144,10 @@
   async function ask(text) {
     if (C.mode === 'guiado') return guidedText(text);
     user(text); C.busy = true; paint();
+    const conv = C; // si mientras tanto empiezan otra plática, esta respuesta se descarta
     const hist = C.m.filter((m) => (m.r === 'u' || m.r === 'b') && m.t).slice(-16).map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.t }));
     const r = await post('/api/asistente', { messages: hist });
+    if (C !== conv) return;
     C.busy = false;
     if (r.ok && r.j && r.j.reply) {
       const j = r.j; if (j.diag) C.diag = j.diag;
@@ -159,9 +162,9 @@
       bot(r.status === 0 ? 'Parece que se fue el internet. Revisa tu conexión y vuelve a enviarlo.' : 'No alcancé a responder. ¿Me lo mandas otra vez?', [{ t: text, a: 'send' }, { t: 'Hablar por WhatsApp', a: 'wa' }]);
     } else {
       // sin IA: se sigue con el diagnóstico guiado sin perder lo que ya escribió
-      C.mode = 'guiado'; C.g = { issueTxt: text };
-      bot('Te ayudo paso a paso. ¿Qué equipo es?', devChips());
-      C.g.step = 'dev';
+      C.mode = 'guiado';
+      if (C.pref && C.pref.dev) { C.g = { dev: C.pref.dev, id: C.pref.id }; bot('Te ayudo paso a paso.', []); askModel(); }
+      else { C.g = { issueTxt: text }; bot('Te ayudo paso a paso. ¿Qué equipo es?', devChips()); C.g.step = 'dev'; }
     }
     paint();
   }
@@ -213,6 +216,7 @@
         bot('¡Va! Cuéntame: ¿qué equipo es, qué marca y modelo, y qué le pasa?', [{ t: 'Se me rompió la pantalla', a: 'send' }, { t: 'No carga', a: 'send' }, { t: 'Se mojó', a: 'send' }, { t: 'Se calienta mucho', a: 'send' }]);
         paint(); return;
       case 'send': ask(c.t); return;
+      case 'new': reset(); shown = 0; paint(); return;
       case 'agenda': user(c.t); agenda(); return;
       case 'g-dev': user(c.t); C.g.dev = c.v; askIssue(); paint(); return;
       case 'g-issue': user(c.t); C.g.id = c.v; askModel(); paint(); return;
@@ -239,21 +243,21 @@
     if (!r.ok) { btn.disabled = false; btn.textContent = 'Registrar mi folio'; TF.toast(r.j.error || 'No pudimos registrar tu folio. Inténtalo de nuevo.'); return; }
     saveFolio({ folio: r.j.folio, token: r.j.token, at: new Date().toISOString() });
     C.m.forEach((m) => { if (m.form) delete m.form; });
-    bot('', [], { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null });
+    bot('', [{ t: tx().chatAgain || 'Empezar otra consulta', a: 'new' }], { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null });
     C.ag = null; paint();
   }
 
   // ---- panel del asistente (se dibuja dentro de .asis-pop) ----
   function pop() {
     return `<div class="ch-hd"><img src="${TF.STK('celular')}" alt=""><div><b>${esc(S().name || 'Orange')}</b><span><i class="dot"></i>Asistente · responde al instante</span></div>
-      <button type="button" class="ch-x" data-t="reset" aria-label="Nueva conversación" title="Nueva conversación">${ic('plus')}</button>
+      <button type="button" class="ch-new" data-t="reset">${ic('plus')} ${esc(tx().chatNew || 'Nueva')}</button>
       <button type="button" class="ch-x" data-a="asis" aria-label="Cerrar">${ic('x')}</button></div>
       <div class="ch-list" id="ch-list" role="log" aria-live="off" tabindex="-1" aria-label="Conversación"></div><span class="sr" id="ch-live" aria-live="polite"></span>
       <form class="ch-bar" data-t="send"><input id="ch-in" autocomplete="off" maxlength="500" placeholder="Escribe tu mensaje…" aria-label="Mensaje para el asistente"><button class="ch-send" type="submit" aria-label="Enviar">${ic('arrow')}</button></form>`;
   }
   function close() { const a = $('#asis'); if (a && a.classList.contains('open')) { const b = $('.asis-btn', a); if (b) b.click(); } }
   function opened() {
-    if (!C) load(); shown = C.m.length; paint();
+    if (!C || Date.now() - (C.at || 0) > 30 * 60e3) load(); shown = C.m.length; paint();
     const pop = $('#asis-pop'), full = window.matchMedia('(max-width:560px)').matches;
     if (pop) { if (full) pop.setAttribute('aria-modal', 'true'); else pop.removeAttribute('aria-modal'); }
     // computadora: directo a escribir; celular: al inicio de la conversación (sin abrir el teclado de golpe)
@@ -281,31 +285,36 @@
         <div id="trk-out" aria-live="polite">${arg ? '<div class="trk-load"><i></i></div>' : ''}</div>
       </div></section>`;
   }
+  // Rastreo para el cliente: solo las etapas que le importan, de arriba hacia abajo (como una paquetería).
+  // La cita no se rastrea: el folio «se activa» cuando el equipo llega al taller.
   function result(r) {
-    const cur = r.status === 'cancelado' ? -1 : STAGES.indexOf(r.status);
-    const pct = cur <= 0 ? 0 : cur / (STAGES.length - 1);
-    const art = DEV_ART[(r.device || {}).type] || 'celular';
-    const hist = (r.history || []).slice().reverse();
     const msg = `Hola, quiero saber de mi equipo. Folio *${r.folio}*.`;
+    const wa = `<a class="btn" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Preguntar por WhatsApp</a>`;
+    const art = DEV_ART[(r.device || {}).type] || 'celular';
+    const top = (title, sub, icon, mascot) => `<div class="trk-top"><div class="trk-dev"><img src="assets/prod/${art}.svg" alt=""><span class="trk-badge">${ic(icon)}</span></div>
+        <div class="trk-id"><span class="mono">${esc(r.folio)} · ${esc(devName(r.device))}</span><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</div>
+        <img class="trk-m" src="${TF.STK(mascot)}" alt=""></div>`;
+    const lower = (t) => (r.name && t ? `${r.name}, ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t);
+    if (r.status === 'agendado') {
+      return `<article class="trk-card st-agendado" data-r>${top(tx().trkWait || 'Aún no recibimos tu equipo', lower(tx().trkWaitSub || ''), 'clock', 'celular')}
+        ${r.appt ? `<div class="trk-info"><div><span>${ic('clock')} ${r.apptOk ? 'Cita confirmada' : 'Cita propuesta'}</span><p>${esc(when(r.appt))}</p></div></div>` : ''}
+        <div class="trk-ctas">${wa}</div></article>`;
+    }
+    if (r.status === 'cancelado') return `<article class="trk-card" data-r>${top('Folio cancelado', 'Escríbenos si tienes dudas.', 'x', 'duda')}<div class="trk-ctas">${wa}</div></article>`;
+    const done = r.status === 'entregado', cur = done ? CLIENT.length : CLIENT.indexOf(r.status);
+    const hist = (s) => (r.history || []).filter((h) => h.s === s).pop();
     const info = [
-      r.appt && r.status === 'agendado' ? [ic('clock'), r.apptOk ? 'Cita confirmada' : 'Cita propuesta', when(r.appt)] : null,
-      r.eta && cur < 6 ? [ic('clock'), 'Entrega estimada', when(r.eta)] : null,
-      r.base ? [ic('search'), 'Diagnóstico base', r.base.summary + (r.base.est ? ` · aprox. ${r.base.est}` : '')] : null,
+      r.eta && !done && r.status !== 'listo' ? [ic('clock'), 'Entrega estimada', when(r.eta)] : null,
       r.finalDiag ? [ic('wrench'), 'Diagnóstico del técnico', r.finalDiag] : null,
-      r.quote != null ? [ic('coin'), 'Cotización oficial', money(r.quote) + (r.quoteNote ? ` · ${r.quoteNote}` : '')] : null
+      r.quote != null ? [ic('coin'), 'Cotización', money(r.quote) + (r.quoteNote ? ` · ${r.quoteNote}` : '')] : null,
+      r.base && !r.finalDiag ? [ic('search'), 'Diagnóstico inicial', r.base.summary] : null
     ].filter(Boolean);
     return `<article class="trk-card st-${esc(r.status)}" data-r>
-      <div class="trk-top"><div class="trk-dev"><img src="assets/prod/${art}.svg" alt=""><span class="trk-badge">${ic(ST_IC[r.status] || 'clock')}</span></div>
-        <div class="trk-id"><span class="mono">${esc(r.folio)} · ${esc(devName(r.device))}</span><h2>${r.status === 'cancelado' ? 'Folio cancelado' : esc(stLbl(r.status))}</h2>
-          <p>${esc(((t) => (r.name && t ? `${r.name}, ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t))(r.status === 'cancelado' ? 'Escríbenos si tienes dudas.' : stSub(r.status)))}</p></div>
-        <img class="trk-m" src="${TF.STK(ST_M[r.status] || 'celular')}" alt=""></div>
-      ${cur >= 0 ? `<ol class="trk-steps" style="--p:${pct.toFixed(3)}" aria-label="Avance de tu reparación"><span class="trk-rail" aria-hidden="true"><i></i></span>
-        ${STAGES.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'on' : ''}"${i === cur ? ' aria-current="step"' : ''}><span class="dotc">${i < cur ? ic('check') : ic(ST_IC[s])}</span><b>${esc(stLbl(s))}</b></li>`).join('')}</ol>` : ''}
+      ${top(done ? 'Entregado' : stLbl(r.status), lower(done ? '¡gracias por tu confianza!' : stSub(r.status)), done ? 'spark' : ST_IC[r.status] || 'clock', done ? 'corazon' : ST_M[r.status] || 'celular')}
+      <ol class="trk-tl" aria-label="Avance de tu reparación">${CLIENT.map((s, i) => { const h = hist(s), st = i < cur ? 'done' : i === cur ? 'on' : '';
+        return `<li class="${st}"${i === cur ? ' aria-current="step"' : ''}><span class="dotc">${i < cur ? ic('check') : ic(ST_IC[s])}</span><div><b>${esc(stLbl(s))}</b>${h && st ? `<span>${esc(fmt(h.at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</span>` : ''}${h && h.note && st ? `<p>${esc(h.note)}</p>` : ''}</div></li>`; }).join('')}</ol>
       ${info.length ? `<div class="trk-info">${info.map(([i, k, v]) => `<div><span>${i} ${esc(k)}</span><p>${esc(v)}</p></div>`).join('')}</div>` : ''}
-      <div class="trk-hist"><h3 class="mono">Historial</h3><ul>${hist.map((h) => `<li><i></i><div><b>${esc(stLbl(h.s))}</b><span>${esc(fmt(h.at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</span>${h.note ? `<p>${esc(h.note)}</p>` : ''}</div></li>`).join('')}</ul></div>
-      <div class="trk-ctas">${r.status === 'autorizacion' ? `<a class="btn" target="_blank" rel="noopener" href="${esc(TF.waUrl(`Hola, autorizo la reparación de mi equipo. Folio *${r.folio}*.`, true))}">${ic('wa')} Autorizar por WhatsApp</a>` : ''}
-        <a class="${r.status === 'autorizacion' ? 'btn-soft' : 'btn'}" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Preguntar por WhatsApp</a>
-        <button type="button" class="btn-soft" data-t="refresh">${ic('arrow')} Actualizar</button></div>
+      <div class="trk-ctas">${wa}<button type="button" class="btn-soft" data-t="refresh">${ic('arrow')} Actualizar</button></div>
       <p class="trk-upd mono">Actualizado ${esc(fmt(r.updated || r.date, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p></article>`;
   }
   let last = null, poll = 0, pollQ = '';
@@ -318,9 +327,6 @@
     last = { q, r: r.j };
     out.innerHTML = result(r.j);
     if (r.j && q.token) saveFolio({ folio: r.j.folio, token: q.token, at: new Date().toISOString() });
-    // la barra de avance se llena al aparecer (solo transform)
-    const st = $('.trk-steps', out);
-    if (st && !reduce()) { st.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('pre'))); }
     // se actualiza sola cada minuto mientras la página esté a la vista
     if (!poll || pollQ !== JSON.stringify(q)) {
       clearInterval(poll); pollQ = JSON.stringify(q);
@@ -342,8 +348,9 @@
       case 'agenda': user('Agendar revisión'); agenda(); break;
       case 'ag-day': C.ag.day = +el.dataset.v; C.ag.t = ''; keepForm(); paint(false); break;
       case 'ag-time': C.ag.t = el.dataset.v; keepForm(); paint(false); break;
-      case 'reset': reset(); paint(); break;
+      case 'reset': reset(); shown = 0; paint(); { const i = $('#ch-in'); if (i && window.matchMedia('(pointer:fine)').matches) i.focus({ preventScroll: true }); } break;
       case 'close': close(); break;
+      case 'asis-from': openWith(el.dataset.dev, el.dataset.id); break;
       case 'refresh': if (last) track(last.q); break;
     }
   });
@@ -362,5 +369,14 @@
     }
   });
 
-  TF.taller = { pop, opened, page, after, myFolios };
+  // Desde «¿Qué le pasó a tu equipo?»: abre el chat con equipo y falla ya elegidos (la IA o el modo guiado siguen desde el modelo)
+  function openWith(dev, id) {
+    const p = TF.DB.data.plans.find((x) => x.id === id);
+    const a = $('#asis'); if (a && !a.classList.contains('open')) { const b = $('.asis-btn', a); if (b) b.click(); }
+    reset(); shown = C.m.length;
+    C.pref = { dev, id: p ? id : 'otro' };
+    const text = `Mi ${String(dev || 'equipo').toLowerCase()}: ${p ? p.name.toLowerCase() : 'tiene otra falla'}`;
+    if (C.mode === 'guiado') { user(text); C.g = { dev, id: C.pref.id }; askModel(); paint(); } else ask(text);
+  }
+  TF.taller = { pop, opened, page, after, myFolios, openWith };
 })();

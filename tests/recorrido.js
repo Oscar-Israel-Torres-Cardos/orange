@@ -23,9 +23,14 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('.dev[data-d="Tablet"]').getAttribute('aria-checked') === 'true', 'elige Tablet');
   ok(await p.locator('.issue', { hasText: 'Laptop' }).count() === 0, 'la falla de laptop no aparece para tablet');
   await p.click('.issue:has-text("Centro de carga")'); await p.waitForTimeout(400);
-  await p.fill('#dg-model', 'Galaxy Tab A8');
   const href = decodeURIComponent(await p.getAttribute('#dg-wa', 'href'));
-  ok(/Equipo: Tablet/.test(href) && /Falla: Centro de carga/.test(href) && /wa\.me\/529994090309/.test(href) && /Galaxy Tab A8/.test(href), 'mensaje de cotización completo');
+  ok(/Equipo: Tablet/.test(href) && /Falla: Centro de carga/.test(href) && /wa\.me\/529994090309/.test(href), 'cotización por WhatsApp como alternativa');
+  // la sección lleva al asistente con equipo y falla ya elegidos (sin IA en local: pregunta directo el modelo)
+  await p.click('[data-t="asis-from"]'); await p.waitForTimeout(900);
+  ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')) && /marca y modelo/i.test(await p.locator('#ch-list').innerText()), 'diagnóstico lleva al asistente y pregunta el modelo');
+  await p.click('.ch-new'); await p.waitForTimeout(200);
+  ok((await p.locator('#ch-list .ch-m').count()) === 1, 'botón «Nueva» reinicia la plática');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   await p.click('.issue[data-id="otro"]'); ok(/Otra falla/.test(await p.locator('#dg-out').innerText()), 'opción «Otra falla»');
 
   // tienda: filtro, búsqueda, carrito y pedido
@@ -79,7 +84,7 @@ async function sitio(b, nombre, vp, extra) {
   const fol = (await p.locator('.ch-folio .fol').innerText().catch(() => '')).trim();
   ok(/^OR-\d{4}$/.test(fol), 'registra folio desde el asistente (' + fol + ')');
   await p.click('.ch-folio a:has-text("rastreo")'); await p.waitForTimeout(1500);
-  ok(/#\/rastreo\/[a-f0-9]{32}/.test(p.url()) && /Cita agendada/.test(await p.locator('.trk-card h2').innerText().catch(() => '')), 'rastreo por enlace muestra la etapa');
+  ok(/#\/rastreo\/[a-f0-9]{32}/.test(p.url()) && /Aún no recibimos/.test(await p.locator('.trk-card h2').innerText().catch(() => '')) && await p.locator('.trk-tl').count() === 0, 'la cita no se rastrea: avisa que se activa al dejar el equipo');
   ok((await desborde()) <= 0, 'sin desborde en Rastreo');
   await p.goto(URL0 + '/#/rastreo'); await p.waitForTimeout(1000);
   await p.fill('.trk-form [name="f"]', fol.replace(/\D/g, '')); await p.fill('.trk-form [name="t"]', '0000'); await p.click('.trk-form [type="submit"]'); await p.waitForTimeout(700);
@@ -137,13 +142,16 @@ async function panel(b) {
   ok(await p.locator('[data-f="hero.title3"]').count() === 1 && await p.locator('[data-f="texts.assistantHi"]').count() === 1, 'apariencia con campos nuevos');
   // taller: los folios del asistente llegan al tablero y el avance se ve en el rastreo del cliente
   await p.goto(URL0 + '/#/admin/taller'); await p.waitForTimeout(900);
-  ok(await p.locator('.rcard').count() >= 1, 'folios del asistente en el tablero del taller');
   const [rid, tok] = await p.evaluate(() => { const r = window.TF.DB.data.repairs[0] || {}; return [r.id, r.token]; });
-  await p.locator('.rc-next').first().click(); await p.waitForTimeout(700);
+  ok(await p.locator('.tl-row').count() >= 1, 'lista compacta del taller');
+  await p.locator(`select[data-rep-st="${rid}"]`).selectOption('reparacion'); await p.waitForTimeout(700);
+  await p.locator(`select[data-rep-st="${rid}"]`).selectOption('recibido'); await p.waitForTimeout(700);
+  await p.fill('#tl-q', 'zzzz-no-existe'); await p.waitForTimeout(200);
+  ok(await p.locator('.tl-row').count() === 0, 'búsqueda en el taller'); await p.fill('#tl-q', '');
   await p.goto(URL0 + '/#/admin/taller/' + rid); await p.waitForTimeout(600);
   await p.fill('#r-quote', '850'); await p.fill('#r-final', 'Centro de carga dañado'); await p.click('[data-a="adm-rep-save"]'); await p.waitForTimeout(700);
   const pub = await p.evaluate((t) => fetch('/api/taller', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rastrear', token: t }) }).then((r) => r.json()), tok);
-  ok(pub.status === 'recibido' && pub.quote === 850, 'el cliente ve la etapa y la cotización del técnico');
+  ok(pub.status === 'recibido' && pub.quote === 850 && pub.history.every((h) => h.s !== 'agendado'), 'etapa adelante y atrás; el cliente ve la etapa y la cotización, sin la cita');
   await p.goto(URL0 + '/#/admin/taller/avisos'); await p.waitForTimeout(600);
   await p.click('[data-a="adm-nt-add"]'); await p.locator('.n-phone').last().fill('529991234567'); await p.locator('.n-key').last().fill('123456'); await p.click('[data-a="adm-nt-save"]'); await p.waitForTimeout(600);
   ok(/•••••56/.test(await p.locator('.n-key').last().getAttribute('placeholder')), 'avisos guardados sin mostrar la clave');

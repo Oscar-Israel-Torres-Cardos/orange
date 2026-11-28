@@ -40,6 +40,8 @@ function cleanSettings(input) {
     .map((p) => ({ u: p.u, t: typeof p.t === 'string' && p.t ? p.t : p.u, a: typeof p.a === 'string' ? p.a.slice(0, 120) : '' })).slice(0, 40) : out.teamPhotos;
   // el aviso de privacidad puede ser más largo que otros textos
   if (input && input.footer && typeof input.footer.privacy === 'string') out.footer.privacy = input.footer.privacy.slice(0, 10000);
+  // base de conocimiento del asistente (preguntas frecuentes, precios, garantía…): hasta 12,000 caracteres
+  if (input && input.taller && typeof input.taller.kb === 'string') out.taller.kb = input.taller.kb.slice(0, 12000);
   out.wa = String(out.wa || '').replace(/\D/g, '');
   if (!/^\d{12,13}$/.test(out.wa)) throw new Error('VALIDACION:WhatsApp: lada de país + 10 dígitos (ej. 529991234567)');
   // ilustración por categoría: solo categorías vigentes y rutas permitidas
@@ -354,7 +356,7 @@ module.exports = async (req, res) => {
         return send(res, 200, { ok: true, list: list.map((x) => ({ name: x.name, phone: x.phone, on: x.on, hasKey: true, keyEnd: x.key.slice(-2) })) });
       }
       case 'notifyTest': {
-        const r = await notify('🍊 Prueba de avisos de Orange: si lees esto, los folios nuevos te llegarán aquí.');
+        const r = await notify('🍊 Prueba de avisos de Orange: si lees esto, los folios nuevos te llegarán aquí.', 8000);
         return send(res, 200, { results: r });
       }
 

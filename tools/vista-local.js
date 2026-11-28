@@ -12,7 +12,7 @@ let num = 100; const ORD = [];
 // taller simulado en memoria (folios, rastreo, avisos). IA=1 simula respuestas del asistente; sin IA=1, modo guiado.
 let rnum = 41; const REP = []; let NOTIFY = [];
 const folio = (n) => 'OR-' + String(n).padStart(4, '0');
-const pub = (r) => ({ folio: folio(r.num), name: r.customer.split(/\s+/)[0], device: r.device, issue: r.issue, status: r.status, history: r.history, appt: r.appt, apptOk: r.apptOk, finalDiag: r.finalDiag || '', quote: r.quote == null ? null : r.quote, quoteNote: r.quoteNote || '', eta: r.eta || null, date: r.date, updated: r.updated, base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null });
+const pub = (r) => ({ folio: folio(r.num), name: r.customer.split(/\s+/)[0], device: r.device, issue: r.issue, status: r.status === 'autorizacion' ? 'diagnostico' : r.status, history: r.history.filter((h) => h.s !== 'agendado' && h.s !== 'cancelado'), appt: r.appt, apptOk: r.apptOk, finalDiag: r.finalDiag || '', quote: r.quote == null ? null : r.quote, quoteNote: r.quoteNote || '', eta: r.eta || null, date: r.date, updated: r.updated, base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null });
 const body = (req, cb) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { let d = {}; try { d = JSON.parse(b || '{}'); } catch (e) {} cb(d); }); };
 const jsend = (res, st, o) => { res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
 http.createServer((req, res) => {

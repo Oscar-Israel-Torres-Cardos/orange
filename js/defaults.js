@@ -86,7 +86,7 @@
         "videoMobile": ""
       },
       "texts": {
-        "diagnostico": { "k": "Cotiza en 3 toques", "t": "¿Qué le pasó a tu equipo?", "s": "Elige el equipo y la falla, escribe el modelo y mándanos tu cotización por WhatsApp." },
+        "diagnostico": { "k": "Diagnóstico al instante", "t": "¿Qué le pasó a tu equipo?", "s": "Elige tu equipo y la falla, y nuestro asistente te da un diagnóstico base y agenda tu revisión." },
         "proceso": { "k": "Así trabajamos", "t": "De roto a como nuevo", "s": "" },
         "planes": { "k": "Servicio técnico", "t": "Reparaciones", "s": "Celulares, tablets y laptops. El precio depende de la marca y el modelo: te cotizamos por WhatsApp." },
         "tienda": { "k": "Todo lo que necesitas en un solo lugar", "t": "Explora nuestra tienda", "s": "" },
@@ -115,6 +115,12 @@
         "asisAsk": "Cuéntame qué le pasa a tu equipo y te doy un diagnóstico rápido.",
         "asisDisclaimer": "Diagnóstico orientativo: el diagnóstico final y la cotización oficial te los damos en el taller.",
         "rastreo": { "k": "Rastrea tu equipo", "t": "¿Cómo va mi reparación?", "s": "Escribe tu folio y los últimos 4 dígitos de tu teléfono. Lo ves en tiempo real, como un paquete." },
+        "asisCta": "Diagnosticar con el asistente",
+        "asisCtaNote": "El asistente te pregunta el modelo, te da un diagnóstico base y agenda tu revisión. ¿Prefieres hablar con alguien?",
+        "chatNew": "Nueva",
+        "chatAgain": "Empezar otra consulta",
+        "trkWait": "Aún no recibimos tu equipo",
+        "trkWaitSub": "Tu folio se activa cuando lo dejes en el taller. Aquí verás cada avance.",
         "folioOk": "¡Listo! Tu folio quedó registrado. Tráenos tu equipo y presenta este folio en el mostrador."
       },
       "steps": [
@@ -148,15 +154,16 @@
       "stats": ["5.0|Calificación en Google", "2019|Reparando celulares desde", "730+|Seguidores en Facebook"],
       "fx": { "intro": true, "motion": true, "cursor": true },
       "taller": {
+        "kb": "",
         "stages": {
           "agendado": "Cita agendada", "recibido": "Recibido en el taller", "diagnostico": "En diagnóstico",
-          "autorizacion": "Esperando tu autorización", "refaccion": "Esperando refacción", "reparacion": "En reparación",
+          "refaccion": "Esperando componente", "reparacion": "En reparación",
           "listo": "¡Listo para recoger!", "entregado": "Entregado"
         },
         "stageSub": {
           "agendado": "Te esperamos en el taller el día de tu cita.", "recibido": "Tu equipo ya está con nosotros.",
-          "diagnostico": "El técnico está revisando qué tiene.", "autorizacion": "Te mandamos la cotización: confírmanos por WhatsApp para continuar.",
-          "refaccion": "Pedimos la pieza para tu equipo.", "reparacion": "Manos a la obra: estamos reparando tu equipo.",
+          "diagnostico": "El técnico está revisando qué tiene.",
+          "refaccion": "Pedimos el componente para tu equipo.", "reparacion": "Manos a la obra: estamos reparando tu equipo.",
           "listo": "Pasa por él en nuestro horario.", "entregado": "¡Gracias por tu confianza!"
         }
       }

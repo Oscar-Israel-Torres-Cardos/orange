@@ -32,7 +32,10 @@ DATOS DEL NEGOCIO (no inventes otros):
 - Atención: ${s.waOnly || 'solo por WhatsApp'}
 - El diagnóstico final y la cotización OFICIAL se dan en el taller, después de revisar el equipo.
 
-REPARACIONES QUE HACEMOS:
+${s.taller && s.taller.kb ? `INFORMACIÓN DEL TALLER (escrita por el dueño; úsala para responder, es la fuente más confiable):
+${String(s.taller.kb).slice(0, 12000)}
+
+` : ''}REPARACIONES QUE HACEMOS:
 ${reps}
 
 PRODUCTOS DISPONIBLES (solo puedes sugerir estos, por su id entre corchetes):
