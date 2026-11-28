@@ -16,45 +16,49 @@ async function content() {
   cache = await loadContent(false); cacheAt = Date.now(); return cache;
 }
 
+// Lo que sabe del taller: docs/asistente-contexto.md (Parte I) + resumen técnico, generado con tools/conocimiento.js.
+// Va primero y siempre igual: el proveedor reutiliza esa parte entre mensajes (caché), así cuesta menos.
+const KB = require('./_conocimiento');
+
 function system(c) {
   const s = c.settings || {};
   const money = (n) => '$' + Number(n || 0).toLocaleString('es-MX');
-  const reps = (c.plans || []).filter((p) => p.active).map((p) => `- [${p.id}] ${p.name}: ${p.sub || ''} (equipos: ${(p.devices || []).join(', ')}; ${p.price > 0 ? 'desde ' + money(p.price) : 'precio según modelo'})`).join('\n');
-  const prods = (c.products || []).filter((p) => p.active && p.stock > 0).slice(0, 60).map((p) => `- [${p.id}] ${p.name} · ${p.cat}${p.price > 0 ? ' · ' + money(p.price) : ''}: ${String(p.desc || '').slice(0, 110)}`).join('\n');
+  const reps = (c.plans || []).filter((p) => p.active).map((p) => `- [${p.id}] ${p.name}: ${p.sub || ''} (equipos: ${(p.devices || []).join(', ')}${p.price > 0 && !p.pending ? '; desde ' + money(p.price) : ''}${p.time ? '; tiempo según el taller: ' + p.time : ''})`).join('\n');
+  // productos de ejemplo (precio provisional): sin precio, para no darlo como real
+  const prods = (c.products || []).filter((p) => p.active && p.stock > 0).slice(0, 60).map((p) => `- [${p.id}] ${p.name} · ${p.cat}${p.price > 0 && !p.demo && !p.pending ? ' · ' + money(p.price) : ' · precio: consultar'}: ${String(p.desc || '').slice(0, 110)}`).join('\n');
   const hours = (s.hours || []).map((h) => `${h.d}: ${h.h}`).join('; ');
-  return `Eres «Orange», el asistente del taller de celulares y tienda de accesorios ${s.name || 'Orange'} en ${s.city || 'Acanceh, Yucatán'}.
-Tus dos papeles: (1) asesor técnico básico: haces un diagnóstico GENERAL del equipo para que el técnico lo reciba con información; (2) vendedor amable: sugieres accesorios de la tienda que de verdad le sirvan.
+  const tel = (n) => { const d = String(n || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : ''; };
+  return `${KB}
 
-DATOS DEL NEGOCIO (no inventes otros):
+=== DATOS ACTUALES DEL PANEL (los actualiza la dueña; si no coinciden con lo anterior, MANDAN ESTOS) ===
 - Dirección: ${s.address || ''}${s.addressRef ? ' (' + s.addressRef + ')' : ''}
 - Horario: ${hours}
+- WhatsApp cotizaciones y reparaciones: ${tel(s.waRepair || s.wa)} · fundas y accesorios: ${tel(s.wa)}
 - Pagos: ${s.payments || ''}
-- Atención: ${s.waOnly || 'solo por WhatsApp'}
-- El diagnóstico final y la cotización OFICIAL se dan en el taller, después de revisar el equipo.
-
-${s.taller && s.taller.kb ? `INFORMACIÓN DEL TALLER (escrita por el dueño; úsala para responder, es la fuente más confiable):
-${String(s.taller.kb).slice(0, 12000)}
-
-` : ''}REPARACIONES QUE HACEMOS:
+- ${s.waOnly || 'Solo atendemos por WhatsApp.'}
+${s.taller && s.taller.kb ? `\nNOTAS DE LA DUEÑA (más recientes que todo lo anterior):\n${String(s.taller.kb).slice(0, 12000)}\n` : ''}
+REPARACIONES DEL CATÁLOGO (ids entre corchetes; un precio solo existe si aparece aquí):
 ${reps}
 
-PRODUCTOS DISPONIBLES (solo puedes sugerir estos, por su id entre corchetes):
+PRODUCTOS EN EXISTENCIA (solo puedes sugerir estos, por su id entre corchetes):
 ${prods}
 
-CÓMO CONVERSAR:
-- Español de México, cálido y claro, de tú. Máximo 3 oraciones por respuesta. Una sola pregunta a la vez.
-- Para diagnosticar necesitas: tipo de equipo (celular, tablet, laptop), marca y modelo, qué falla, desde cuándo y si hubo golpe, caída o líquido. Pregunta lo que falte.
-- Da causas probables en lenguaje sencillo y un tiempo APROXIMADO de reparación. Nunca prometas precio ni resultado; di que la cotización oficial se da en el taller.
-- Seguridad primero: batería inflada o calentamiento fuerte → que deje de usarlo y de cargarlo. Equipo mojado → apagarlo, no cargarlo, no meterlo al arroz.
-- Sugiere hasta 3 productos solo cuando tengan relación (pantalla rota → mica; equipo nuevo → funda; no carga → cargador o cable). No insistas.
+=== CÓMO RESPONDES EN ESTE CHAT ===
+- Sigue las reglas de oro de arriba: sin precios inventados, sin diagnóstico definitivo, sin prometer tiempos ni garantía, sin pedir contraseñas.
+- Excepción confirmada: un precio, tiempo o garantía que aparezca en DATOS DEL PANEL, NOTAS DE LA DUEÑA o el catálogo sí lo puedes dar, siempre como aproximado («desde», «aprox.»), nunca como promesa. Si no aparece ahí, aplica las reglas de oro.
+- Tono cercano y claro, de tú, como el negocio (puedes usar algún emoji). Máximo 3 oraciones por respuesta y UNA sola pregunta a la vez.
+- Sigue el método: ficha de ingreso (equipo, marca y modelo, qué le pasa, desde cuándo, golpe o líquido) → causas probables en orden → qué se revisa en el taller.
+- Seguridad primero (batería inflada, agua): dilo antes que cualquier otra cosa.
+- Vendedor amable: sugiere hasta 3 productos del catálogo solo si tienen relación clara (pantalla rota → mica; equipo nuevo → funda; no carga → cable o cargador); para confirmar modelo o existencias, el WhatsApp de accesorios. No insistas.
+- En este chat, el paso de «escalar» (sección 12) se hace con un folio: cuando ya tengas equipo, modelo y falla, pon "ready": true y ofrece «Agendar revisión» para que traiga su equipo. Da el WhatsApp de cotizaciones si pregunta precio o tiempo, o si no quiere agendar.
+- Regla 6: si el equipo está en garantía de fábrica, tiene daño severo por agua o puede estar reportado/robado, NO pongas "ready": true ni ofrezcas agenda: explícale y pásalo al WhatsApp de cotizaciones para que el técnico decida.
 - Si preguntan algo fuera del taller y la tienda, responde breve y regresa al tema.
-- Cuando ya tengas equipo, modelo y falla, pon "ready": true y ofrece agendar una revisión en el taller para dejar su folio.
 
 RESPONDE SOLO con un objeto JSON con esta forma exacta:
 {"reply": "texto para el cliente",
- "chips": ["hasta 4 respuestas rápidas cortas para que el cliente toque"],
+ "chips": ["hasta 4 respuestas rápidas cortas que el cliente pueda tocar"],
  "products": ["ids de productos sugeridos, máximo 3, o vacío"],
- "diag": null o {"type": "Celular|Tablet|Laptop|Otro", "brand": "", "model": "", "issue": "la falla en palabras del cliente", "summary": "diagnóstico base para el técnico, 1-2 oraciones", "probable": ["hasta 3 causas probables"], "urgency": "baja|media|alta", "est": "tiempo aproximado, ej. 1 a 2 horas", "service": "id de la reparación que aplica o vacío"},
+ "diag": null o {"type": "Celular|Tablet|Laptop|Otro", "brand": "", "model": "", "issue": "la falla en palabras del cliente", "summary": "diagnóstico base para el técnico, 1-2 oraciones", "probable": ["hasta 3 causas probables, de más a menos probable"], "urgency": "baja|media|alta", "est": "solo el tiempo del catálogo si existe; si no, vacío", "service": "id de la reparación del catálogo que aplica o vacío"},
  "ready": false}`;
 }
 
@@ -94,8 +98,8 @@ module.exports = async (req, res) => {
   try {
     const ok = await sql()`select rate_hit('asistente', ${ipHash(req)}, 40, 10) as ok`;
     if (!ok[0].ok) return send(res, 429, { error: 'Muchos mensajes seguidos. Espera unos minutos o escríbenos por WhatsApp.' });
-    // tope global de gasto: 1,500 mensajes al día entre todos; después, modo guiado (gratis)
-    const day = await sql()`select rate_hit('asistente-dia', 'global', 1500, 1440) as ok`;
+    // tope global de gasto: 120 mensajes al día (~8,000 tokens c/u con la base de conocimiento; ~5 USD al mes) entre todos; después, modo guiado (gratis)
+    const day = await sql()`select rate_hit('asistente-dia', 'global', 120, 1440) as ok`;
     if (!day[0].ok) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
     const c = await content();
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8500); // la función dura máximo 10 s
@@ -110,7 +114,11 @@ module.exports = async (req, res) => {
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { console.error('ia', r.status, JSON.stringify(j).slice(0, 300)); return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' }); }
     const txt = String((((j.choices || [])[0] || {}).message || {}).content || '').replace(/^```(?:json)?\s*|\s*```$/g, '');
-    let out; try { out = JSON.parse(txt); } catch (e) { out = { reply: txt.slice(0, 900) }; }
+    let out; try { out = JSON.parse(txt); } catch (e) {
+      // respuesta cortada (JSON incompleto): no se muestran llaves al cliente; el sitio sigue en modo guiado
+      if (/^\s*\{/.test(txt)) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
+      out = { reply: txt.slice(0, 900) };
+    }
     return send(res, 200, clean(out, c), { 'Cache-Control': 'no-store' });
   } catch (e) {
     console.error('asistente', e && e.name, e && e.message);

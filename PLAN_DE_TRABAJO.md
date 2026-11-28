@@ -83,7 +83,7 @@ equipos como interruptores, animaciones encimadas, foco en diálogos, href escap
 ## Taller: asistente, folios y rastreo (28-nov-2026)
 - **Asistente** (`js/taller.js`, `api/asistente.js`): chat con IA por Vercel AI Gateway (modelo `google/gemini-3.1-flash-lite`,
   cambiable con `AI_MODEL`). Diagnóstico general, sugerencias SOLO de productos reales y agenda de revisión → folio.
-  Sin IA (sin crédito, error o tope de 1,500 mensajes al día) sigue en **modo guiado** con botones. Límite: 40 mensajes/10 min por conexión.
+  Sin IA (sin crédito, error o tope de 120 mensajes al día) sigue en **modo guiado** con botones. Límite: 40 mensajes/10 min por conexión.
   **Pendiente del dueño:** registrar una tarjeta en Vercel (AI Gateway) para liberar los 5 USD gratis al mes; sin tarjeta responde 403.
 - **Folios** (tabla `repairs`, `api/taller.js`): OR-0001… Etapas: agendado → recibido → diagnóstico → autorización → refacción →
   reparación → listo → entregado (o cancelado). Panel → **Taller**: tablero por etapas, detalle, cotización, entrega, notas privadas, historial.
@@ -91,3 +91,6 @@ equipos como interruptores, animaciones encimadas, foco en diálogos, href escap
 - **Avisos** (Panel → Taller → Avisos): CallMeBot (gratis, uso personal). Número + apikey de cada quien; se guardan en `private_kv`, nunca en `/api/site`.
   Al aviso solo va folio, nombre de pila, equipo y falla.
 - Textos del asistente, del rastreo y nombres de etapas: Panel → Apariencia → «Asistente, folios y rastreo».
+- **Base de conocimiento** (28-nov): `docs/asistente-contexto.md` (archivo del dueño). La Parte I (datos, reglas, diagnóstico) y
+  `docs/asistente-resumen-tecnico.md` van al asistente vía `api/_conocimiento.js` (regenerar con `node tools/conocimiento.js`).
+  La Parte II completa queda como referencia del técnico. Notas rápidas de la dueña: Panel → Apariencia → Base de conocimiento.
