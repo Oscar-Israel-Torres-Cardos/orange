@@ -49,6 +49,13 @@
     ]);
   }
   function bot(text, chips, extra) { C.m.push(Object.assign({ r: 'b', t: text, chips: chips || [] }, extra || {})); }
+  // Sugerencias de productos: solo se muestran al momento si el cliente pidió accesorios; si no, se guardan
+  // y se ofrecen al final, después de registrar su folio (para no interrumpir el diagnóstico ni la agenda).
+  const ACC = /funda|mica|cargador|cable|aud[ií]fono|bocina|power ?bank|memoria|usb|accesorio|smartwatch/i;
+  // «cuánto cuesta cambiar la bocina» o «el cargador no sirve» son reparación, no compra
+  const REP = /\b(cambi\w*|repar\w*|arregl\w*|compon\w*)\b|\bno (sirve|funciona|carga|suena|jala|prende|se escucha)\b/;
+  const PIDE = { test: (t) => { t = nrm(t); return ACC.test(t) && !REP.test(t) && (/\b(venden|vendes|tienen|tienes|manejan|maneja|busco|quiero|necesito|comprar?|precio|cuanto)\b|^\W*hay\b/.test(t) || t.trim().split(/\s+/).length <= 3); } };
+  const keep = (ids) => { C.sug = [...new Set([].concat(C.sug || [], ids || []))].slice(0, 3); };
   function user(text) { C.m.forEach((m) => { m.chips = []; }); C.m.push({ r: 'u', t: text }); }
 
   const waMsg = () => {
@@ -156,7 +163,8 @@
       const chips = (j.chips || []).filter((t) => !/agend/i.test(t)).map((t) => ({ t, a: 'send' }));
       if (j.ready) chips.unshift({ t: 'Agendar revisión', a: 'agenda' });
       chips.push({ t: 'Hablar por WhatsApp', a: 'wa' });
-      bot(j.reply, chips.slice(0, 5), { products: j.products, diag: j.ready ? j.diag : null });
+      const now = PIDE.test(text); if (!now) keep(j.products);
+      bot(j.reply, chips.slice(0, 5), { products: now ? j.products : [], diag: j.ready ? j.diag : null });
     } else if (r.status === 429) {
       bot(r.j.error || 'Muchos mensajes seguidos. Escríbenos por WhatsApp.', [{ t: 'Hablar por WhatsApp', a: 'wa' }]);
     } else if (!(r.status === 503 || (r.j && r.j.fallback))) {
@@ -285,7 +293,8 @@
     C.diag = d;
     const tips = [g.hit === 'agua' && g.fam !== 'agua' ? 'En daño por agua no se garantiza que quede al 100 %.' : '', meta.tip, g.fam === '6.7' && r && /cuenta|google|icloud/i.test(r.s) ? 'El taller no quita cuentas de otra persona: solo el dueño con sus datos.' : ''].filter(Boolean).join(' ');
     const prods = prodsFor(meta.cats, g.note);
-    bot(`Listo, este es tu diagnóstico base. El diagnóstico definitivo te lo da el técnico al revisarlo en físico.${tips ? ' ' + tips : ''}`, [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Tengo otra pregunta', a: 'g-ask' }], { diag: d, products: prods });
+    bot(`Listo, este es tu diagnóstico base. El diagnóstico definitivo te lo da el técnico al revisarlo en físico.${tips ? ' ' + tips : ''}`, [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Tengo otra pregunta', a: 'g-ask' }], { diag: d });
+    keep(prods);
     g.step = 'done';
   }
   // Texto libre en modo guiado: seguridad → preguntas frecuentes → equipo/modelo/síntoma
@@ -306,7 +315,8 @@
     g.note = [g.note, text].filter(Boolean).join(' · ').slice(0, 300);
     // 4) pregunta frecuente: se responde y, si además habló de una falla, se sigue con el diagnóstico
     if (ans) {
-      const p = /funda|mica|cargador|cable|audifono|bocina|power ?bank|memoria|accesorio/.test(nrm(text)) ? prodsFor([], text) : [];
+      const acc = ACC.test(nrm(text)) ? prodsFor([], text) : [], pide = PIDE.test(text) || /^Te dejo lo que tenemos/.test(ans);
+      const p = pide ? acc : []; if (!pide) keep(acc);
       if (!nuevo || g.step === 'done') { bot(ans, g.step === 'done' ? [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }] : [{ t: 'Diagnosticar mi equipo', a: 'g-go' }, { t: 'Hablar por WhatsApp', a: 'wa' }], { products: p }); paint(); return; }
       bot(ans, [], { products: p });
     }
@@ -351,14 +361,19 @@
     const d = C.diag || {};
     const issue = d.issue || C.m.filter((m) => m.r === 'u').map((m) => m.t).slice(-3).join(' · ') || 'Revisión general';
     const btn = form.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Registrando…';
+    const conv = C;
     const r = await post('/api/taller', { action: 'crear', website: form.website.value, customer: A.n, phone: A.p, issue,
       device: { type: d.type || C.g.dev || 'Otro', brand: d.brand || '', model: d.model || C.g.model || '' },
       appt: A.t && A.t !== 'libre' ? A.t : null,
-      ai: C.diag ? Object.assign({}, C.diag, { mode: C.mode, products: (C.m.slice().reverse().find((m) => m.products && m.products.length) || {}).products || [] }) : null });
+      ai: C.diag ? Object.assign({}, C.diag, { mode: C.mode, products: (C.sug && C.sug.length ? C.sug : (C.m.slice().reverse().find((m) => m.products && m.products.length) || {}).products) || [] }) : null });
     if (!r.ok) { btn.disabled = false; btn.textContent = 'Registrar mi folio'; TF.toast(r.j.error || 'No pudimos registrar tu folio. Inténtalo de nuevo.'); return; }
     saveFolio({ folio: r.j.folio, token: r.j.token, at: new Date().toISOString() });
+    if (C !== conv) return; // empezó otra plática mientras se registraba: el folio queda guardado en «Mis folios»
     C.m.forEach((m) => { if (m.form) delete m.form; });
-    bot('', [{ t: tx().chatAgain || 'Empezar otra consulta', a: 'new' }], { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null });
+    const again = [{ t: tx().chatAgain || 'Empezar otra consulta', a: 'new' }], sug = (C.sug || []).filter((id) => { const p = TF.findP(id); return p && p.active && p.stock > 0; });
+    bot('', sug.length ? [] : again, { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null });
+    if (sug.length) bot(tx().chatSug || 'Mientras tanto, por si te sirve para tu equipo:', again, { products: sug });
+    C.sug = [];
     C.ag = null; paint();
   }
 
