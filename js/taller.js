@@ -77,7 +77,7 @@
 
   // agenda: próximos 7 días con horario y horas en punto (hoy, desde dentro de 1 hora)
   function slots() {
-    const out = [], now = new Date();
+    const out = [], now = new Date(); now.setSeconds(0, 0); // sin segundos: la hora elegida se compara exacta
     const local = (d) => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: tz(), year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d); const g = (k) => (p.find((x) => x.type === k) || {}).value; return { y: g('year'), mo: g('month'), da: g('day'), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday')), min: +g('hour') * 60 + +g('minute') }; };
     // diferencia entre la hora del taller y UTC (Mérida no usa horario de verano, pero se calcula igual)
     const off = (d) => { const l = local(d); return Date.UTC(+l.y, +l.mo - 1, +l.da, Math.floor(l.min / 60), l.min % 60) - d.getTime(); };
@@ -116,18 +116,25 @@
       <a class="btn sm block" href="#/rastreo/${esc(m.token)}" data-t="close">${ic('search')} Ver mi rastreo</a>
       <a class="btn-soft sm block" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Escribir por WhatsApp</a></div>`;
   }
+  let shown = 0; // mensajes ya dibujados: solo los nuevos se animan
   function msgHtml(m, i) {
-    if (m.r === 'u') return `<div class="ch-m u"><p>${esc(m.t)}</p></div>`;
+    const nw = i >= shown ? ' new' : '';
+    if (m.r === 'u') return `<div class="ch-m u${nw}"><p>${esc(m.t)}</p></div>`;
     const last = i === C.m.length - 1;
     const chips = last && m.chips && m.chips.length ? `<div class="ch-chips">${m.chips.map((c, k) => c.a === 'wa'
       ? `<a class="chip" target="_blank" rel="noopener" href="${esc(TF.waUrl(waMsg(), true))}">${ic('wa')} ${esc(c.t)}</a>`
       : `<button type="button" class="chip" data-t="chip" data-v="${k}">${esc(c.t)}</button>`).join('')}</div>` : '';
-    return `<div class="ch-m b"><img class="av" src="${TF.STK('celular')}" alt=""><div class="ch-b">${m.t ? `<p>${esc(m.t)}</p>` : ''}${diagCard(m.diag)}${productCards(m.products)}${m.form === 'agenda' && last ? agendaCard() : ''}${m.folio ? folioCard(m) : ''}${chips}</div></div>`;
+    return `<div class="ch-m b${nw}"><img class="av" src="${TF.STK('celular')}" alt=""><div class="ch-b">${m.t ? `<p>${esc(m.t)}</p>` : ''}${diagCard(m.diag)}${productCards(m.products)}${m.form === 'agenda' && last ? agendaCard() : ''}${m.folio ? folioCard(m) : ''}${chips}</div></div>`;
   }
   function paint(scroll) {
     const box = $('#ch-list'); if (!box) return;
-    box.innerHTML = C.m.map(msgHtml).join('') + (C.busy ? '<div class="ch-m b typing" aria-label="Escribiendo"><img class="av" src="' + TF.STK('celular') + '" alt=""><div class="ch-b"><i></i><i></i><i></i></div></div>' : '');
-    const inp = $('#ch-in'); if (inp) { inp.disabled = C.busy; inp.placeholder = C.mode === 'guiado' && C.g.step === 'model' ? 'Ej. Samsung A54, iPhone 13…' : 'Escribe tu mensaje…'; }
+    const prev = shown;
+    box.innerHTML = C.m.map(msgHtml).join('') + (C.busy ? '<div class="ch-m b typing new"><img class="av" src="' + TF.STK('celular') + '" alt=""><div class="ch-b"><i></i><i></i><i></i></div></div>' : '');
+    shown = C.m.length;
+    // lector de pantalla: se anuncia solo lo último que dijo el asistente (no toda la conversación)
+    const live = $('#ch-live'), lastB = C.m[C.m.length - 1];
+    if (live) live.textContent = C.busy ? 'Escribiendo…' : prev !== shown && lastB && lastB.r === 'b' ? (lastB.t || (lastB.folio ? 'Folio ' + lastB.folio + ' registrado' : '')) : live.textContent;
+    const inp = $('#ch-in'); if (inp) { inp.placeholder = C.mode === 'guiado' && C.g.step === 'model' ? 'Ej. Samsung A54, iPhone 13…' : 'Escribe tu mensaje…'; }
     if (scroll !== false) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
     save();
   }
@@ -147,6 +154,9 @@
       bot(j.reply, chips.slice(0, 5), { products: j.products, diag: j.ready ? j.diag : null });
     } else if (r.status === 429) {
       bot(r.j.error || 'Muchos mensajes seguidos. Escríbenos por WhatsApp.', [{ t: 'Hablar por WhatsApp', a: 'wa' }]);
+    } else if (!(r.status === 503 || (r.j && r.j.fallback))) {
+      C.m.pop(); // se quita su mensaje para que lo vuelva a mandar tal cual
+      bot(r.status === 0 ? 'Parece que se fue el internet. Revisa tu conexión y vuelve a enviarlo.' : 'No alcancé a responder. ¿Me lo mandas otra vez?', [{ t: text, a: 'send' }, { t: 'Hablar por WhatsApp', a: 'wa' }]);
     } else {
       // sin IA: se sigue con el diagnóstico guiado sin perder lo que ya escribió
       C.mode = 'guiado'; C.g = { issueTxt: text };
@@ -158,10 +168,15 @@
 
   // ---- modo guiado (sin IA): equipo → falla → modelo → golpe/agua → diagnóstico base ----
   const devChips = () => [['Celular', 'phone'], ['Tablet', 'tablet'], ['Laptop', 'laptop']].map(([t]) => ({ t, a: 'g-dev', v: t }));
-  function startGuided() { C.mode = C.mode === 'ia' ? 'ia' : C.mode; }
+  // En modo guiado también se puede escribir: el texto se usa según el paso en el que va.
   function guidedText(text) {
     user(text);
-    if (C.g.step === 'model') { C.g.model = text; askHit(); } else { C.g.issueTxt = text; if (!C.g.dev) { bot('¿Qué equipo es?', devChips()); C.g.step = 'dev'; } else { C.g.id = 'otro'; askModel(); } }
+    const st = C.g.step;
+    if (st === 'model') { C.g.model = text; askHit(); }
+    else if (st === 'issue') { C.g.id = 'otro'; C.g.issueTxt = text; askModel(); }
+    else if (st === 'hit') { C.g.issueTxt = [C.g.issueTxt, text].filter(Boolean).join(' · '); C.g.hit = /moj|agua|liquid/i.test(text) ? 'agua' : /cay|golpe|caída/i.test(text) ? 'golpe' : 'no'; guidedDiag(); }
+    else if (st === 'done') { bot('Lo anoto para el técnico. ¿Agendamos tu revisión?', [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }]); if (C.diag) C.diag.issue = [C.diag.issue, text].filter(Boolean).join(' · '); }
+    else { C.g.issueTxt = [C.g.issueTxt, text].filter(Boolean).join(' · '); bot('¿Qué equipo es?', devChips()); C.g.step = 'dev'; }
     paint();
   }
   function askIssue() {
@@ -199,7 +214,7 @@
         paint(); return;
       case 'send': ask(c.t); return;
       case 'agenda': user(c.t); agenda(); return;
-      case 'g-dev': user(c.t); C.g.dev = c.v; if (C.g.issueTxt && C.g.id !== 'otro') { askIssue(); } else askIssue(); paint(); return;
+      case 'g-dev': user(c.t); C.g.dev = c.v; askIssue(); paint(); return;
       case 'g-issue': user(c.t); C.g.id = c.v; askModel(); paint(); return;
       case 'g-hit': user(c.t); C.g.hit = c.v; guidedDiag(); paint(); return;
     }
@@ -233,11 +248,22 @@
     return `<div class="ch-hd"><img src="${TF.STK('celular')}" alt=""><div><b>${esc(S().name || 'Orange')}</b><span><i class="dot"></i>Asistente · responde al instante</span></div>
       <button type="button" class="ch-x" data-t="reset" aria-label="Nueva conversación" title="Nueva conversación">${ic('plus')}</button>
       <button type="button" class="ch-x" data-a="asis" aria-label="Cerrar">${ic('x')}</button></div>
-      <div class="ch-list" id="ch-list" aria-live="polite"></div>
+      <div class="ch-list" id="ch-list" role="log" aria-live="off" tabindex="-1" aria-label="Conversación"></div><span class="sr" id="ch-live" aria-live="polite"></span>
       <form class="ch-bar" data-t="send"><input id="ch-in" autocomplete="off" maxlength="500" placeholder="Escribe tu mensaje…" aria-label="Mensaje para el asistente"><button class="ch-send" type="submit" aria-label="Enviar">${ic('arrow')}</button></form>`;
   }
   function close() { const a = $('#asis'); if (a && a.classList.contains('open')) { const b = $('.asis-btn', a); if (b) b.click(); } }
-  function opened() { if (!C) load(); paint(); const i = $('#ch-in'); if (i && window.matchMedia('(pointer:fine)').matches) setTimeout(() => i.focus({ preventScroll: true }), 80); }
+  function opened() {
+    if (!C) load(); shown = C.m.length; paint();
+    const pop = $('#asis-pop'), full = window.matchMedia('(max-width:560px)').matches;
+    if (pop) { if (full) pop.setAttribute('aria-modal', 'true'); else pop.removeAttribute('aria-modal'); }
+    // computadora: directo a escribir; celular: al inicio de la conversación (sin abrir el teclado de golpe)
+    setTimeout(() => { const t = window.matchMedia('(pointer:fine)').matches ? $('#ch-in') : $('#ch-list'); if (t) t.focus({ preventScroll: true }); }, 80);
+  }
+  // iPhone: el alto de pantalla no se encoge con el teclado; se usa el área visible real
+  if (window.visualViewport) {
+    const fit = () => document.documentElement.style.setProperty('--vvh', window.visualViewport.height + 'px');
+    window.visualViewport.addEventListener('resize', fit); fit();
+  }
 
   /* ==================== rastreo ==================== */
   function page(arg) {
@@ -282,13 +308,13 @@
         <button type="button" class="btn-soft" data-t="refresh">${ic('arrow')} Actualizar</button></div>
       <p class="trk-upd mono">Actualizado ${esc(fmt(r.updated || r.date, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p></article>`;
   }
-  let last = null, poll = 0;
+  let last = null, poll = 0, pollQ = '';
   async function track(q) {
     const out = $('#trk-out'); if (!out) return;
     if (!last || JSON.stringify(last.q) !== JSON.stringify(q)) out.innerHTML = '<div class="trk-load"><i></i></div>';
     const r = await post('/api/taller', Object.assign({ action: 'rastrear' }, q));
     if (!$('#trk-out')) return;
-    if (!r.ok) { out.innerHTML = `<div class="trk-err" data-r><img src="${TF.STK('duda')}" alt=""><p>${esc(r.j.error || 'No pudimos consultar tu folio.')}</p></div>`; last = null; return; }
+    if (!r.ok) { clearInterval(poll); out.innerHTML = `<div class="trk-err" data-r><img src="${TF.STK('duda')}" alt=""><p>${esc(r.j.error || 'No pudimos consultar tu folio.')}</p></div>`; last = null; return; }
     last = { q, r: r.j };
     out.innerHTML = result(r.j);
     if (r.j && q.token) saveFolio({ folio: r.j.folio, token: q.token, at: new Date().toISOString() });
@@ -296,11 +322,14 @@
     const st = $('.trk-steps', out);
     if (st && !reduce()) { st.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('pre'))); }
     // se actualiza sola cada minuto mientras la página esté a la vista
-    clearInterval(poll); poll = setInterval(() => { if (!$('#trk-out')) return clearInterval(poll); if (!document.hidden) track(q); }, 60000);
-    TF.timers.push(poll);
+    if (!poll || pollQ !== JSON.stringify(q)) {
+      clearInterval(poll); pollQ = JSON.stringify(q);
+      poll = setInterval(() => { if (!$('#trk-out')) return clearInterval(poll); if (!document.hidden && last) track(last.q); }, 90000);
+      TF.timers.push(poll);
+    }
   }
   function after(arg) {
-    clearInterval(poll); last = null;
+    clearInterval(poll); poll = 0; pollQ = ''; last = null;
     if (arg && /^[a-f0-9]{32}$/.test(arg)) track({ token: arg });
     else if (arg) { const o = $('#trk-out'); if (o) o.innerHTML = ''; }
   }

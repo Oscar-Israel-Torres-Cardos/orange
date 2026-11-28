@@ -145,8 +145,8 @@ async function panel(b) {
   const pub = await p.evaluate((t) => fetch('/api/taller', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rastrear', token: t }) }).then((r) => r.json()), tok);
   ok(pub.status === 'recibido' && pub.quote === 850, 'el cliente ve la etapa y la cotización del técnico');
   await p.goto(URL0 + '/#/admin/taller/avisos'); await p.waitForTimeout(600);
-  await p.click('[data-a="adm-nt-add"]'); await p.fill('.n-phone', '529991234567'); await p.fill('.n-key', '123456'); await p.click('[data-a="adm-nt-save"]'); await p.waitForTimeout(600);
-  ok(/•••••56/.test(await p.locator('.n-key').getAttribute('placeholder')), 'avisos guardados sin mostrar la clave');
+  await p.click('[data-a="adm-nt-add"]'); await p.locator('.n-phone').last().fill('529991234567'); await p.locator('.n-key').last().fill('123456'); await p.click('[data-a="adm-nt-save"]'); await p.waitForTimeout(600);
+  ok(/•••••56/.test(await p.locator('.n-key').last().getAttribute('placeholder')), 'avisos guardados sin mostrar la clave');
   ok(!errs.length, 'panel sin errores' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
 }

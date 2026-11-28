@@ -240,6 +240,7 @@ create table if not exists rate_hits (
   at timestamptz not null default now()
 );
 create index if not exists rate_hits_idx on rate_hits (kind, ip_hash, at);
+create index if not exists rate_hits_at_idx on rate_hits (at);
 create or replace function rate_hit(p_kind text, p_ip text, p_max int, p_minutes int)
 returns boolean language plpgsql as $$
 declare n int;

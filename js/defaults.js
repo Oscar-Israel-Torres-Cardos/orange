@@ -148,7 +148,6 @@
       "stats": ["5.0|Calificación en Google", "2019|Reparando celulares desde", "730+|Seguidores en Facebook"],
       "fx": { "intro": true, "motion": true, "cursor": true },
       "taller": {
-        "on": true,
         "stages": {
           "agendado": "Cita agendada", "recibido": "Recibido en el taller", "diagnostico": "En diagnóstico",
           "autorizacion": "Esperando tu autorización", "refaccion": "Esperando refacción", "reparacion": "En reparación",

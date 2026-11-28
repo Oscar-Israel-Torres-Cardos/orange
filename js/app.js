@@ -693,6 +693,7 @@
     const b = $('.asis-btn', a); if (b) b.setAttribute('aria-expanded', open);
     document.documentElement.classList.toggle('asis-on', open); // en celular el chat ocupa la pantalla: no se desplaza la página de atrás
     if (open) { try { sessionStorage.setItem('tf_asis', '1'); } catch (e) {} if (TF.taller) TF.taller.opened(); }
+    else if (a.contains(document.activeElement) && b) b.focus({ preventScroll: true }); // al cerrar, el foco regresa al botón
   }
   // Saludo breve una sola vez por sesión (primera visita), nunca con movimiento reducido.
   function asisPeek() {
@@ -741,6 +742,7 @@
     const h = location.hash || '#/';
     const app = $('#app');
     $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on');
+    document.documentElement.classList.remove('asis-on'); // si regresan con «atrás» con el chat abierto, la página vuelve a desplazarse
     // detener carrusel/temporizadores anteriores siempre (también al entrar al panel) y reaplicar el tema guardado
     TF.timers.forEach((t) => { clearInterval(t); clearTimeout(t); }); TF.timers = [];
     applyTheme();

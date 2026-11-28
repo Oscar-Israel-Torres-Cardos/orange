@@ -79,3 +79,15 @@ Cada cambio: prueba de uso real (`npm run prueba` con `PRECIOS=1 npm run vista`)
 revisión por un agente de control de calidad. Primera revisión de QA (26-nov-2026): 16 hallazgos, corregidos los
 críticos e importantes (menú de celular tras scroll, estadísticas, ilustraciones por categoría, campos sin uso en el panel,
 equipos como interruptores, animaciones encimadas, foco en diálogos, href escapados, vista local segura).
+
+## Taller: asistente, folios y rastreo (28-nov-2026)
+- **Asistente** (`js/taller.js`, `api/asistente.js`): chat con IA por Vercel AI Gateway (modelo `google/gemini-3.1-flash-lite`,
+  cambiable con `AI_MODEL`). Diagnóstico general, sugerencias SOLO de productos reales y agenda de revisión → folio.
+  Sin IA (sin crédito, error o tope de 1,500 mensajes al día) sigue en **modo guiado** con botones. Límite: 40 mensajes/10 min por conexión.
+  **Pendiente del dueño:** registrar una tarjeta en Vercel (AI Gateway) para liberar los 5 USD gratis al mes; sin tarjeta responde 403.
+- **Folios** (tabla `repairs`, `api/taller.js`): OR-0001… Etapas: agendado → recibido → diagnóstico → autorización → refacción →
+  reparación → listo → entregado (o cancelado). Panel → **Taller**: tablero por etapas, detalle, cotización, entrega, notas privadas, historial.
+- **Rastreo** (`#/rastreo`): folio + últimos 4 dígitos, o enlace privado `#/rastreo/<token>`. Tras 8 intentos fallidos el folio se bloquea 1 h.
+- **Avisos** (Panel → Taller → Avisos): CallMeBot (gratis, uso personal). Número + apikey de cada quien; se guardan en `private_kv`, nunca en `/api/site`.
+  Al aviso solo va folio, nombre de pila, equipo y falla.
+- Textos del asistente, del rastreo y nombres de etapas: Panel → Apariencia → «Asistente, folios y rastreo».

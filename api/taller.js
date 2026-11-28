@@ -56,7 +56,8 @@ module.exports = async (req, res) => {
       // aviso al técnico (no detiene la respuesta más de ~4 s; si falla, el folio ya está en el panel)
       const when = appt ? new Date(appt).toLocaleString('es-MX', { timeZone: 'America/Merida', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'sin cita';
       const eq = [device.type, device.brand, device.model].filter(Boolean).join(' ');
-      await notify(`🍊 Nuevo folio ${f}\n${customer} · ${phone}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}`).catch(() => {});
+      // al servicio de avisos solo va el nombre de pila (el teléfono y lo demás se ven en el panel)
+      await notify(`🍊 Nuevo folio ${f}\n${customer.split(/\s+/)[0]}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}`).catch(() => {});
       return send(res, 200, { folio: f, token: r[0].token });
     }
 
@@ -71,7 +72,11 @@ module.exports = async (req, res) => {
       } else {
         const n = Number(String(b.folio || '').replace(/\D/g, '')), tel = String(b.tel || '').replace(/\D/g, '');
         if (!n || !/^\d{4}$/.test(tel)) return send(res, 400, { error: 'Escribe tu folio y los últimos 4 dígitos de tu teléfono.' });
+        // contra adivinar desde muchas conexiones: tras 8 intentos fallidos, ese folio se bloquea 1 hora (el enlace privado sigue sirviendo)
+        const bad = await db`select count(*)::int as n from rate_hits where kind = 'rastreo-f' and ip_hash = ${String(n)} and at > now() - interval '60 minutes'`;
+        if (bad[0].n >= 8) return send(res, 429, { error: 'Ese folio tuvo varios intentos con datos equivocados. Usa el enlace que te mandamos por WhatsApp o escríbenos.' });
         r = await db`select * from repairs where num = ${n} and right(phone, 4) = ${tel} and status <> 'cancelado'`;
+        if (!r.length) await db`insert into rate_hits (kind, ip_hash) values ('rastreo-f', ${String(n)})`;
       }
       if (!r.length) return send(res, 404, { error: 'No encontramos ese folio con esos datos. Revisa el folio y los 4 dígitos.' });
       return send(res, 200, publicRepair(r[0]), { 'Cache-Control': 'no-store' });

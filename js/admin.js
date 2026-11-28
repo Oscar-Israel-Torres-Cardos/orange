@@ -387,10 +387,15 @@
   const STG = ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'];
   const stLbl = (st) => ((D().settings.taller || {}).stages || {})[st] || (st === 'cancelado' ? 'Cancelado' : st);
   const reps = () => D().repairs || [];
-  const dt = (d, o) => (d ? new Date(d).toLocaleString('es-MX', Object.assign({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, o || {})) : '');
+  // Fechas del taller siempre en la hora de la tienda (ajustes → zona horaria), sin importar la del dispositivo
+  const TZ = () => D().settings.tz || 'America/Mexico_City';
+  const dt = (d, o) => (d ? new Date(d).toLocaleString('es-MX', Object.assign({ timeZone: TZ(), day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, o || {})) : '');
+  const tzOff = (d) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: TZ(), year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(d); const g = (k) => +(p.find((x) => x.type === k) || {}).value; return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(d.getTime() / 6e4) * 6e4; };
   const ago = (d) => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000)); return m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
   const devTxt = (r) => [r.device && r.device.type, r.device && r.device.brand, r.device && r.device.model].filter(Boolean).join(' · ') || 'Equipo';
-  const toLocalInput = (d) => { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+  const toLocalInput = (d) => { if (!d) return ''; const x = new Date(d); return new Date(x.getTime() + tzOff(x)).toISOString().slice(0, 16); };
+  // «AAAA-MM-DDTHH:MM» escrito en hora de la tienda → instante real
+  const fromLocalInput = (v) => { if (!v) return null; const g = new Date(v + ':00Z'); if (isNaN(g)) return null; return new Date(g.getTime() - tzOff(new Date(g.getTime() - tzOff(g)))).toISOString(); };
   const nextSt = (st) => STG[STG.indexOf(st) + 1];
   const trackLink = (r) => location.origin + '/#/rastreo/' + r.token;
   const waClient = (r, txt) => `https://wa.me/52${r.phone}?text=${encodeURIComponent(txt)}`;
@@ -455,7 +460,8 @@
   // Avisos por WhatsApp al técnico (CallMeBot). Las claves se guardan en el servidor y nunca se muestran completas.
   function vAvisos() {
     const l = A.notify;
-    if (!l) { call_quiet({ action: 'notifyGet' }).then((r) => { A.notify = (r && r.list) || []; if (location.hash === '#/admin/taller/avisos') redo(); }); return head('Avisos por WhatsApp', 'Cargando…', ''); }
+    if (A.notifyErr) return head('Avisos por WhatsApp', 'No se pudieron cargar los números guardados.', `<a class="ab soft" href="#/admin/taller">${ic('chevL')} Volver</a>`) + '<div class="panel"><div class="frm"><div class="f full rowbtns"><button class="ab solid" data-a="adm-nt-retry">Reintentar</button></div></div></div>';
+    if (!l) { call_quiet({ action: 'notifyGet' }).then((r) => { if (r && r.list) { A.notify = r.list; A.notifyErr = false; } else A.notifyErr = true; if (location.hash === '#/admin/taller/avisos') redo(); }); return head('Avisos por WhatsApp', 'Cargando…', ''); }
     return head('Avisos por WhatsApp', 'Cada folio nuevo del asistente le llega por WhatsApp a quien pongas aquí (por ejemplo, el técnico).', `<a class="ab soft" href="#/admin/taller">${ic('chevL')} Volver</a>`) +
       `<div class="panel"><h3>Cómo activarlo (una sola vez, desde el celular que recibirá los avisos)</h3><ol class="howto">
         <li>Guarda en contactos el número de CallMeBot: <b>+34 684 78 37 08</b>.</li>
@@ -715,7 +721,7 @@
       }
       case 'adm-rep-save': {
         const f = $('#rep'), v = (k) => ($('#r-' + k) || {}).value || '';
-        const loc = (x) => (x ? new Date(x).toISOString() : null);
+        const loc = fromLocalInput;
         const body = { id: f.dataset.id || undefined, customer: v('customer').trim(), phone: v('phone').replace(/\D/g, ''), issue: v('issue'), device: { type: v('type'), brand: v('brand'), model: v('model') },
           finalDiag: v('final'), quote: v('quote'), quoteNote: v('qnote'), appt: loc(v('appt')), eta: loc(v('eta')), apptOk: !!($('#r-apptok') || {}).checked, notes: v('notes') };
         if (!body.customer) { TF.toast('Escribe el nombre del cliente'); return; }
@@ -732,6 +738,7 @@
         D().repairs = reps().filter((x) => x.id !== el.dataset.id); A.dirty = false; location.hash = '#/admin/taller';
         break;
       }
+      case 'adm-nt-retry': A.notify = null; A.notifyErr = false; redo(); break;
       case 'adm-nt-add': A.notify = ntRead().map((x, i) => Object.assign({}, A.notify[i] || {}, x, { hasKey: (A.notify[i] || {}).hasKey, keyEnd: (A.notify[i] || {}).keyEnd })).concat([{ name: '', phone: '52', on: true }]); A.keepScroll = true; redo(); break;
       case 'adm-nt-del': A.notify = ntRead().map((x, i) => Object.assign({}, A.notify[i] || {}, x)).filter((_, i) => i !== +el.dataset.i); A.keepScroll = true; redo(); break;
       case 'adm-nt-save': {

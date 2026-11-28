@@ -20,7 +20,7 @@ function system(c) {
   const s = c.settings || {};
   const money = (n) => '$' + Number(n || 0).toLocaleString('es-MX');
   const reps = (c.plans || []).filter((p) => p.active).map((p) => `- [${p.id}] ${p.name}: ${p.sub || ''} (equipos: ${(p.devices || []).join(', ')}; ${p.price > 0 ? 'desde ' + money(p.price) : 'precio según modelo'})`).join('\n');
-  const prods = (c.products || []).filter((p) => p.active && p.stock > 0).map((p) => `- [${p.id}] ${p.name} · ${p.cat}${p.price > 0 ? ' · ' + money(p.price) : ''}: ${String(p.desc || '').slice(0, 110)}`).join('\n');
+  const prods = (c.products || []).filter((p) => p.active && p.stock > 0).slice(0, 60).map((p) => `- [${p.id}] ${p.name} · ${p.cat}${p.price > 0 ? ' · ' + money(p.price) : ''}: ${String(p.desc || '').slice(0, 110)}`).join('\n');
   const hours = (s.hours || []).map((h) => `${h.d}: ${h.h}`).join('; ');
   return `Eres «Orange», el asistente del taller de celulares y tienda de accesorios ${s.name || 'Orange'} en ${s.city || 'Acanceh, Yucatán'}.
 Tus dos papeles: (1) asesor técnico básico: haces un diagnóstico GENERAL del equipo para que el técnico lo reciba con información; (2) vendedor amable: sugieres accesorios de la tienda que de verdad le sirvan.
@@ -56,7 +56,7 @@ RESPONDE SOLO con un objeto JSON con esta forma exacta:
 }
 
 function clean(out, c) {
-  const ids = new Set((c.products || []).filter((p) => p.active && p.stock > 0).map((p) => p.id));
+  const ids = new Set((c.products || []).filter((p) => p.active && p.stock > 0).slice(0, 60).map((p) => p.id));
   const reps = new Set((c.plans || []).filter((p) => p.active).map((p) => p.id));
   const o = out && typeof out === 'object' ? out : {};
   let d = o.diag && typeof o.diag === 'object' ? o.diag : null;
@@ -84,12 +84,16 @@ module.exports = async (req, res) => {
   try { b = await readBody(req); } catch (e) { return send(res, 400, { error: 'Solicitud no válida' }); }
   const msgs = (b && Array.isArray(b.messages) ? b.messages : []).filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
     .slice(-16).map((m) => ({ role: m.role, content: m.content.slice(0, 600) }));
+  while (msgs.length && msgs[0].role === 'assistant') msgs.shift(); // la conversación empieza con el cliente (el saludo ya está en las reglas)
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return send(res, 400, { error: 'Escribe tu mensaje.' });
   const auth = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   if (!auth) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
   try {
     const ok = await sql()`select rate_hit('asistente', ${ipHash(req)}, 40, 10) as ok`;
     if (!ok[0].ok) return send(res, 429, { error: 'Muchos mensajes seguidos. Espera unos minutos o escríbenos por WhatsApp.' });
+    // tope global de gasto: 1,500 mensajes al día entre todos; después, modo guiado (gratis)
+    const day = await sql()`select rate_hit('asistente-dia', 'global', 1500, 1440) as ok`;
+    if (!day[0].ok) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
     const c = await content();
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8500); // la función dura máximo 10 s
     let r;
