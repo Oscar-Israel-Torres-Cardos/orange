@@ -91,6 +91,8 @@ equipos como interruptores, animaciones encimadas, foco en diálogos, href escap
 - **Avisos** (Panel → Taller → Avisos): CallMeBot (gratis, uso personal). Número + apikey de cada quien; se guardan en `private_kv`, nunca en `/api/site`.
   Al aviso solo va folio, nombre de pila, equipo y falla.
 - Textos del asistente, del rastreo y nombres de etapas: Panel → Apariencia → «Asistente, folios y rastreo».
-- **Base de conocimiento** (28-nov): `docs/asistente-contexto.md` (archivo del dueño). La Parte I (datos, reglas, diagnóstico) y
-  `docs/asistente-resumen-tecnico.md` van al asistente vía `api/_conocimiento.js` (regenerar con `node tools/conocimiento.js`).
-  La Parte II completa queda como referencia del técnico. Notas rápidas de la dueña: Panel → Apariencia → Base de conocimiento.
+- **Base de conocimiento** (28-nov): `docs/asistente-contexto.md` (archivo del dueño, fuente completa). La IA recibe su versión
+  compacta `docs/asistente-ia.md` (~9 mil caracteres: reglas, servicios, método, árboles, seguridad; sin teléfonos ni horario,
+  que vienen del panel) vía `api/_conocimiento.js`; el modo guiado usa las tablas del archivo completo (`js/guia-datos.js`).
+  Regenerar ambos con `node tools/conocimiento.js`; si cambia el archivo del dueño, actualizar también la versión compacta.
+  Prompt total ≈ 4 mil tokens por mensaje (antes ≈ 8.5 mil). Modelo `google/gemini-2.5-flash-lite` (crédito gratuito de AI Gateway). Notas rápidas de la dueña: Panel → Apariencia → Base de conocimiento.

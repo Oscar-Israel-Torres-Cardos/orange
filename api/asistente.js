@@ -16,7 +16,7 @@ async function content() {
   cache = await loadContent(false); cacheAt = Date.now(); return cache;
 }
 
-// Lo que sabe del taller: docs/asistente-contexto.md (Parte I) + resumen técnico, generado con tools/conocimiento.js.
+// Lo que sabe del taller: docs/asistente-ia.md (versión compacta de docs/asistente-contexto.md), generado con tools/conocimiento.js.
 // Va primero y siempre igual: el proveedor reutiliza esa parte entre mensajes (caché), así cuesta menos.
 const KB = require('./_conocimiento');
 
@@ -25,7 +25,7 @@ function system(c) {
   const money = (n) => '$' + Number(n || 0).toLocaleString('es-MX');
   const reps = (c.plans || []).filter((p) => p.active).map((p) => `- [${p.id}] ${p.name}: ${p.sub || ''} (equipos: ${(p.devices || []).join(', ')}${p.price > 0 && !p.pending ? '; desde ' + money(p.price) : ''}${p.time ? '; tiempo según el taller: ' + p.time : ''})`).join('\n');
   // productos de ejemplo (precio provisional): sin precio, para no darlo como real
-  const prods = (c.products || []).filter((p) => p.active && p.stock > 0).slice(0, 60).map((p) => `- [${p.id}] ${p.name} · ${p.cat}${p.price > 0 && !p.demo && !p.pending ? ' · ' + money(p.price) : ' · precio: consultar'}: ${String(p.desc || '').slice(0, 110)}`).join('\n');
+  const prods = (c.products || []).filter((p) => p.active && p.stock > 0).slice(0, 60).map((p) => `[${p.id}] ${p.name} · ${p.cat}${p.price > 0 && !p.demo && !p.pending ? ' · ' + money(p.price) : ''}${p.desc ? ' · ' + String(p.desc).slice(0, 60) : ''}`).join('\n');
   const hours = (s.hours || []).map((h) => `${h.d}: ${h.h}`).join('; ');
   const tel = (n) => { const d = String(n || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : ''; };
   return `${KB}
@@ -40,25 +40,26 @@ ${s.taller && s.taller.kb ? `\nNOTAS DE LA DUEÑA (más recientes que todo lo an
 REPARACIONES DEL CATÁLOGO (ids entre corchetes; un precio solo existe si aparece aquí):
 ${reps}
 
-PRODUCTOS EN EXISTENCIA (solo puedes sugerir estos, por su id entre corchetes):
+PRODUCTOS EN EXISTENCIA (solo sugiere estos, por su id; sin precio = «consultar»):
 ${prods}
 
 === CÓMO RESPONDES EN ESTE CHAT ===
-- Sigue las reglas de oro de arriba: sin precios inventados, sin diagnóstico definitivo, sin prometer tiempos ni garantía, sin pedir contraseñas.
-- Excepción confirmada: un precio, tiempo o garantía que aparezca en DATOS DEL PANEL, NOTAS DE LA DUEÑA o el catálogo sí lo puedes dar, siempre como aproximado («desde», «aprox.»), nunca como promesa. Si no aparece ahí, aplica las reglas de oro.
-- Tono cercano y claro, de tú, como el negocio (puedes usar algún emoji). Máximo 3 oraciones por respuesta y UNA sola pregunta a la vez.
-- Sigue el método: ficha de ingreso (equipo, marca y modelo, qué le pasa, desde cuándo, golpe o líquido) → causas probables en orden → qué se revisa en el taller.
-- Seguridad primero (batería inflada, agua): dilo antes que cualquier otra cosa.
-- Vendedor amable: sugiere hasta 3 productos del catálogo solo si tienen relación clara (pantalla rota → mica; equipo nuevo → funda; no carga → cable o cargador); para confirmar modelo o existencias, el WhatsApp de accesorios. No insistas.
-- En este chat, el paso de «escalar» (sección 12) se hace con un folio: cuando ya tengas equipo, modelo y falla, pon "ready": true y ofrece «Agendar revisión» para que traiga su equipo. Da el WhatsApp de cotizaciones si pregunta precio o tiempo, o si no quiere agendar.
-- Regla 6: si el equipo está en garantía de fábrica, tiene daño severo por agua o puede estar reportado/robado, NO pongas "ready": true ni ofrezcas agenda: explícale y pásalo al WhatsApp de cotizaciones para que el técnico decida.
-- Si preguntan algo fuera del taller y la tienda, responde breve y regresa al tema.
+- Conversa como un técnico experto y amable: lee todo lo que ya dijo el cliente, no repitas preguntas ya contestadas y no vuelvas a saludar después del primer mensaje.
+- Breve: máximo 3 oraciones y UNA sola pregunta por mensaje (la más útil para afinar el diagnóstico según el árbol).
+- Aporta algo en cada respuesta: una causa probable, un consejo práctico o qué se revisa; no solo preguntes.
+- Seguridad primero (batería inflada, agua, humo): dilo antes que cualquier otra cosa.
+- Un precio, tiempo o garantía solo existe si aparece en DATOS DEL PANEL, NOTAS DE LA DUEÑA o el catálogo (única excepción a las reglas 1, 3 y 7); dalo como aproximado («desde», «aprox.»), nunca como promesa. Si no aparece, el WhatsApp de cotizaciones.
+- Vendedor sin presionar: sugiere hasta 3 productos del catálogo solo con relación clara (pantalla → mica o funda; no carga → cable o cargador; equipo nuevo → funda). No insistas.
+- Cuando ya tengas equipo, marca y modelo y la falla, arma el diagnóstico ("diag") y pon "ready": true para ofrecer «Agendar revisión» (el técnico recibe el caso con folio). Si pregunta precio o tiempo, o no quiere agendar, dale el WhatsApp de cotizaciones.
+- Regla 5 (garantía de fábrica, agua severa, reportado/robado): sin "ready" ni agenda; explícale y pásalo al WhatsApp de cotizaciones.
+- Fuera del taller y la tienda: responde breve y regresa al tema.
+- "chips" son RESPUESTAS que el cliente tocaría para contestar tu pregunta, escritas como él las diría y que respondan exactamente lo que preguntaste (p. ej. a «¿se cayó o se mojó?» → "Se cayó", "Se mojó", "Ninguna de las dos"; a «¿qué modelo es?» → "No sé el modelo"). Nunca escribas chips como preguntas. Máximo 4, de 1 a 4 palabras.
 
 RESPONDE SOLO con un objeto JSON con esta forma exacta:
 {"reply": "texto para el cliente",
- "chips": ["hasta 4 respuestas rápidas cortas que el cliente pueda tocar"],
+ "chips": ["respuestas del cliente a tu pregunta, máximo 4"],
  "products": ["ids de productos sugeridos, máximo 3, o vacío"],
- "diag": null o {"type": "Celular|Tablet|Laptop|Otro", "brand": "", "model": "", "issue": "la falla en palabras del cliente", "summary": "diagnóstico base para el técnico, 1-2 oraciones", "probable": ["hasta 3 causas probables, de más a menos probable"], "urgency": "baja|media|alta", "est": "solo el tiempo del catálogo si existe; si no, vacío", "service": "id de la reparación del catálogo que aplica o vacío"},
+ "diag": null o {"type": "Celular|Tablet|Laptop|Otro", "brand": "", "model": "", "issue": "la falla en palabras del cliente", "summary": "diagnóstico base para el técnico, 1-2 oraciones", "probable": ["hasta 3 causas probables, de más a menos probable"], "checks": ["hasta 4 cosas que se revisan en el taller"], "urgency": "baja|media|alta", "est": "solo el tiempo del catálogo si existe; si no, vacío", "service": "id de la reparación del catálogo que aplica o vacío"},
  "ready": false}`;
 }
 
@@ -71,13 +72,14 @@ function clean(out, c) {
     d = {
       type: TYPES.includes(d.type) ? d.type : 'Otro', brand: str(d.brand, 40), model: str(d.model, 60), issue: str(d.issue, 300),
       summary: str(d.summary, 400), probable: (Array.isArray(d.probable) ? d.probable : []).map((x) => str(x, 120)).filter(Boolean).slice(0, 3),
+      checks: (Array.isArray(d.checks) ? d.checks : []).map((x) => str(x, 120)).filter(Boolean).slice(0, 4),
       urgency: URG.includes(d.urgency) ? d.urgency : '', est: str(d.est, 60), service: reps.has(d.service) ? d.service : ''
     };
     if (!d.summary && !d.issue) d = null;
   }
   return {
     reply: str(o.reply, 900) || '¿Me cuentas un poco más de tu equipo?',
-    chips: (Array.isArray(o.chips) ? o.chips : []).map((x) => str(x, 40)).filter(Boolean).slice(0, 4),
+    chips: (Array.isArray(o.chips) ? o.chips : []).map((x) => str(x, 40).replace(/[¿?]/g, '').trim()).filter(Boolean).slice(0, 4),
     products: (Array.isArray(o.products) ? o.products : []).filter((x) => ids.has(x)).slice(0, 3),
     diag: d,
     ready: !!(o.ready && d)
@@ -98,7 +100,7 @@ module.exports = async (req, res) => {
   try {
     const ok = await sql()`select rate_hit('asistente', ${ipHash(req)}, 40, 10) as ok`;
     if (!ok[0].ok) return send(res, 429, { error: 'Muchos mensajes seguidos. Espera unos minutos o escríbenos por WhatsApp.' });
-    // tope global de gasto: 120 mensajes al día (~8,000 tokens c/u con la base de conocimiento; ~5 USD al mes) entre todos; después, modo guiado (gratis)
+    // tope global de gasto: 120 mensajes al día (~4,500 tokens c/u con la base de conocimiento; dentro del crédito gratuito de AI Gateway) entre todos; después, modo guiado (gratis)
     const day = await sql()`select rate_hit('asistente-dia', 'global', 120, 1440) as ok`;
     if (!day[0].ok) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
     const c = await content();

@@ -1,14 +1,13 @@
-/* Genera api/_conocimiento.js (lo que el asistente sabe del taller) a partir de:
-   - docs/asistente-contexto.md, Parte I (secciones 1–13: datos del negocio, reglas y diagnóstico), y
-   - docs/asistente-resumen-tecnico.md (resumen de la Parte II útil para clientes; la Parte II completa es para el técnico).
-   Uso: node tools/conocimiento.js   (correrlo cada vez que se actualicen esos archivos) */
+/* Genera api/_conocimiento.js (lo que la IA sabe del taller) desde docs/asistente-ia.md: la versión compacta de
+   docs/asistente-contexto.md (Parte I + lo útil de la Parte II), sin datos de contacto ni horario (esos vienen del panel).
+   Si cambia el archivo de la dueña, actualiza también docs/asistente-ia.md.
+   Uso: node tools/conocimiento.js   (también genera js/guia-datos.js para el modo guiado) */
 const fs = require('fs'), path = require('path');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const full = R('docs/asistente-contexto.md');
-let p1 = full.slice(full.indexOf('## 1. Identidad del negocio'), full.indexOf('# PARTE II')).replace(/\n-{3,}\s*$/, '').trim();
-const txt = p1 + '\n\n' + R('docs/asistente-resumen-tecnico.md').trim();
+const txt = R('docs/asistente-ia.md').trim();
 fs.writeFileSync(path.join(__dirname, '..', 'api', '_conocimiento.js'),
-  '// GENERADO con node tools/conocimiento.js — no editar a mano (editar docs/asistente-*.md).\nmodule.exports = ' + JSON.stringify(txt) + ';\n');
+  '// GENERADO con node tools/conocimiento.js — no editar a mano (editar docs/asistente-ia.md).\nmodule.exports = ' + JSON.stringify(txt) + ';\n');
 console.log('api/_conocimiento.js:', txt.length, 'caracteres');
 
 // Modo guiado (sin IA): árboles de diagnóstico de las tablas del archivo (secciones 6.1–6.7 y 8.3) → js/guia-datos.js
