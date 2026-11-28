@@ -146,6 +146,7 @@ declare r record;
 begin
   for r in select id from orders where demo loop perform delete_order(r.id); end loop;
   delete from items where data ->> 'demo' = 'true';
+  if to_regclass('repairs') is not null then execute 'delete from repairs where demo'; end if;
   -- si solo había pedidos de prueba, los pedidos reales empiezan en #0001
   if not exists (select 1 from orders) then perform setval('order_num_seq', 1, false); end if;
 end $$;
@@ -191,4 +192,62 @@ begin
       raise exception 'LIMITE';
     end if;
   end if;
+end $$;
+
+-- ===== Taller: folios de reparación, rastreo y avisos (28-nov-2026) =====
+-- Un folio nace en el asistente (o en el mostrador, desde el panel) y avanza por etapas que el técnico marca.
+-- El cliente lo rastrea con folio + últimos 4 dígitos de su teléfono, o con su enlace privado (token).
+create sequence if not exists repair_num_seq;
+create table if not exists repairs (
+  id text primary key default replace(gen_random_uuid()::text, '-', ''),
+  num int not null unique default nextval('repair_num_seq'),
+  token text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  customer text not null check (length(customer) between 1 and 60),
+  phone text not null check (phone ~ '^\d{10}$'),
+  device jsonb not null default '{}'::jsonb,      -- {type, brand, model}
+  issue text not null default '' check (length(issue) <= 600),
+  ai jsonb,                                       -- diagnóstico base del asistente
+  appt timestamptz,                               -- cita propuesta para llevar el equipo
+  appt_ok boolean not null default false,         -- el taller confirmó la cita
+  status text not null default 'agendado' check (status in
+    ('agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado', 'cancelado')),
+  history jsonb not null default '[]'::jsonb,     -- [{s, at, note}] nota visible para el cliente
+  final_diag text not null default '' check (length(final_diag) <= 1000),
+  quote numeric(10, 2),
+  quote_note text not null default '' check (length(quote_note) <= 300),
+  eta timestamptz,
+  notes text not null default '' check (length(notes) <= 2000),   -- privadas del técnico
+  channel text not null default 'asistente',
+  demo boolean not null default false,
+  ip_hash text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists repairs_status_idx on repairs (status, created_at desc);
+create index if not exists repairs_ip_idx on repairs (ip_hash, created_at);
+
+-- Ajustes privados (nunca salen en /api/site): números y claves de avisos.
+create table if not exists private_kv (
+  k text primary key,
+  v jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+-- Límite genérico por conexión (asistente, folios, rastreo) con candado para que muchas solicitudes a la vez no lo salten.
+create table if not exists rate_hits (
+  kind text not null,
+  ip_hash text not null,
+  at timestamptz not null default now()
+);
+create index if not exists rate_hits_idx on rate_hits (kind, ip_hash, at);
+create or replace function rate_hit(p_kind text, p_ip text, p_max int, p_minutes int)
+returns boolean language plpgsql as $$
+declare n int;
+begin
+  perform pg_advisory_xact_lock(hashtext('rate:' || p_kind || ':' || coalesce(p_ip, '')));
+  delete from rate_hits where at < now() - interval '1 day';
+  select count(*) into n from rate_hits where kind = p_kind and ip_hash = coalesce(p_ip, '') and at > now() - make_interval(mins => p_minutes);
+  if n >= p_max then return false; end if;
+  insert into rate_hits (kind, ip_hash) values (p_kind, coalesce(p_ip, ''));
+  return true;
 end $$;

@@ -31,7 +31,7 @@
       fields: [['name', 'Nombre', 'text'], ['role', 'Puesto', 'text'], ['img', 'Foto', 'image', 'full'], ['bio', 'Descripción corta', 'textarea', 'full']] }
   };
 
-  const NAV = [['resumen', 'Resumen', 'dash'], ['pedidos', 'Pedidos', 'list'], ['ventas', 'Ventas', 'coin'], ['productos', 'Productos', 'tag'], ['planes', 'Reparaciones', 'wrench'], ['publicaciones', 'Publicaciones', 'box'], ['lugar', 'Taller y técnicos', 'users'], ['estadisticas', 'Estadísticas', 'chart'], ['apariencia', 'Apariencia', 'brush'], ['ajustes', 'Ajustes', 'gear']];
+  const NAV = [['resumen', 'Resumen', 'dash'], ['pedidos', 'Pedidos', 'list'], ['taller', 'Taller', 'wrench'], ['ventas', 'Ventas', 'coin'], ['productos', 'Productos', 'tag'], ['planes', 'Reparaciones', 'wrench'], ['publicaciones', 'Publicaciones', 'box'], ['lugar', 'Taller y técnicos', 'users'], ['estadisticas', 'Estadísticas', 'chart'], ['apariencia', 'Apariencia', 'brush'], ['ajustes', 'Ajustes', 'gear']];
 
   /* ---------- helpers de formulario ---------- */
   const getPath = (o, k) => k.split('.').reduce((a, x) => (a == null ? a : a[x]), o);
@@ -382,6 +382,97 @@
     return head('Pedidos', 'Los pedidos que llegan desde la tienda.', `<button class="ab soft" data-a="adm-refresh">Actualizar</button>`) + `<div class="panel">${D().orders.map(orderRow).join('') || '<p class="hint" style="padding:14px">Aún no hay pedidos. Cuando un cliente envíe uno desde la tienda aparecerá aquí.</p>'}</div>`;
   }
 
+
+  /* ---------- taller: folios de reparación (tablero por etapas, como RepairDesk/RepairShopr) ---------- */
+  const STG = ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'];
+  const stLbl = (st) => ((D().settings.taller || {}).stages || {})[st] || (st === 'cancelado' ? 'Cancelado' : st);
+  const reps = () => D().repairs || [];
+  const dt = (d, o) => (d ? new Date(d).toLocaleString('es-MX', Object.assign({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, o || {})) : '');
+  const ago = (d) => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000)); return m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`; };
+  const devTxt = (r) => [r.device && r.device.type, r.device && r.device.brand, r.device && r.device.model].filter(Boolean).join(' · ') || 'Equipo';
+  const toLocalInput = (d) => { if (!d) return ''; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+  const nextSt = (st) => STG[STG.indexOf(st) + 1];
+  const trackLink = (r) => location.origin + '/#/rastreo/' + r.token;
+  const waClient = (r, txt) => `https://wa.me/52${r.phone}?text=${encodeURIComponent(txt)}`;
+  const nuevosTaller = () => reps().filter((r) => r.status === 'agendado' && !r.apptOk && !r.demo).length;
+  function repCard(r) {
+    const nx = nextSt(r.status), urg = r.ai && r.ai.urgency;
+    return `<div class="rcard${urg === 'alta' ? ' urg' : ''}"><a href="#/admin/taller/${r.id}" class="rc-a"><div class="rc-top"><b>${esc(r.folio)}</b><span>${ago(r.updated || r.date)}</span></div>
+      <p class="rc-dev">${esc(devTxt(r))}</p><p class="rc-iss">${esc(r.issue || '')}</p>
+      <div class="rc-tags"><span>${ic('users')} ${esc(r.customer)}</span>${r.status === 'agendado' && r.appt ? `<span class="${r.apptOk ? 'ok' : 'warn'}">${ic('clock')} ${esc(dt(r.appt, { weekday: 'short' }))}${r.apptOk ? '' : ' · por confirmar'}</span>` : ''}${r.eta && r.status !== 'agendado' ? `<span>${ic('clock')} entrega ${esc(dt(r.eta, { weekday: 'short' }))}</span>` : ''}${r.quote != null ? `<span>${money(r.quote)}</span>` : ''}${r.channel === 'mostrador' ? '<span>Mostrador</span>' : ''}</div></a>
+      ${nx ? `<button class="ab sm rc-next" data-a="adm-rep-stage" data-id="${r.id}" data-s="${nx}">${ic('arrow')} ${esc(stLbl(nx))}</button>` : ''}</div>`;
+  }
+  function vTaller(id) {
+    if (id === 'avisos') return vAvisos();
+    if (id) return vFolio(id);
+    const f = A.tf || 'activos', list = reps();
+    const open = list.filter((r) => r.status !== 'entregado' && r.status !== 'cancelado');
+    const cols = STG.slice(0, 7).map((st) => [st, open.filter((r) => r.status === st)]);
+    const closed = list.filter((r) => r.status === 'entregado' || r.status === 'cancelado');
+    const hoy = new Date().toDateString();
+    return head('Taller', 'Cada equipo con su folio: avánzalo de etapa y el cliente lo ve al instante en «Rastrea tu equipo».',
+      `<a class="ab soft" href="#/admin/taller/avisos">${ic('chat')} Avisos</a><button class="ab soft" data-a="adm-refresh">Actualizar</button><a class="ab solid" href="#/admin/taller/nuevo">${ic('plus')} Folio de mostrador</a>`) +
+      `<div class="kpis"><div class="kpi"><small>Por confirmar</small><b>${nuevosTaller()}</b></div><div class="kpi"><small>En el taller</small><b>${open.filter((r) => r.status !== 'agendado').length}</b></div>
+        <div class="kpi"><small>Listos para recoger</small><b>${open.filter((r) => r.status === 'listo').length}</b></div><div class="kpi"><small>Entregados hoy</small><b>${closed.filter((r) => r.status === 'entregado' && new Date(r.updated).toDateString() === hoy).length}</b></div></div>
+      <div class="seg" role="tablist"><button role="tab" aria-selected="${f === 'activos'}" data-a="adm-tf" data-v="activos">Tablero</button><button role="tab" aria-selected="${f === 'cerrados'}" data-a="adm-tf" data-v="cerrados">Entregados y cancelados (${closed.length})</button></div>
+      ${f === 'cerrados' ? `<div class="panel">${closed.map((r) => `<a class="rowi" href="#/admin/taller/${r.id}"><div class="t"><b>${esc(r.folio)} · ${esc(r.customer)}</b><span>${esc(devTxt(r))} · ${esc(dt(r.updated))}</span></div><span class="st ${r.status === 'entregado' ? 'entregado' : 'cancelado'}">${esc(stLbl(r.status))}</span><span class="chev">${ic('chevR')}</span></a>`).join('') || '<p class="hint" style="padding:14px">Aún no hay folios cerrados.</p>'}</div>`
+      : `<div class="board">${cols.map(([st, l]) => `<section class="bcol"><h3>${esc(stLbl(st))} <span>${l.length}</span></h3>${l.map(repCard).join('') || '<p class="bempty">Sin equipos</p>'}</section>`).join('')}</div>
+        ${open.length ? '' : '<p class="hint">Aún no hay folios. Llegan solos cuando un cliente agenda desde el asistente, o créalos con «Folio de mostrador».</p>'}`}`;
+  }
+  function vFolio(id) {
+    const isNew = id === 'nuevo';
+    const r = isNew ? { id: '', customer: '', phone: '', device: { type: 'Celular' }, issue: '', status: 'recibido', history: [], channel: 'mostrador' } : reps().find((x) => x.id === id);
+    if (!r) return head('Folio no encontrado', '', `<a class="ab soft" href="#/admin/taller">${ic('chevL')} Volver</a>`);
+    const cur = STG.indexOf(r.status), nx = nextSt(r.status), ai = r.ai;
+    const prods = ai && (ai.products || []).map((pid) => (D().products.find((p) => p.id === pid) || {}).name).filter(Boolean);
+    const msgSt = `Hola ${r.customer.split(' ')[0]}, te escribimos de ${D().settings.name} sobre tu equipo (folio ${r.folio}): ${stLbl(r.status)}.\nSíguelo aquí: ${isNew ? '' : trackLink(r)}`;
+    return head(isNew ? 'Nuevo folio de mostrador' : `${esc(r.folio)} · ${esc(r.customer)}`, isNew ? 'Para equipos que llegan directo al taller, sin pasar por el asistente.' : `${esc(devTxt(r))} · ${r.channel === 'mostrador' ? 'mostrador' : 'asistente'} · ${esc(dt(r.date))}`, `<a class="ab soft" href="#/admin/taller">${ic('chevL')} Volver</a>`) +
+      (isNew ? '' : `<div class="panel"><h3>Etapa</h3><div class="stg">${STG.map((st, i) => `<button class="${i < cur ? 'done' : i === cur ? 'on' : ''}" data-a="adm-rep-stage" data-id="${r.id}" data-s="${st}" aria-pressed="${i === cur}"><i>${i < cur ? ic('check') : i + 1}</i>${esc(stLbl(st))}</button>`).join('')}</div>
+        <div class="frm" style="padding-top:4px"><div class="f full"><label for="rep-note">Nota para el cliente al cambiar de etapa (opcional, la ve en su rastreo)</label><input id="rep-note" maxlength="300" placeholder="Ej. Ya llegó la pantalla, la colocamos hoy."></div>
+        <div class="f full rowbtns">${nx ? `<button class="ab solid" data-a="adm-rep-stage" data-id="${r.id}" data-s="${nx}">${ic('arrow')} Avanzar a «${esc(stLbl(nx))}»</button>` : ''}
+          <a class="ab soft" target="_blank" rel="noopener" href="${esc(waClient(r, msgSt))}">${ic('wa')} Avisar al cliente</a>
+          <button class="ab soft" data-a="adm-copy" data-v="${esc(trackLink(r))}">${ic('box')} Copiar enlace de rastreo</button></div></div></div>`) +
+      (ai ? `<div class="panel aibox"><h3>${ic('spark')} Diagnóstico base ${ai.mode === 'guiado' ? '(guiado)' : 'del asistente'}</h3><div style="padding:0 16px 14px"><p>${esc(ai.summary || '')}</p>${(ai.probable || []).length ? `<ul>${ai.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <p class="muted">${[ai.urgency ? 'Urgencia: ' + ai.urgency : '', ai.est ? 'Tiempo aprox.: ' + ai.est : '', prods && prods.length ? 'Le sugerimos: ' + prods.join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</p></div></div>` : '') +
+      `<div class="panel"><h3>Datos</h3><div class="frm" id="rep" data-id="${esc(r.id)}">
+        <div class="f"><label>Cliente</label><input id="r-customer" maxlength="60" value="${esc(r.customer)}"></div>
+        <div class="f"><label>WhatsApp del cliente (10 dígitos)</label><input id="r-phone" inputmode="numeric" maxlength="14" value="${esc(r.phone)}"></div>
+        <div class="f"><label>Equipo</label><select id="r-type">${['Celular', 'Tablet', 'Laptop', 'Otro'].map((t) => `<option ${((r.device || {}).type || 'Celular') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="f"><label>Marca y modelo</label><div style="display:flex;gap:8px"><input id="r-brand" placeholder="Marca" maxlength="40" value="${esc((r.device || {}).brand || '')}"><input id="r-model" placeholder="Modelo" maxlength="60" value="${esc((r.device || {}).model || '')}"></div></div>
+        <div class="f full"><label>Falla que reporta el cliente</label><textarea id="r-issue" maxlength="600">${esc(r.issue)}</textarea></div>
+        <div class="f full"><label>Diagnóstico del técnico (lo ve el cliente)</label><textarea id="r-final" maxlength="1000" placeholder="Qué encontraste al revisarlo">${esc(r.finalDiag || '')}</textarea></div>
+        <div class="f"><label>Cotización oficial ($) · vacío = aún no</label><input id="r-quote" type="number" min="0" step="any" value="${r.quote == null ? '' : r.quote}"></div>
+        <div class="f"><label>Detalle de la cotización (lo ve el cliente)</label><input id="r-qnote" maxlength="300" value="${esc(r.quoteNote || '')}" placeholder="Ej. Incluye pantalla original y mica"></div>
+        <div class="f"><label>Cita para traer el equipo</label><input id="r-appt" type="datetime-local" value="${toLocalInput(r.appt)}"></div>
+        <div class="f"><label>Entrega estimada</label><input id="r-eta" type="datetime-local" value="${toLocalInput(r.eta)}"></div>
+        <div class="f full" style="grid-column:auto"><label class="sw"><span>Cita confirmada<small style="display:block;font-weight:400;color:var(--muted)">El cliente ve «Cita confirmada» en su rastreo.</small></span><input type="checkbox" id="r-apptok" ${r.apptOk ? 'checked' : ''}><i></i></label></div>
+        <div class="f full"><label>Notas privadas del técnico (el cliente NO las ve)</label><textarea id="r-notes" maxlength="2000" placeholder="Piezas, contraseña de desbloqueo, accesorios que dejó…">${esc(r.notes || '')}</textarea></div>
+        <div class="f full rowbtns"><button class="ab solid" data-a="adm-rep-save">${ic('check')} ${isNew ? 'Crear folio' : 'Guardar datos'}</button></div></div></div>` +
+      (isNew ? '' : `<div class="panel"><h3>Historial</h3>${(r.history || []).slice().reverse().map((h) => `<div class="rowi"><div class="t"><b>${esc(stLbl(h.s))}</b><span>${esc(dt(h.at))}${h.note ? ' · ' + esc(h.note) : ''}</span></div></div>`).join('')}</div>
+        <div class="panel"><h3>Otras acciones</h3><div class="frm" style="padding-top:0"><div class="f full rowbtns">${r.status !== 'cancelado' ? `<button class="ab soft" data-a="adm-rep-stage" data-id="${r.id}" data-s="cancelado">Cancelar folio</button>` : ''}<button class="ab danger" data-a="adm-rep-del" data-id="${r.id}">Eliminar folio</button></div>
+          <small class="fh" style="padding:0 2px">Cancelado: el cliente ya no puede rastrearlo. Eliminar lo borra por completo.</small></div></div>`);
+  }
+  // Avisos por WhatsApp al técnico (CallMeBot). Las claves se guardan en el servidor y nunca se muestran completas.
+  function vAvisos() {
+    const l = A.notify;
+    if (!l) { call_quiet({ action: 'notifyGet' }).then((r) => { A.notify = (r && r.list) || []; if (location.hash === '#/admin/taller/avisos') redo(); }); return head('Avisos por WhatsApp', 'Cargando…', ''); }
+    return head('Avisos por WhatsApp', 'Cada folio nuevo del asistente le llega por WhatsApp a quien pongas aquí (por ejemplo, el técnico).', `<a class="ab soft" href="#/admin/taller">${ic('chevL')} Volver</a>`) +
+      `<div class="panel"><h3>Cómo activarlo (una sola vez, desde el celular que recibirá los avisos)</h3><ol class="howto">
+        <li>Guarda en contactos el número de CallMeBot: <b>+34 684 78 37 08</b>.</li>
+        <li>Mándale por WhatsApp: <b>I allow callmebot to send me messages</b></li>
+        <li>Te contesta con tu <b>apikey</b>. Escríbela abajo junto con ese número y guarda.</li>
+        <li>Toca «Enviar prueba» para confirmar que llega.</li></ol>
+        <p class="hint">CallMeBot es un servicio gratuito para uso personal (no es de Meta). Si un día falla, los folios siguen llegando a este panel.</p></div>
+      <div class="panel"><h3>Números que reciben avisos</h3><div id="nt">${l.map((x, i) => `<div class="frm ntrow" data-i="${i}">
+        <div class="f"><label>Nombre</label><input class="n-name" maxlength="40" value="${esc(x.name)}" placeholder="Ej. Técnico"></div>
+        <div class="f"><label>WhatsApp con lada (52 + 10 dígitos)</label><input class="n-phone" inputmode="numeric" maxlength="13" value="${esc(x.phone)}" placeholder="529991234567"></div>
+        <div class="f"><label>Clave (apikey)</label><input class="n-key" autocomplete="off" maxlength="40" placeholder="${x.hasKey ? '•••••' + esc(x.keyEnd) + ' (deja vacío para conservarla)' : 'Ej. 123456'}"></div>
+        <div class="f" style="align-self:end"><label class="sw"><span>Activo</span><input type="checkbox" class="n-on" ${x.on ? 'checked' : ''}><i></i></label></div>
+        <div class="f full rowbtns"><button class="ab danger sm" data-a="adm-nt-del" data-i="${i}">${ic('trash')} Quitar</button></div></div>`).join('') || '<p class="hint" style="padding:14px">Aún no hay números.</p>'}</div>
+        <div class="frm" style="padding-top:0"><div class="f full rowbtns"><button class="ab soft" data-a="adm-nt-add">${ic('plus')} Agregar número</button><button class="ab solid" data-a="adm-nt-save">${ic('check')} Guardar</button><button class="ab soft" data-a="adm-nt-test">${ic('wa')} Enviar prueba</button></div></div></div>`;
+  }
+  const ntRead = () => $$('.ntrow').map((row) => ({ name: $('.n-name', row).value, phone: $('.n-phone', row).value.replace(/\D/g, ''), key: $('.n-key', row).value.trim(), on: $('.n-on', row).checked }));
+
   function vVentas() {
     const l = sales(), today = localDay(new Date()), month = today.slice(0, 7);
     return head('Ventas', 'Lo que se ha vendido en la tienda en línea y en mostrador.', `<button class="ab soft" data-a="adm-csv">Descargar para Excel</button>`) + `<div class="kpis" style="grid-template-columns:repeat(3,1fr)">
@@ -455,6 +546,10 @@
       ${panel('Aviso superior', [['announce.on', 'Mostrar barra de aviso arriba de la página', 'switch'], ['announce.text', 'Texto del aviso', 'text', 'full']].map(F).join(''), 'Úsala para promociones o avisos (p. ej. horario especial).')}
       ${panel('Textos de secciones', SEC_TEXTS.map(([k, n]) => `<div class="f full grp"><b>${n}</b></div>` + [[`texts.${k}.k`, 'Texto pequeño', 'text'], [`texts.${k}.t`, 'Título', 'text'], [`texts.${k}.s`, 'Descripción (opcional)', 'text', 'full']].map(F).join('')).join(''))}
       ${panel('Otros textos', [['texts.join', 'Botón del encabezado', 'text'], ['texts.featuredRibbon', 'Cinta de la reparación destacada', 'text'], ['texts.nwProd', 'Etiqueta de productos en «Lo nuevo»', 'text'], ['texts.nwRep', 'Etiqueta de servicios en «Lo nuevo»', 'text'], ['texts.plansNote', 'Nota bajo el cotizador', 'text', 'full'], ['texts.assistantHi', 'Saludo del asistente (mascota)', 'text', 'full'], ['steps', 'Pasos del proceso (uno por línea, «Título|texto», máximo 4)', 'lines', 'full'], ['texts.orderNote', 'Nota del pedido (carrito)', 'text', 'full']].map(F).join(''))}
+      ${panel('Asistente, folios y rastreo', [['texts.asisAsk', 'Invitación del asistente (después del saludo)', 'text', 'full'], ['texts.asisDisclaimer', 'Aviso bajo el diagnóstico base', 'text', 'full'], ['texts.folioOk', 'Mensaje al registrar un folio', 'text', 'full'],
+        ['texts.rastreo.k', 'Rastreo · texto pequeño', 'text'], ['texts.rastreo.t', 'Rastreo · título', 'text'], ['texts.rastreo.s', 'Rastreo · descripción', 'text', 'full'],
+        ['texts.orderSent', 'Pedido enviado · título', 'text'], ['texts.orderRetry', 'Pedido · botón de respaldo', 'text'], ['texts.orderWa', 'Pedido enviado · explicación', 'text', 'full']].map(F).join('')
+        + ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'].map((k, i) => `<div class="f full grp"><b>Etapa ${i + 1}</b></div>` + [[`taller.stages.${k}`, 'Nombre de la etapa', 'text'], [`taller.stageSub.${k}`, 'Lo que lee el cliente', 'text']].map(F).join('')).join(''), 'Las etapas son las del tablero del Taller y las ve el cliente en su rastreo.')}
       ${panel('Llamado final', [['cta.title', 'Título de la franja final', 'text', 'full'], ['cta.btn', 'Botón de la franja final (abre WhatsApp de reparaciones)', 'text']].map(F).join(''))}
       ${panel('Pie de página y Google', [['footer.slogan', 'Eslogan del pie de página', 'text', 'full'], ['footer.privacy', 'Aviso de privacidad', 'textarea', 'full', 'Se abre desde el pie de página. Si lo dejas vacío no se muestra. {nombre} y {direccion} se llenan solos. Revisa que el texto diga lo que de verdad hace tu negocio.'], ['seo.title', 'Título en Google y pestaña del navegador', 'text', 'full'], ['seo.description', 'Descripción en Google', 'textarea', 'full']].map(F).join('') + '<div class="f full"><button type="button" class="ab soft sm" data-a="adm-priv-ej">Escribir aviso de privacidad de ejemplo</button></div>')}
       <div class="panel"><h3>Secciones del inicio</h3><div style="padding:6px 14px 14px;display:grid;gap:8px">${Object.keys(secs).map((k) => `<label class="sw"><span>${secs[k]}</span><input type="checkbox" data-sec="${k}" ${s.sections[k] ? 'checked' : ''}><i></i></label>`).join('')}</div></div>
@@ -534,12 +629,12 @@
     }
     if (!(sec === 'productos' || sec === 'planes' || sec === 'publicaciones' || sec === 'instalaciones' || sec === 'entrenadores') || id !== 'nuevo') A.draft = null;
     let body;
-    if (sec === 'resumen') body = vResumen(); else if (sec === 'pedidos') body = vPedidos(id); else if (sec === 'ventas') body = vVentas();
+    if (sec === 'resumen') body = vResumen(); else if (sec === 'pedidos') body = vPedidos(id); else if (sec === 'taller') body = vTaller(id); else if (sec === 'ventas') body = vVentas();
     else if (COLS[sec]) body = vCol(sec, id); else if (sec === 'lugar') body = vLugar(); else if (sec === 'apariencia') body = vApariencia(); else if (sec === 'reiniciar') body = vReiniciar(); else if (sec === 'estadisticas') body = vEstadisticas(); else body = vAjustes();
     const active = COLS[sec] && (sec === 'instalaciones' || sec === 'entrenadores') ? 'lugar' : sec;
     const nuevos = D().orders.filter((o) => o.status === 'nuevo' && !o.demo).length;
     app.innerHTML = `<datalist id="assets">${ASSETS.map((a) => `<option value="${a}">`).join('')}</datalist><div class="adm"><aside class="adm-side"><div class="logo">${TF.logoHtml('PANEL')}</div>
-      ${NAV.map((n) => `<a href="#/admin/${n[0]}" class="${active === n[0] ? 'on' : ''}">${ic(n[2])} ${n[1]}${n[0] === 'pedidos' && nuevos ? ` <span class="st nuevo" style="margin-left:auto">${nuevos}</span>` : ''}</a>`).join('')}
+      ${NAV.map((n) => `<a href="#/admin/${n[0]}" class="${active === n[0] ? 'on' : ''}">${ic(n[2])} ${n[1]}${n[0] === 'pedidos' && nuevos ? ` <span class="st nuevo" style="margin-left:auto">${nuevos}</span>` : ''}${n[0] === 'taller' && nuevosTaller() ? ` <span class="st nuevo" style="margin-left:auto">${nuevosTaller()}</span>` : ''}</a>`).join('')}
       <span class="sp"></span><a href="#/">${ic('home')} Ver sitio</a><a href="#/admin" data-a="adm-logout">${ic('out')} Salir</a></aside><main class="adm-main">${body}</main></div>`;
     const q = $('#adm-q'); if (q) q.addEventListener('input', () => { A.q = q.value; const pos = q.selectionStart; A.render(app, h).then(() => { const n = $('#adm-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); });
     A.dirty = false; descartarSubidas();
@@ -606,6 +701,47 @@
         A.statsClear(); if (!(await call({ action: 'status', id: o.id, status: s }, 'Pedido ' + s))) return;
         // el servidor ajustó stock y pedido: se recarga todo para mostrar lo real
         DB.admin = false; A.keepScroll = true; redo();
+        break;
+      }
+      case 'adm-tf': A.tf = el.dataset.v; A.keepScroll = true; redo(); break;
+      case 'adm-copy': { const v = el.dataset.v; try { await navigator.clipboard.writeText(v); TF.toast('Enlace copiado'); } catch (err) { prompt('Copia el enlace:', v); } break; }
+      case 'adm-rep-stage': {
+        const r = reps().find((x) => x.id === el.dataset.id), st = el.dataset.s; if (!r || r.status === st) return;
+        if (st === 'cancelado' && !confirm('¿Cancelar este folio? El cliente ya no podrá rastrearlo.')) return;
+        const note = ($('#rep-note') || {}).value || '';
+        const res = await call({ action: 'repairStage', id: r.id, status: st, note }, `${r.folio}: ${stLbl(st)}`); if (!res || !res.repair) return;
+        Object.assign(r, res.repair); A.keepScroll = true; redo();
+        break;
+      }
+      case 'adm-rep-save': {
+        const f = $('#rep'), v = (k) => ($('#r-' + k) || {}).value || '';
+        const loc = (x) => (x ? new Date(x).toISOString() : null);
+        const body = { id: f.dataset.id || undefined, customer: v('customer').trim(), phone: v('phone').replace(/\D/g, ''), issue: v('issue'), device: { type: v('type'), brand: v('brand'), model: v('model') },
+          finalDiag: v('final'), quote: v('quote'), quoteNote: v('qnote'), appt: loc(v('appt')), eta: loc(v('eta')), apptOk: !!($('#r-apptok') || {}).checked, notes: v('notes') };
+        if (!body.customer) { TF.toast('Escribe el nombre del cliente'); return; }
+        if (!/^\d{10}$/.test(body.phone.replace(/^52(?=\d{10}$)/, ''))) { TF.toast('WhatsApp del cliente a 10 dígitos'); return; }
+        const res = await call({ action: 'repairSave', repair: body }, body.id ? 'Guardado' : 'Folio creado'); if (!res || !res.repair) return;
+        const list = D().repairs, i = list.findIndex((x) => x.id === res.repair.id);
+        if (i >= 0) list[i] = res.repair; else list.unshift(res.repair);
+        A.dirty = false; if (body.id) { A.keepScroll = true; redo(); } else location.hash = '#/admin/taller/' + res.repair.id;
+        break;
+      }
+      case 'adm-rep-del': {
+        if (!confirm('¿Eliminar este folio por completo? No se puede deshacer.')) return;
+        if (!(await call({ action: 'repairDel', id: el.dataset.id }, 'Folio eliminado'))) return;
+        D().repairs = reps().filter((x) => x.id !== el.dataset.id); A.dirty = false; location.hash = '#/admin/taller';
+        break;
+      }
+      case 'adm-nt-add': A.notify = ntRead().map((x, i) => Object.assign({}, A.notify[i] || {}, x, { hasKey: (A.notify[i] || {}).hasKey, keyEnd: (A.notify[i] || {}).keyEnd })).concat([{ name: '', phone: '52', on: true }]); A.keepScroll = true; redo(); break;
+      case 'adm-nt-del': A.notify = ntRead().map((x, i) => Object.assign({}, A.notify[i] || {}, x)).filter((_, i) => i !== +el.dataset.i); A.keepScroll = true; redo(); break;
+      case 'adm-nt-save': {
+        const res = await call({ action: 'notifySave', list: ntRead() }, 'Avisos guardados'); if (!res) return;
+        A.notify = res.list; A.dirty = false; A.keepScroll = true; redo(); break;
+      }
+      case 'adm-nt-test': {
+        const res = await call({ action: 'notifyTest' }); if (!res) return;
+        const l = res.results || [];
+        TF.toast(!l.length ? 'Primero guarda al menos un número activo' : l.map((x) => `${x.name}: ${x.ok ? 'enviado' : 'no llegó (revisa número y clave)'}`).join(' · '));
         break;
       }
       case 'adm-sale-del': {

@@ -1,0 +1,337 @@
+/* Orange — taller en el sitio público: asistente inteligente (diagnóstico + vendedor) y rastreo de folios.
+   - Asistente: conversa con /api/asistente (IA). Si la IA no está disponible, sigue en modo guiado con botones
+     (mismas reparaciones del panel). Al tener equipo y falla ofrece agendar: crea un folio en /api/taller.
+   - Rastreo (#/rastreo y #/rastreo/<enlace>): estatus real del folio, como una paquetería (patrón «pizza tracker»).
+   Todo el texto visible sale de los ajustes del panel (settings.texts / settings.taller) con respaldo aquí. */
+(function () {
+  const TF = window.TF; if (!TF) return;
+  const { $, $$, esc, ic, money } = TF;
+  const S = () => TF.S();
+  const tx = () => S().texts || {};
+  const tz = () => S().tz || 'America/Mexico_City';
+  const STAGES = ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'];
+  const ST_IC = { agendado: 'clock', recibido: 'box', diagnostico: 'search', autorizacion: 'chat', refaccion: 'truck', reparacion: 'wrench', listo: 'check', entregado: 'spark' };
+  const ST_M = { agendado: 'celular', recibido: 'sorpresa', diagnostico: 'lentes', autorizacion: 'duda', refaccion: 'duda', reparacion: 'lentes', listo: 'emocion', entregado: 'corazon' };
+  const stLbl = (s) => ((S().taller || {}).stages || {})[s] || s;
+  const stSub = (s) => ((S().taller || {}).stageSub || {})[s] || '';
+  const DEV_ART = { Celular: 'celular', Tablet: 'tablet', Laptop: 'laptop' };
+  const fmt = (d, o) => { try { return new Date(d).toLocaleString('es-MX', Object.assign({ timeZone: tz() }, o)); } catch (e) { return ''; } };
+  const when = (d) => fmt(d, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  const devName = (d) => [d && d.brand, d && d.model].filter(Boolean).join(' ') || (d && d.type) || 'Tu equipo';
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-fx');
+
+  async function post(path, body) {
+    const ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 12000) : 0;
+    try {
+      const r = await fetch(path, Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' }, ac ? { signal: ac.signal } : {}));
+      const j = await r.json().catch(() => ({}));
+      return { ok: r.ok, status: r.status, j };
+    } catch (e) { return { ok: false, status: 0, j: { error: 'Sin conexión. Revisa tu internet e inténtalo de nuevo.' } }; } finally { clearTimeout(t); }
+  }
+  // folios de este navegador, para volver a rastrearlos sin escribir nada
+  const myFolios = () => { try { return JSON.parse(localStorage.getItem('tf_folios') || '[]').filter((x) => x && /^[a-f0-9]{32}$/.test(x.token)).slice(0, 5); } catch (e) { return []; } };
+  const saveFolio = (f) => { try { localStorage.setItem('tf_folios', JSON.stringify([f].concat(myFolios().filter((x) => x.token !== f.token)).slice(0, 5))); } catch (e) {} };
+  const trackUrl = (token) => location.origin + '/#/rastreo/' + token;
+
+  /* ==================== asistente ==================== */
+  // Estado de la conversación (se conserva al cambiar de página durante la visita).
+  let C = null;
+  const load = () => { try { C = JSON.parse(sessionStorage.getItem('tf_chat') || 'null'); } catch (e) { C = null; } if (!C || !Array.isArray(C.m)) reset(); };
+  const save = () => { try { sessionStorage.setItem('tf_chat', JSON.stringify(C)); } catch (e) {} };
+  function reset() {
+    C = { m: [], mode: 'ia', g: {}, diag: null, busy: false };
+    const hi = String(tx().assistantHi || '¡Hola! Soy Orange, tu asistente virtual.').trim();
+    bot(`${hi} ${tx().asisAsk || ''}`.trim(), [
+      { t: 'Diagnosticar mi equipo', a: 'start' }, { t: 'Rastrear mi equipo', a: 'go', v: '#/rastreo' },
+      { t: 'Ver accesorios', a: 'go', v: '#/tienda' }, { t: 'Hablar por WhatsApp', a: 'wa' }
+    ]);
+  }
+  function bot(text, chips, extra) { C.m.push(Object.assign({ r: 'b', t: text, chips: chips || [] }, extra || {})); }
+  function user(text) { C.m.forEach((m) => { m.chips = []; }); C.m.push({ r: 'u', t: text }); }
+
+  const waMsg = () => {
+    const d = C.diag;
+    return `Hola, vengo del asistente de ${S().name || 'Orange'}.` + (d ? `\nEquipo: ${[d.type, d.brand, d.model].filter(Boolean).join(' ')}\nFalla: ${d.issue || ''}` : '');
+  };
+
+  function productCards(ids) {
+    const list = (ids || []).map((id) => TF.findP(id)).filter((p) => p && p.active);
+    if (!list.length) return '';
+    return `<div class="ch-prods">${list.map((p) => {
+      const sell = p.price > 0 && p.stock > 0 && !TF.DB.offline;
+      return `<div class="ch-prod"><img src="${TF.img(p.img)}" alt="" loading="lazy"><b>${esc(p.name)}</b><span>${p.price > 0 ? money(p.price) : 'Consultar precio'}</span>
+        ${sell ? `<button type="button" class="ch-add" data-a="add" data-id="${esc(p.id)}">${ic('plus')} Agregar</button>` : `<a class="ch-add" href="#/tienda/${encodeURIComponent(p.cat || '')}" data-t="close">Ver</a>`}</div>`;
+    }).join('')}</div>`;
+  }
+  function diagCard(d) {
+    if (!d) return '';
+    const urg = { alta: 'Urgente', media: 'Pronto', baja: 'Sin prisa' }[d.urgency];
+    return `<div class="ch-diag"><span class="ch-k">${ic('search')} Diagnóstico base</span>
+      <b>${esc([d.type, d.brand, d.model].filter(Boolean).join(' · '))}</b>
+      ${d.summary ? `<p>${esc(d.summary)}</p>` : ''}
+      ${(d.probable || []).length ? `<ul>${d.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div class="ch-tags">${urg ? `<span class="u-${esc(d.urgency)}">${esc(urg)}</span>` : ''}${d.est ? `<span>${ic('clock')} ${esc(d.est)}</span>` : ''}</div>
+      <small>${esc(tx().asisDisclaimer || '')}</small>
+      <button type="button" class="btn sm block" data-t="agenda">${ic('arrow')} Agendar revisión en el taller</button></div>`;
+  }
+
+  // agenda: próximos 7 días con horario y horas en punto (hoy, desde dentro de 1 hora)
+  function slots() {
+    const out = [], now = new Date();
+    const local = (d) => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: tz(), year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d); const g = (k) => (p.find((x) => x.type === k) || {}).value; return { y: g('year'), mo: g('month'), da: g('day'), wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(g('weekday')), min: +g('hour') * 60 + +g('minute') }; };
+    // diferencia entre la hora del taller y UTC (Mérida no usa horario de verano, pero se calcula igual)
+    const off = (d) => { const l = local(d); return Date.UTC(+l.y, +l.mo - 1, +l.da, Math.floor(l.min / 60), l.min % 60) - d.getTime(); };
+    for (let i = 0; i < 8 && out.length < 6; i++) {
+      const day = new Date(now.getTime() + i * 864e5), L = local(day), h = TF.hoursFor ? TF.hoursFor(L.wd) : { a: 600, b: 1200 };
+      if (!h) continue;
+      const times = [];
+      for (let m = Math.ceil(h.a / 60) * 60; m <= h.b - 60; m += 60) {
+        if (i === 0 && m < L.min + 60) continue;
+        const utc = Date.UTC(+L.y, +L.mo - 1, +L.da, Math.floor(m / 60), m % 60) - off(day);
+        times.push({ m, iso: new Date(utc).toISOString() });
+      }
+      if (times.length) out.push({ label: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : fmt(day, { weekday: 'short', day: 'numeric' }), times });
+    }
+    return out;
+  }
+  const hhmm = (m) => { const h = Math.floor(m / 60), mi = m % 60; return `${((h + 11) % 12) + 1}:${String(mi).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+  function agendaCard() {
+    const sl = slots(), A = C.ag || (C.ag = { day: 0, t: '' });
+    const day = sl[A.day] || sl[0];
+    return `<form class="ch-form" data-t="agenda-form" novalidate><span class="ch-k">${ic('clock')} Agenda tu revisión</span>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label>Tu nombre<input name="n" maxlength="60" autocomplete="name" required value="${esc(A.n || '')}"></label>
+      <label>Tu WhatsApp (10 dígitos)<input name="p" inputmode="numeric" autocomplete="tel-national" maxlength="14" required value="${esc(A.p || '')}"></label>
+      ${sl.length ? `<p class="ch-sub">¿Cuándo traes tu equipo?</p>
+      <div class="ch-days" role="radiogroup" aria-label="Día">${sl.map((d, i) => `<button type="button" role="radio" aria-checked="${i === A.day}" data-t="ag-day" data-v="${i}">${esc(d.label)}</button>`).join('')}</div>
+      <div class="ch-times" role="radiogroup" aria-label="Hora">${day ? day.times.map((t) => `<button type="button" role="radio" aria-checked="${A.t === t.iso}" data-t="ag-time" data-v="${t.iso}">${hhmm(t.m)}</button>`).join('') : ''}
+        <button type="button" role="radio" aria-checked="${A.t === 'libre'}" data-t="ag-time" data-v="libre">Paso cuando pueda</button></div>` : ''}
+      <button class="btn block" type="submit">${ic('check')} Registrar mi folio</button></form>`;
+  }
+  function folioCard(m) {
+    const link = trackUrl(m.token);
+    const msg = `Hola, registré mi equipo en el asistente de ${S().name || 'Orange'}.\nFolio: *${m.folio}*${m.appt ? '\nCita: ' + when(m.appt) : ''}\nRastreo: ${link}`;
+    return `<div class="ch-folio"><span class="ch-k">${ic('check')} Folio registrado</span><b class="fol">${esc(m.folio)}</b>
+      <p>${esc(tx().folioOk || '')}</p>${m.appt ? `<p class="ch-sub">${ic('clock')} ${esc(when(m.appt))}</p>` : ''}
+      <a class="btn sm block" href="#/rastreo/${esc(m.token)}" data-t="close">${ic('search')} Ver mi rastreo</a>
+      <a class="btn-soft sm block" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Escribir por WhatsApp</a></div>`;
+  }
+  function msgHtml(m, i) {
+    if (m.r === 'u') return `<div class="ch-m u"><p>${esc(m.t)}</p></div>`;
+    const last = i === C.m.length - 1;
+    const chips = last && m.chips && m.chips.length ? `<div class="ch-chips">${m.chips.map((c, k) => c.a === 'wa'
+      ? `<a class="chip" target="_blank" rel="noopener" href="${esc(TF.waUrl(waMsg(), true))}">${ic('wa')} ${esc(c.t)}</a>`
+      : `<button type="button" class="chip" data-t="chip" data-v="${k}">${esc(c.t)}</button>`).join('')}</div>` : '';
+    return `<div class="ch-m b"><img class="av" src="${TF.STK('celular')}" alt=""><div class="ch-b">${m.t ? `<p>${esc(m.t)}</p>` : ''}${diagCard(m.diag)}${productCards(m.products)}${m.form === 'agenda' && last ? agendaCard() : ''}${m.folio ? folioCard(m) : ''}${chips}</div></div>`;
+  }
+  function paint(scroll) {
+    const box = $('#ch-list'); if (!box) return;
+    box.innerHTML = C.m.map(msgHtml).join('') + (C.busy ? '<div class="ch-m b typing" aria-label="Escribiendo"><img class="av" src="' + TF.STK('celular') + '" alt=""><div class="ch-b"><i></i><i></i><i></i></div></div>' : '');
+    const inp = $('#ch-in'); if (inp) { inp.disabled = C.busy; inp.placeholder = C.mode === 'guiado' && C.g.step === 'model' ? 'Ej. Samsung A54, iPhone 13…' : 'Escribe tu mensaje…'; }
+    if (scroll !== false) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    save();
+  }
+
+  // ---- modo IA ----
+  async function ask(text) {
+    if (C.mode === 'guiado') return guidedText(text);
+    user(text); C.busy = true; paint();
+    const hist = C.m.filter((m) => (m.r === 'u' || m.r === 'b') && m.t).slice(-16).map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.t }));
+    const r = await post('/api/asistente', { messages: hist });
+    C.busy = false;
+    if (r.ok && r.j && r.j.reply) {
+      const j = r.j; if (j.diag) C.diag = j.diag;
+      const chips = (j.chips || []).filter((t) => !/agend/i.test(t)).map((t) => ({ t, a: 'send' }));
+      if (j.ready) chips.unshift({ t: 'Agendar revisión', a: 'agenda' });
+      chips.push({ t: 'Hablar por WhatsApp', a: 'wa' });
+      bot(j.reply, chips.slice(0, 5), { products: j.products, diag: j.ready ? j.diag : null });
+    } else if (r.status === 429) {
+      bot(r.j.error || 'Muchos mensajes seguidos. Escríbenos por WhatsApp.', [{ t: 'Hablar por WhatsApp', a: 'wa' }]);
+    } else {
+      // sin IA: se sigue con el diagnóstico guiado sin perder lo que ya escribió
+      C.mode = 'guiado'; C.g = { issueTxt: text };
+      bot('Te ayudo paso a paso. ¿Qué equipo es?', devChips());
+      C.g.step = 'dev';
+    }
+    paint();
+  }
+
+  // ---- modo guiado (sin IA): equipo → falla → modelo → golpe/agua → diagnóstico base ----
+  const devChips = () => [['Celular', 'phone'], ['Tablet', 'tablet'], ['Laptop', 'laptop']].map(([t]) => ({ t, a: 'g-dev', v: t }));
+  function startGuided() { C.mode = C.mode === 'ia' ? 'ia' : C.mode; }
+  function guidedText(text) {
+    user(text);
+    if (C.g.step === 'model') { C.g.model = text; askHit(); } else { C.g.issueTxt = text; if (!C.g.dev) { bot('¿Qué equipo es?', devChips()); C.g.step = 'dev'; } else { C.g.id = 'otro'; askModel(); } }
+    paint();
+  }
+  function askIssue() {
+    const list = TF.forDev(C.g.dev);
+    bot('¿Qué le pasa?', list.map((p) => ({ t: p.name, a: 'g-issue', v: p.id })).concat([{ t: 'Otra falla', a: 'g-issue', v: 'otro' }]));
+    C.g.step = 'issue';
+  }
+  function askModel() { bot('¿Qué marca y modelo es? Escríbelo abajo.', []); C.g.step = 'model'; }
+  function askHit() { bot('¿Tuvo un golpe, una caída o se mojó?', [{ t: 'Se cayó o se golpeó', a: 'g-hit', v: 'golpe' }, { t: 'Se mojó', a: 'g-hit', v: 'agua' }, { t: 'No, nada de eso', a: 'g-hit', v: 'no' }]); C.g.step = 'hit'; }
+  // categorías de la tienda que suelen servir según la reparación (por el ícono de la reparación)
+  const CAT_FOR = { pantalla: ['Micas', 'Fundas'], crack: ['Micas', 'Fundas'], carga: ['Cargadores y cables', 'Power banks'], plug: ['Cargadores y cables', 'Power banks'], bateria: ['Power banks', 'Cargadores y cables'], audio: ['Audífonos', 'Bocinas'], agua: ['Fundas'] };
+  function guidedDiag() {
+    const g = C.g, p = TF.DB.data.plans.find((x) => x.id === g.id);
+    const [brand, ...rest] = String(g.model || '').trim().split(/\s+/);
+    const issue = p ? p.name : (g.issueTxt || 'Otra falla');
+    const extra = g.hit === 'agua' ? ' Como se mojó, apágalo y no lo cargues hasta que lo revisemos.' : g.hit === 'golpe' ? ' El golpe puede haber dañado piezas internas; lo revisamos completo.' : '';
+    const d = { type: g.dev || 'Otro', brand: brand || '', model: rest.join(' '), issue: g.issueTxt && p ? `${p.name}: ${g.issueTxt}` : issue,
+      summary: ((p && p.sub) || 'Revisión general del equipo.') + extra, probable: p && Array.isArray(p.perks) ? p.perks.slice(0, 2) : [],
+      urgency: g.hit === 'agua' ? 'alta' : 'media', est: (p && p.time) || 'Te confirmamos en el taller', service: p ? p.id : '' };
+    C.diag = d;
+    const cats = CAT_FOR[(p && p.icon) || (g.hit === 'agua' ? 'agua' : '')] || [];
+    const prods = TF.DB.data.products.filter((x) => x.active && x.stock > 0 && cats.includes(x.cat)).slice(0, 2).map((x) => x.id);
+    bot(`Listo, aquí tienes un diagnóstico base.${prods.length ? ' También te dejo algo que te puede servir.' : ''}`, [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }], { diag: d, products: prods });
+    g.step = 'done';
+  }
+
+  function chip(c) {
+    if (!c) return;
+    switch (c.a) {
+      case 'go': close(); location.hash = c.v; return;
+      case 'start':
+        user(c.t);
+        if (C.mode === 'guiado') { bot('¿Qué equipo es?', devChips()); C.g = { step: 'dev' }; paint(); return; }
+        bot('¡Va! Cuéntame: ¿qué equipo es, qué marca y modelo, y qué le pasa?', [{ t: 'Se me rompió la pantalla', a: 'send' }, { t: 'No carga', a: 'send' }, { t: 'Se mojó', a: 'send' }, { t: 'Se calienta mucho', a: 'send' }]);
+        paint(); return;
+      case 'send': ask(c.t); return;
+      case 'agenda': user(c.t); agenda(); return;
+      case 'g-dev': user(c.t); C.g.dev = c.v; if (C.g.issueTxt && C.g.id !== 'otro') { askIssue(); } else askIssue(); paint(); return;
+      case 'g-issue': user(c.t); C.g.id = c.v; askModel(); paint(); return;
+      case 'g-hit': user(c.t); C.g.hit = c.v; guidedDiag(); paint(); return;
+    }
+  }
+  function agenda() {
+    bot(C.diag ? 'Déjame tus datos y elige cuándo traes tu equipo. El técnico lo recibe ya con tu diagnóstico.' : 'Déjame tus datos y cuéntale al técnico qué le pasa a tu equipo.', [], { form: 'agenda' });
+    paint();
+    setTimeout(() => { const f = $('.ch-form [name="n"]'); if (f && !f.value) f.focus({ preventScroll: true }); }, 60);
+  }
+  async function submitAgenda(form) {
+    const A = C.ag || (C.ag = {});
+    A.n = form.n.value.trim(); A.p = form.p.value.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
+    if (!A.n) { TF.toast('Escribe tu nombre'); form.n.focus(); return; }
+    if (!/^\d{10}$/.test(A.p)) { TF.toast('Escribe tu WhatsApp a 10 dígitos'); form.p.focus(); return; }
+    const d = C.diag || {};
+    const issue = d.issue || C.m.filter((m) => m.r === 'u').map((m) => m.t).slice(-3).join(' · ') || 'Revisión general';
+    const btn = form.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Registrando…';
+    const r = await post('/api/taller', { action: 'crear', website: form.website.value, customer: A.n, phone: A.p, issue,
+      device: { type: d.type || C.g.dev || 'Otro', brand: d.brand || '', model: d.model || C.g.model || '' },
+      appt: A.t && A.t !== 'libre' ? A.t : null,
+      ai: C.diag ? Object.assign({}, C.diag, { mode: C.mode, products: (C.m.slice().reverse().find((m) => m.products && m.products.length) || {}).products || [] }) : null });
+    if (!r.ok) { btn.disabled = false; btn.textContent = 'Registrar mi folio'; TF.toast(r.j.error || 'No pudimos registrar tu folio. Inténtalo de nuevo.'); return; }
+    saveFolio({ folio: r.j.folio, token: r.j.token, at: new Date().toISOString() });
+    C.m.forEach((m) => { if (m.form) delete m.form; });
+    bot('', [], { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null });
+    C.ag = null; paint();
+  }
+
+  // ---- panel del asistente (se dibuja dentro de .asis-pop) ----
+  function pop() {
+    return `<div class="ch-hd"><img src="${TF.STK('celular')}" alt=""><div><b>${esc(S().name || 'Orange')}</b><span><i class="dot"></i>Asistente · responde al instante</span></div>
+      <button type="button" class="ch-x" data-t="reset" aria-label="Nueva conversación" title="Nueva conversación">${ic('plus')}</button>
+      <button type="button" class="ch-x" data-a="asis" aria-label="Cerrar">${ic('x')}</button></div>
+      <div class="ch-list" id="ch-list" aria-live="polite"></div>
+      <form class="ch-bar" data-t="send"><input id="ch-in" autocomplete="off" maxlength="500" placeholder="Escribe tu mensaje…" aria-label="Mensaje para el asistente"><button class="ch-send" type="submit" aria-label="Enviar">${ic('arrow')}</button></form>`;
+  }
+  function close() { const a = $('#asis'); if (a && a.classList.contains('open')) { const b = $('.asis-btn', a); if (b) b.click(); } }
+  function opened() { if (!C) load(); paint(); const i = $('#ch-in'); if (i && window.matchMedia('(pointer:fine)').matches) setTimeout(() => i.focus({ preventScroll: true }), 80); }
+
+  /* ==================== rastreo ==================== */
+  function page(arg) {
+    const x = Object.assign({ k: 'Rastrea tu equipo', t: '¿Cómo va mi reparación?', s: '' }, tx().rastreo || {});
+    const mine = myFolios();
+    return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k)}</span><h1 class="display split">${esc(x.t)}</h1>${x.s ? `<p data-h>${esc(x.s)}</p>` : ''}</div>
+      <span class="page-art is-stk"><img src="${TF.STK('lentes')}" alt="" decoding="async"></span></div></div>
+      <section class="sec trk"><div class="wrap">
+        <form class="trk-form" data-t="track" data-r novalidate>
+          <label><span>Folio</span><div class="trk-f"><i>OR-</i><input name="f" inputmode="numeric" maxlength="8" placeholder="0042" autocomplete="off" required></div></label>
+          <label><span>Últimos 4 dígitos de tu teléfono</span><input name="t" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" required></label>
+          <button class="btn" type="submit">${ic('search')} Rastrear</button>
+        </form>
+        ${mine.length ? `<div class="trk-mine" data-r><span class="mono">Tus folios en este teléfono</span>${mine.map((f) => `<a class="chip" href="#/rastreo/${esc(f.token)}">${esc(f.folio)}</a>`).join('')}</div>` : ''}
+        <div id="trk-out" aria-live="polite">${arg ? '<div class="trk-load"><i></i></div>' : ''}</div>
+      </div></section>`;
+  }
+  function result(r) {
+    const cur = r.status === 'cancelado' ? -1 : STAGES.indexOf(r.status);
+    const pct = cur <= 0 ? 0 : cur / (STAGES.length - 1);
+    const art = DEV_ART[(r.device || {}).type] || 'celular';
+    const hist = (r.history || []).slice().reverse();
+    const msg = `Hola, quiero saber de mi equipo. Folio *${r.folio}*.`;
+    const info = [
+      r.appt && r.status === 'agendado' ? [ic('clock'), r.apptOk ? 'Cita confirmada' : 'Cita propuesta', when(r.appt)] : null,
+      r.eta && cur < 6 ? [ic('clock'), 'Entrega estimada', when(r.eta)] : null,
+      r.base ? [ic('search'), 'Diagnóstico base', r.base.summary + (r.base.est ? ` · aprox. ${r.base.est}` : '')] : null,
+      r.finalDiag ? [ic('wrench'), 'Diagnóstico del técnico', r.finalDiag] : null,
+      r.quote != null ? [ic('coin'), 'Cotización oficial', money(r.quote) + (r.quoteNote ? ` · ${r.quoteNote}` : '')] : null
+    ].filter(Boolean);
+    return `<article class="trk-card st-${esc(r.status)}" data-r>
+      <div class="trk-top"><div class="trk-dev"><img src="assets/prod/${art}.svg" alt=""><span class="trk-badge">${ic(ST_IC[r.status] || 'clock')}</span></div>
+        <div class="trk-id"><span class="mono">${esc(r.folio)} · ${esc(devName(r.device))}</span><h2>${r.status === 'cancelado' ? 'Folio cancelado' : esc(stLbl(r.status))}</h2>
+          <p>${esc(((t) => (r.name && t ? `${r.name}, ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t))(r.status === 'cancelado' ? 'Escríbenos si tienes dudas.' : stSub(r.status)))}</p></div>
+        <img class="trk-m" src="${TF.STK(ST_M[r.status] || 'celular')}" alt=""></div>
+      ${cur >= 0 ? `<ol class="trk-steps" style="--p:${pct.toFixed(3)}" aria-label="Avance de tu reparación"><span class="trk-rail" aria-hidden="true"><i></i></span>
+        ${STAGES.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'on' : ''}"${i === cur ? ' aria-current="step"' : ''}><span class="dotc">${i < cur ? ic('check') : ic(ST_IC[s])}</span><b>${esc(stLbl(s))}</b></li>`).join('')}</ol>` : ''}
+      ${info.length ? `<div class="trk-info">${info.map(([i, k, v]) => `<div><span>${i} ${esc(k)}</span><p>${esc(v)}</p></div>`).join('')}</div>` : ''}
+      <div class="trk-hist"><h3 class="mono">Historial</h3><ul>${hist.map((h) => `<li><i></i><div><b>${esc(stLbl(h.s))}</b><span>${esc(fmt(h.at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</span>${h.note ? `<p>${esc(h.note)}</p>` : ''}</div></li>`).join('')}</ul></div>
+      <div class="trk-ctas">${r.status === 'autorizacion' ? `<a class="btn" target="_blank" rel="noopener" href="${esc(TF.waUrl(`Hola, autorizo la reparación de mi equipo. Folio *${r.folio}*.`, true))}">${ic('wa')} Autorizar por WhatsApp</a>` : ''}
+        <a class="${r.status === 'autorizacion' ? 'btn-soft' : 'btn'}" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Preguntar por WhatsApp</a>
+        <button type="button" class="btn-soft" data-t="refresh">${ic('arrow')} Actualizar</button></div>
+      <p class="trk-upd mono">Actualizado ${esc(fmt(r.updated || r.date, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p></article>`;
+  }
+  let last = null, poll = 0;
+  async function track(q) {
+    const out = $('#trk-out'); if (!out) return;
+    if (!last || JSON.stringify(last.q) !== JSON.stringify(q)) out.innerHTML = '<div class="trk-load"><i></i></div>';
+    const r = await post('/api/taller', Object.assign({ action: 'rastrear' }, q));
+    if (!$('#trk-out')) return;
+    if (!r.ok) { out.innerHTML = `<div class="trk-err" data-r><img src="${TF.STK('duda')}" alt=""><p>${esc(r.j.error || 'No pudimos consultar tu folio.')}</p></div>`; last = null; return; }
+    last = { q, r: r.j };
+    out.innerHTML = result(r.j);
+    if (r.j && q.token) saveFolio({ folio: r.j.folio, token: q.token, at: new Date().toISOString() });
+    // la barra de avance se llena al aparecer (solo transform)
+    const st = $('.trk-steps', out);
+    if (st && !reduce()) { st.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('pre'))); }
+    // se actualiza sola cada minuto mientras la página esté a la vista
+    clearInterval(poll); poll = setInterval(() => { if (!$('#trk-out')) return clearInterval(poll); if (!document.hidden) track(q); }, 60000);
+    TF.timers.push(poll);
+  }
+  function after(arg) {
+    clearInterval(poll); last = null;
+    if (arg && /^[a-f0-9]{32}$/.test(arg)) track({ token: arg });
+    else if (arg) { const o = $('#trk-out'); if (o) o.innerHTML = ''; }
+  }
+
+  /* ==================== eventos ==================== */
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('[data-t]'); if (!el) return;
+    switch (el.dataset.t) {
+      case 'chip': { const m = C.m[C.m.length - 1]; chip(m && m.chips[+el.dataset.v]); break; }
+      case 'agenda': user('Agendar revisión'); agenda(); break;
+      case 'ag-day': C.ag.day = +el.dataset.v; C.ag.t = ''; keepForm(); paint(false); break;
+      case 'ag-time': C.ag.t = el.dataset.v; keepForm(); paint(false); break;
+      case 'reset': reset(); paint(); break;
+      case 'close': close(); break;
+      case 'refresh': if (last) track(last.q); break;
+    }
+  });
+  // guarda lo escrito en la agenda antes de volver a dibujarla
+  function keepForm() { const f = $('.ch-form'); if (f && C.ag) { C.ag.n = f.n.value; C.ag.p = f.p.value; } }
+  document.addEventListener('submit', (e) => {
+    const f = e.target; if (!f.dataset || !f.dataset.t) return;
+    e.preventDefault();
+    if (f.dataset.t === 'send') { const i = $('#ch-in'); const v = (i.value || '').trim(); if (!v || C.busy) return; i.value = ''; ask(v); }
+    else if (f.dataset.t === 'agenda-form') submitAgenda(f);
+    else if (f.dataset.t === 'track') {
+      const n = f.f.value.replace(/\D/g, ''), t = f.t.value.replace(/\D/g, '');
+      if (!n) { TF.toast('Escribe tu folio'); f.f.focus(); return; }
+      if (!/^\d{4}$/.test(t)) { TF.toast('Escribe los últimos 4 dígitos de tu teléfono'); f.t.focus(); return; }
+      track({ folio: n, tel: t });
+    }
+  });
+
+  TF.taller = { pop, opened, page, after, myFolios };
+})();

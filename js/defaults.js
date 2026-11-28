@@ -102,13 +102,20 @@
         "pageContacto": { "k": "Pásale, pásale", "t": "Contacto", "s": "Estamos en el centro de Acanceh. Atendemos solo por WhatsApp." },
         "plansNote": "¿No ves la falla de tu equipo?",
         "orderNote": "Te confirmamos disponibilidad por WhatsApp. Pagas con tarjeta o transferencia.",
+        "orderSent": "¡Listo! Tu pedido va por WhatsApp.",
+        "orderWa": "Te llevamos a WhatsApp con tu pedido ya escrito: solo toca enviar para que te lo confirmemos.",
+        "orderRetry": "¿No se abrió? Abrir WhatsApp",
         "join": "Cotiza tu reparación",
         "featuredRibbon": "Lo más pedido",
         "nwProd": "Nuevo",
         "nwRep": "Nuevo servicio",
         "stats": { "k": "Orange en números", "t": "Tu tienda de confianza", "s": "" },
         "cta2": "Pásale a la tienda o escríbenos por WhatsApp y te ayudamos.",
-        "assistantHi": "¡Hola! Soy Orange, tu asistente virtual. ¿En qué te ayudo?"
+        "assistantHi": "¡Hola! Soy Orange, tu asistente virtual. ¿En qué te ayudo?",
+        "asisAsk": "Cuéntame qué le pasa a tu equipo y te doy un diagnóstico rápido.",
+        "asisDisclaimer": "Diagnóstico orientativo: el diagnóstico final y la cotización oficial te los damos en el taller.",
+        "rastreo": { "k": "Rastrea tu equipo", "t": "¿Cómo va mi reparación?", "s": "Escribe tu folio y los últimos 4 dígitos de tu teléfono. Lo ves en tiempo real, como un paquete." },
+        "folioOk": "¡Listo! Tu folio quedó registrado. Tráenos tu equipo y presenta este folio en el mostrador."
       },
       "steps": [
         "Cotización|Nos escribes por WhatsApp con el modelo y la falla, y te decimos el precio antes de reparar.",
@@ -139,7 +146,21 @@
       },
       "marquee": ["Pantallas y touch", "Centros de carga", "Liberaciones", "Fundas", "Micas", "Audífonos", "Bocinas", "Power banks", "Laptops"],
       "stats": ["5.0|Calificación en Google", "2019|Reparando celulares desde", "730+|Seguidores en Facebook"],
-      "fx": { "intro": true, "motion": true, "cursor": true }
+      "fx": { "intro": true, "motion": true, "cursor": true },
+      "taller": {
+        "on": true,
+        "stages": {
+          "agendado": "Cita agendada", "recibido": "Recibido en el taller", "diagnostico": "En diagnóstico",
+          "autorizacion": "Esperando tu autorización", "refaccion": "Esperando refacción", "reparacion": "En reparación",
+          "listo": "¡Listo para recoger!", "entregado": "Entregado"
+        },
+        "stageSub": {
+          "agendado": "Te esperamos en el taller el día de tu cita.", "recibido": "Tu equipo ya está con nosotros.",
+          "diagnostico": "El técnico está revisando qué tiene.", "autorizacion": "Te mandamos la cotización: confírmanos por WhatsApp para continuar.",
+          "refaccion": "Pedimos la pieza para tu equipo.", "reparacion": "Manos a la obra: estamos reparando tu equipo.",
+          "listo": "Pasa por él en nuestro horario.", "entregado": "¡Gracias por tu confianza!"
+        }
+      }
     },
     "posts": [
       {

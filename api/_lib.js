@@ -86,4 +86,41 @@ async function loadContent(all) {
 
 const ipHash = (req) => crypto.createHash('sha256').update(String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim() + (process.env.SESSION_SECRET || '')).digest('hex').slice(0, 24);
 
-module.exports = { isJson, ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };
+/* ---------- taller: folios de reparación ---------- */
+// Etapas en orden (mismo patrón que RepairDesk/RepairShopr). «cancelado» queda fuera del avance.
+const STAGES = ['agendado', 'recibido', 'diagnostico', 'autorizacion', 'refaccion', 'reparacion', 'listo', 'entregado'];
+const folio = (n) => 'OR-' + String(n).padStart(4, '0');
+const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+const iso = (d) => (d ? new Date(d).toISOString() : null);
+// Vista completa para el panel
+const rowRepair = (r) => ({
+  id: r.id, num: r.num, folio: folio(r.num), token: r.token, customer: r.customer, phone: r.phone, device: r.device || {},
+  issue: r.issue, ai: r.ai || null, appt: iso(r.appt), apptOk: r.appt_ok, status: r.status, history: r.history || [],
+  finalDiag: r.final_diag, quote: r.quote == null ? null : Number(r.quote), quoteNote: r.quote_note, eta: iso(r.eta),
+  notes: r.notes, channel: r.channel, demo: !!r.demo, date: iso(r.created_at), updated: iso(r.updated_at)
+});
+// Vista pública del rastreo: sin teléfono, sin notas privadas, solo el nombre de pila
+const publicRepair = (r) => ({
+  folio: folio(r.num), name: String(r.customer || '').split(/\s+/)[0], device: r.device || {}, issue: r.issue,
+  status: r.status, history: (r.history || []).map((h) => ({ s: h.s, at: h.at, note: h.note || '' })),
+  appt: iso(r.appt), apptOk: r.appt_ok, finalDiag: r.final_diag, quote: r.quote == null ? null : Number(r.quote),
+  quoteNote: r.quote_note, eta: iso(r.eta), date: iso(r.created_at), updated: iso(r.updated_at),
+  base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null
+});
+
+// Avisos por WhatsApp con CallMeBot (gratis, uso personal). Números y claves viven en private_kv «notify»:
+// [{name, phone, key, on}]. Nunca detiene la operación: si falla, el folio ya quedó en el panel.
+async function notify(text) {
+  let list = [];
+  try { const r = await sql()`select v from private_kv where k = 'notify'`; list = (r[0] && Array.isArray(r[0].v) ? r[0].v : []).filter((x) => x && x.on !== false && x.phone && x.key); } catch (e) { return []; }
+  return Promise.all(list.slice(0, 5).map(async (x) => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+    try {
+      const u = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent('+' + x.phone) + '&apikey=' + encodeURIComponent(x.key) + '&text=' + encodeURIComponent(text);
+      const r = await fetch(u, { signal: ac.signal });
+      return { name: x.name || x.phone, ok: r.ok };
+    } catch (e) { return { name: x.name || x.phone, ok: false }; } finally { clearTimeout(t); }
+  }));
+}
+
+module.exports = { STAGES, folio, str, rowRepair, publicRepair, notify, isJson, ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };

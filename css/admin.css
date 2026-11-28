@@ -149,3 +149,43 @@ body.busy .ab{pointer-events:none;opacity:.7}
 /* Orange: equipos de una reparación (interruptores fijos) */
 .dev-sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media (max-width:560px){.dev-sw{grid-template-columns:1fr}}
+
+/* ===== Taller: tablero por etapas (Kanban), detalle del folio y avisos (28-nov-2026) ===== */
+.seg{display:inline-flex;gap:4px;background:#1a1a1c;border-radius:12px;padding:4px;margin-bottom:16px;flex-wrap:wrap}
+.seg button{padding:8px 14px;border-radius:9px;font-weight:600;color:#bbb}
+.seg button[aria-selected="true"]{background:#2e2e31;color:#fff}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x mandatory;margin-bottom:12px}
+.bcol{background:#151516;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:10px;min-height:160px;scroll-snap-align:start}
+.bcol h3{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;padding:4px 4px 2px}
+.bcol h3 span{font-size:12px;background:#2a2a2d;border-radius:99px;padding:2px 9px;color:#ccc}
+.bempty{color:#666;font-size:13px;padding:8px 4px}
+.rcard{background:#1f1f22;border-radius:12px;padding:12px;display:grid;gap:8px;box-shadow:inset 3px 0 0 transparent}
+.rcard.urg{box-shadow:inset 3px 0 0 #ff6b5e}
+.rc-a{display:grid;gap:6px}
+.rc-top{display:flex;justify-content:space-between;gap:8px}
+.rc-top b{font-family:var(--f-mono);font-size:14px;color:var(--accent)}
+.rc-top span{font-size:12px;color:#888}
+.rc-dev{font-weight:600;font-size:14px}
+.rc-iss{font-size:13px;color:#aaa;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rc-tags{display:flex;flex-wrap:wrap;gap:6px}
+.rc-tags span{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;background:#2a2a2d;color:#ccc;border-radius:99px;padding:3px 8px}
+.rc-tags .ico{width:12px;height:12px}
+.rc-tags .warn{background:rgba(255,159,10,.18);color:#ffc266}
+.rc-tags .ok{background:rgba(52,199,89,.18);color:#6be08c}
+.rc-next{justify-content:center;width:100%}
+.stg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px 14px 6px}
+.stg button{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:#212124;color:#bbb;font-weight:600;font-size:13px;text-align:left}
+.stg button i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#2e2e31;font-style:normal;font-size:12px}
+.stg button i .ico{width:13px;height:13px}
+.stg button.done{color:#ddd}.stg button.done i{background:color-mix(in srgb,var(--accent) 25%,transparent);color:var(--accent)}
+.stg button.on{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}.stg button.on i{background:var(--accent);color:var(--accent-ink)}
+.rowbtns,.frm .f.rowbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.aibox{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.aibox h3{display:flex;align-items:center;gap:8px}.aibox h3 .ico{color:var(--accent)}
+.aibox ul{padding-left:18px;margin:6px 0}.aibox .muted{color:var(--muted);font-size:13px}
+.howto{padding:4px 16px 8px 36px;display:grid;gap:6px;color:#ddd}
+.ntrow{border-bottom:1px solid #2a2a2d}
+@media (max-width:760px){
+  .board{grid-auto-columns:82%}
+  .stg{grid-template-columns:1fr 1fr}
+}

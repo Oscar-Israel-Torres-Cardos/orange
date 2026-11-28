@@ -1,7 +1,7 @@
 // POST /api/admin — acciones del panel (requiere sesión). Cuerpo: {action, ...}.
 //   data · save {col,item} · delete {col,id} · status {id,status} · saleAdd {concept,amount,method}
 //   saleDel {id} · settings {settings} · upload {dataUrl}
-const { sql, send, readBody, isAdmin, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE } = require('./_lib');
+const { sql, send, readBody, isAdmin, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE, STAGES, rowRepair, str, notify } = require('./_lib');
 
 const DEF = require('../js/defaults.js');
 const METHODS = ['efectivo', 'transferencia', 'tarjeta'];
@@ -84,13 +84,15 @@ function clean(col, item) {
 
 async function adminData() {
   const db = sql();
-  const [content, orders, sales] = await Promise.all([
+  const [content, orders, sales, repairs] = await Promise.all([
     loadContent(true),
     // todos los pedidos abiertos y los más recientes; los entregados completos para que Ventas no se trunque
     db`select * from orders where status in ('nuevo', 'confirmado') or status = 'entregado' or created_at > now() - interval '120 days' order by created_at desc limit 5000`,
-    db`select * from sales order by created_at desc limit 2000`
+    db`select * from sales order by created_at desc limit 2000`,
+    // taller: todo lo abierto y lo cerrado de los últimos 120 días
+    db`select * from repairs where status not in ('entregado', 'cancelado') or updated_at > now() - interval '120 days' order by created_at desc limit 3000`
   ]);
-  return Object.assign(content, { orders: orders.map(rowOrder), sales: sales.map(rowSale) });
+  return Object.assign(content, { orders: orders.map(rowOrder), sales: sales.map(rowSale), repairs: repairs.map(rowRepair) });
 }
 
 module.exports = async (req, res) => {
@@ -277,6 +279,83 @@ module.exports = async (req, res) => {
         const r = await db`select set_order_status(${b.id}, ${String(b.status || '')}) as o`;
         const o = r[0].o;
         return send(res, 200, { order: rowOrder(Object.assign({}, o, { created_at: o.created_at, delivered_at: o.delivered_at })) });
+      }
+
+      /* ---------- taller ---------- */
+      case 'repairSave': {
+        // Crea (folio de mostrador) o actualiza los datos de un folio. La etapa se cambia con repairStage.
+        const r0 = b.repair && typeof b.repair === 'object' ? b.repair : {};
+        const d = r0.device && typeof r0.device === 'object' ? r0.device : {};
+        const phone = String(r0.phone || '').replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
+        const f = {
+          customer: str(r0.customer, 60), phone, issue: str(r0.issue, 600),
+          device: JSON.stringify({ type: ['Celular', 'Tablet', 'Laptop', 'Otro'].includes(d.type) ? d.type : 'Otro', brand: str(d.brand, 40), model: str(d.model, 60) }),
+          finalDiag: str(r0.finalDiag, 1000), quoteNote: str(r0.quoteNote, 300), notes: str(r0.notes, 2000),
+          quote: r0.quote === '' || r0.quote == null || !(Number(r0.quote) >= 0) ? null : Math.round(Number(r0.quote) * 100) / 100,
+          appt: r0.appt && !Number.isNaN(Date.parse(r0.appt)) ? new Date(r0.appt).toISOString() : null,
+          apptOk: !!r0.apptOk, eta: r0.eta && !Number.isNaN(Date.parse(r0.eta)) ? new Date(r0.eta).toISOString() : null
+        };
+        if (!f.customer) return send(res, 400, { error: 'Escribe el nombre del cliente' });
+        if (!/^\d{10}$/.test(f.phone)) return send(res, 400, { error: 'Teléfono del cliente a 10 dígitos' });
+        if (f.quote != null && f.quote > 1e6) return send(res, 400, { error: 'Revisa la cotización' });
+        let r;
+        if (r0.id) {
+          if (!ID_RE.test(String(r0.id))) return send(res, 400, { error: 'Folio no válido' });
+          r = await db`update repairs set customer = ${f.customer}, phone = ${f.phone}, issue = ${f.issue}, device = ${f.device}::jsonb,
+            final_diag = ${f.finalDiag}, quote = ${f.quote}, quote_note = ${f.quoteNote}, notes = ${f.notes}, appt = ${f.appt}, appt_ok = ${f.apptOk},
+            eta = ${f.eta}, updated_at = now() where id = ${r0.id} returning *`;
+          if (!r.length) return send(res, 404, { error: 'Ese folio ya no existe' });
+        } else {
+          // folio de mostrador: el equipo ya está en el taller
+          const st = STAGES.includes(r0.status) ? r0.status : 'recibido';
+          const hist = JSON.stringify([{ s: st, at: new Date().toISOString(), note: '' }]);
+          r = await db`insert into repairs (customer, phone, device, issue, final_diag, quote, quote_note, notes, appt, appt_ok, eta, status, history, channel)
+            values (${f.customer}, ${f.phone}, ${f.device}::jsonb, ${f.issue}, ${f.finalDiag}, ${f.quote}, ${f.quoteNote}, ${f.notes}, ${f.appt}, ${f.apptOk}, ${f.eta}, ${st}, ${hist}::jsonb, 'mostrador')
+            returning *`;
+        }
+        return send(res, 200, { repair: rowRepair(r[0]) });
+      }
+      case 'repairStage': {
+        // Avanza o regresa la etapa y la anota en el historial (con nota opcional visible para el cliente).
+        if (!ID_RE.test(String(b.id || ''))) return send(res, 400, { error: 'Folio no válido' });
+        const st = String(b.status || '');
+        if (!STAGES.includes(st) && st !== 'cancelado') return send(res, 400, { error: 'Etapa no válida' });
+        const h = JSON.stringify([{ s: st, at: new Date().toISOString(), note: str(b.note, 300) }]);
+        const r = await db`update repairs set status = ${st}, history = history || ${h}::jsonb, updated_at = now(),
+          appt_ok = case when ${st} <> 'agendado' then true else appt_ok end where id = ${b.id} returning *`;
+        if (!r.length) return send(res, 404, { error: 'Ese folio ya no existe' });
+        return send(res, 200, { repair: rowRepair(r[0]) });
+      }
+      case 'repairDel': {
+        if (!ID_RE.test(String(b.id || ''))) return send(res, 400, { error: 'Folio no válido' });
+        await db`delete from repairs where id = ${b.id}`;
+        return send(res, 200, { ok: true });
+      }
+      case 'notifyGet': {
+        const r = await db`select v from private_kv where k = 'notify'`;
+        // la clave se devuelve enmascarada: el panel solo la reemplaza, nunca la muestra completa
+        const list = (r[0] && Array.isArray(r[0].v) ? r[0].v : []).map((x) => ({ name: x.name || '', phone: x.phone || '', on: x.on !== false, hasKey: !!x.key, keyEnd: String(x.key || '').slice(-2) }));
+        return send(res, 200, { list }, { 'Cache-Control': 'no-store' });
+      }
+      case 'notifySave': {
+        const cur = ((await db`select v from private_kv where k = 'notify'`)[0] || {}).v || [];
+        const inp = Array.isArray(b.list) ? b.list.slice(0, 5) : [];
+        const list = [];
+        for (const x of inp) {
+          if (!x || typeof x !== 'object') continue;
+          const phone = String(x.phone || '').replace(/\D/g, '');
+          if (!/^\d{12,13}$/.test(phone)) return send(res, 400, { error: 'Número con lada de país + 10 dígitos (ej. 529991234567)' });
+          const old = cur.find((c) => c.phone === phone) || {};
+          const key = typeof x.key === 'string' && x.key.trim() ? x.key.trim().slice(0, 40) : old.key || '';
+          if (!/^[A-Za-z0-9_-]{3,40}$/.test(key)) return send(res, 400, { error: 'Falta la clave (apikey) de CallMeBot de ' + phone });
+          list.push({ name: str(x.name, 40), phone, key, on: x.on !== false });
+        }
+        await db`insert into private_kv (k, v) values ('notify', ${JSON.stringify(list)}::jsonb) on conflict (k) do update set v = excluded.v, updated_at = now()`;
+        return send(res, 200, { ok: true, list: list.map((x) => ({ name: x.name, phone: x.phone, on: x.on, hasKey: true, keyEnd: x.key.slice(-2) })) });
+      }
+      case 'notifyTest': {
+        const r = await notify('🍊 Prueba de avisos de Orange: si lees esto, los folios nuevos te llegarán aquí.');
+        return send(res, 200, { results: r });
       }
 
       case 'saleAdd': {

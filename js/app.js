@@ -88,7 +88,7 @@
   // Precio 0 = «Consultar precio»: se muestra, pero no se agrega al pedido hasta que la tienda capture el precio.
   const sellable = (p) => !DB.offline && !!p && p.active && p.price > 0 && p.stock > 0;
   const askPriceUrl = (p) => waUrl('Hola, ¿qué precio tiene ' + p.name + '?');
-  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, fresh, img, logoHtml, wordmark, facLink: (f) => facLink(f) });
+  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, fresh, img, okImg, logoHtml, wordmark, T: (k) => T(k), STK: (n) => STK(n), findP: (id) => findP(id), forDev: (d) => forDev(d), repIc: (p) => repIc(p), facLink: (f) => facLink(f) });
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -196,51 +196,66 @@
         <input id="c-web" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
         <input id="c-name" placeholder="Tu nombre" autocomplete="name" maxlength="60" aria-label="Tu nombre" value="${esc(TF._cname || '')}">
         <textarea id="c-note" placeholder="Notas (modelo de tu celular, color, hora para recoger…)" aria-label="Notas" maxlength="300" style="min-height:64px">${esc(TF._cnote || '')}</textarea>
-        <button class="btn block" data-a="send-order">${ic('wa')} Enviar pedido por WhatsApp</button>
+        <a class="btn block" data-a="send-order" href="${esc(waUrl('Hola, quiero hacer un pedido en ' + (S().name || 'Orange') + '.'))}" target="_blank" rel="noopener">${ic('wa')} Enviar pedido por WhatsApp</a>
         <small style="color:var(--muted)">${esc(S().texts.orderNote || '')}</small></footer>` : ''}`;
   }
   function openCart() { TF._from = document.activeElement; renderCart(); $('#ov-cart').classList.add('on'); setTimeout(() => { const b = $('#drawer header button'); if (b) b.focus({ preventScroll: true }); }, 30); }
   // cierra modal y carrito y regresa el foco a donde estaba
   function closeOv() { $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); const f = TF._privFrom || TF._from; TF._privFrom = TF._from = null; if (f && f.focus && document.contains(f)) f.focus({ preventScroll: true }); }
-  function sendOrder() {
-    if (TF.enVista && TF.enVista()) { toast('En la vista previa no se envían pedidos. Pruébalo en la página normal.'); return; }
+  // Mensaje del pedido con los precios del catálogo (el servidor los vuelve a calcular al registrarlo).
+  function orderMsg(name, note, num) {
+    const lines = TF.cart.map((i) => { const p = findP(i.id); return p ? `• ${i.q} x ${p.name} (${money(p.price)})` : ''; }).filter(Boolean).join('\n');
+    return `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.${num ? `\n*Pedido #${num}*` : ''}\n${lines}\n*Total: ${money(cartTotal())}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
+  }
+  // Un solo toque: el botón ES el enlace a WhatsApp (así iPhone y Android abren la app directo) y, en ese mismo
+  // toque, el pedido se registra en segundo plano (keepalive: termina aunque el navegador pase a WhatsApp).
+  // El pedido salió por WhatsApp pero el servidor no le dio número: pantalla honesta, sin número, y carrito vacío.
+  function sentNoNum(extra) {
+    const m = TF._lastMsg || '';
+    TF.cart = []; TF._cname = ''; TF._cnote = ''; saveCart(); updateCartBadge();
+    if (extra) DB.load(true).catch(() => {});
+    const d = $('#drawer'); if (!d) return;
+    d.innerHTML = `<header><h3>Pedido enviado</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
+      <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || '¡Listo! Tu pedido va por WhatsApp.')}</b></p><p style="color:var(--muted)">${esc((extra ? extra.trim() + ' ' : '') + (S().texts.orderWa || ''))}</p></div>
+      <footer><a class="btn-soft block" id="wa-send" target="_blank" rel="noopener" href="${esc(waUrl(m))}">${ic('wa')} ${esc(S().texts.orderRetry || '¿No se abrió? Abrir WhatsApp')}</a></footer>`;
+  }
+  function sendOrder(e, el) {
+    const stop = () => { if (e) e.preventDefault(); };
+    if (TF.enVista && TF.enVista()) { stop(); toast('En la vista previa no se envían pedidos. Pruébalo en la página normal.'); return; }
     const name = ($('#c-name').value || '').trim();
-    if (!name) { $('#c-name').focus(); toast('Escribe tu nombre para enviar el pedido'); return; }
+    if (!name) { stop(); $('#c-name').focus(); toast('Escribe tu nombre para enviar el pedido'); return; }
     const note = ($('#c-note').value || '').trim();
     const before = cartCount(); cleanCart();
-    if (!TF.cart.length || cartCount() !== before) { renderCart(); toast('Algunos productos cambiaron de disponibilidad. Revisa tu pedido.'); return; }
-    if (TF._sending) return;
+    if (!TF.cart.length || cartCount() !== before) { stop(); renderCart(); toast('Algunos productos cambiaron de disponibilidad. Revisa tu pedido.'); return; }
+    if (TF._sending) { stop(); return; }
+    const msg = orderMsg(name, note); TF._lastMsg = msg;
+    if (el) el.href = waUrl(msg); // el navegador lee el href después de este manejador: abre WhatsApp con el pedido
+    // estadística: el pedido ya va a WhatsApp aunque el servidor tarde o falle (el listener en captura vio href="#")
+    ST.add('wa', 'pedido'); ST.goal(); ST.flush();
     TF._sending = true;
-    const btn = $('[data-a="send-order"]'); if (btn) { btn.disabled = true; btn.textContent = 'Registrando pedido…'; }
-    // El servidor valida disponibilidad y calcula precios y total.
-    DB.api('/api/order', { customer: name, note, website: ($('#c-web') || {}).value || '', items: TF.cart.map((i) => ({ id: i.id, q: i.q })) }).then((o) => {
-      ST.goal();
-      const lines = o.items.map((i) => `• ${i.q} x ${i.name} (${money(i.price)})`).join('\n');
-      const msg = `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.\n*Pedido #${o.num}*\n${lines}\n*Total: ${money(o.total)}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
-      TF.cart = []; TF._cname = ''; TF._cnote = ''; saveCart(); updateCartBadge();
-      // Se muestra un botón real (el clic del cliente abre WhatsApp sin que el navegador lo bloquee).
-      $('#drawer').innerHTML = `<header><h3>Pedido #${esc(o.num)}</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
-        <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>¡Listo! Tu pedido quedó registrado.</b></p><p style="color:var(--muted)">Último paso: envíalo por WhatsApp para que te lo confirmemos.</p>
-        <div class="tot"><span>Total</span><span>${money(o.total)}</span></div></div>
-        <footer><a class="btn block" id="wa-send" target="_blank" rel="noopener" href="${esc(waUrl(msg))}">${ic('wa')} Enviar pedido por WhatsApp</a>
-        <small style="color:var(--muted)">${esc(S().texts.orderNote || '')}</small></footer>`;
-      const a = $('#wa-send'); if (a) a.focus();
-      toast(`Pedido #${o.num} registrado. Envíalo por WhatsApp.`);
-    }).catch((e) => {
-      toast(e.message);
-      // si cambió la disponibilidad, se recarga el catálogo sin caché para mostrar lo real
-      if (e.code === 'NO_DISPONIBLE') { DB.load(true).then(() => { cleanCart(); renderCart(); }); return; }
-      renderCart();
-      // límite de pedidos, sin conexión o falla del servidor: la venta no se pierde, se manda directo por WhatsApp
-      if (e.status === 429 || e.status === 0 || e.status >= 500) {
-        const ft = $('#drawer footer');
-        const lines = TF.cart.map((i) => { const p = findP(i.id); return p ? `• ${i.q} x ${p.name} (${money(p.price)})` : ''; }).filter(Boolean).join('\n');
-        const tot = TF.cart.reduce((a, i) => { const p = findP(i.id); return a + (p ? (+p.price || 0) * i.q : 0); }, 0);
-        const m = `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.\n${lines}\n*Total: ${money(tot)}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
-        if (ft && !$('#wa-fallback')) ft.insertAdjacentHTML('afterbegin', `<a class="btn block" id="wa-fallback" target="_blank" rel="noopener" href="${esc(waUrl(m))}">${ic('wa')} Enviar pedido por WhatsApp</a>`);
-      }
-    }).finally(() => { TF._sending = false; });
+    const items = TF.cart.map((i) => ({ id: i.id, q: i.q }));
+    const body = JSON.stringify({ customer: name, note, website: ($('#c-web') || {}).value || '', items });
+    const ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 15000) : 0;
+    fetch('/api/order', Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body, credentials: 'same-origin', keepalive: true }, ac ? { signal: ac.signal } : {}))
+      .then((r) => r.json().catch(() => ({})).then((j) => ({ r, j })))
+      .then(({ r, j }) => {
+        if (r.ok && j.num) {
+          const m = orderMsg(name, note, j.num);
+          TF.cart = []; TF._cname = ''; TF._cnote = ''; saveCart(); updateCartBadge();
+          $('#drawer').innerHTML = `<header><h3>Pedido #${esc(j.num)}</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
+            <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || '¡Listo! Tu pedido va por WhatsApp.')}</b></p><p style="color:var(--muted)">${esc(S().texts.orderWa || '')}</p>
+            <div class="tot"><span>Total</span><span>${money(j.total)}</span></div></div>
+            <footer><a class="btn-soft block" id="wa-send" target="_blank" rel="noopener" href="${esc(waUrl(m))}">${ic('wa')} ${esc(S().texts.orderRetry || '¿No se abrió? Abrir WhatsApp')}</a>
+            <small style="color:var(--muted)">${esc(S().texts.orderNote || '')}</small></footer>`;
+          return;
+        }
+        // el pedido ya va en camino por WhatsApp: se vacía el carrito para no mandarlo dos veces
+        sentNoNum(j.code === 'NO_DISPONIBLE' ? (j.error || '').replace(/Revisa tu pedido\.?/, '') + ' Te confirmamos por WhatsApp qué sí tenemos.' : '');
+      })
+      .catch(() => sentNoNum('')) // sin conexión o tiempo agotado: el mensaje de WhatsApp ya lleva el pedido completo
+      .finally(() => { clearTimeout(t); TF._sending = false; });
   }
+
 
   /* ---------- modal producto ---------- */
   function openProduct(id) {
@@ -302,6 +317,18 @@
     }
     return out;
   }
+  // Horario de un día (0 = domingo) en minutos: {a, b} o null si cierra o no se reconoce. Lo usa la agenda del asistente.
+  function hoursFor(d) {
+    for (const h of S().hours || []) {
+      if (!h || !String(h.d || '').trim() || !String(h.h || '').trim() || !dayIdx(h.d).has(d)) continue;
+      if (/cerrad/i.test(h.h)) return null;
+      const p = String(h.h).split(/\s*[–—]\s*|\s+-\s+|(?<=\d|m|\.)\s*-\s*(?=\d)|\s+a\s+/);
+      const a = toMin(p[0]), b = toMin(p[1]);
+      return a == null || b == null ? null : { a, b: b <= a ? 1440 : b };
+    }
+    return null;
+  }
+  TF.hoursFor = hoursFor;
   function openStatus() {
     try {
       const parts = new Intl.DateTimeFormat('en-US', { timeZone: S().tz || 'America/Mexico_City', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
@@ -652,12 +679,10 @@
   }
 
   /* asistente: la mascota abre atajos (reparar, tienda, precios, otra duda) */
+  // Asistente: el botón flotante abre el chat (js/taller.js dibuja la conversación).
   function asistente() {
-    const s = S(), hi = String((s.texts || {}).assistantHi || '').trim();
-    const [b, rest] = (() => { const m = hi.match(/^([^.!?]*[.!?])\s*(.*)$/); return m ? [m[1], m[2]] : ['', hi]; })();
-    const ops = [['#/reparacion', 'Reparar mi equipo', 0, 'diag'], ['#/tienda', 'Ver accesorios', 0, ''], [waUrl('Hola, quiero cotizar una reparación.', true), 'Cotizar reparación', 1, ''], [waUrl('Hola, quiero consultar precios de accesorios.'), 'Precios de accesorios', 1, ''], [waUrl('Hola, tengo una duda.'), 'Otra duda', 1, '']];
-    return `<div class="asis" id="asis"><div class="asis-pop" id="asis-pop" role="dialog" aria-label="Asistente de ${esc(s.name)}"><div class="asis-hd"><img src="${STK('celular')}" alt=""><div class="asis-msg">${b ? `<b>${esc(b)}</b>` : ''}${esc(rest)}</div><button type="button" class="asis-x" data-a="asis" aria-label="Cerrar asistente">${ic('x')}</button></div>
-      <div class="asis-ops">${ops.map(([h, t, ext]) => `<a href="${esc(h)}" ${ext ? 'target="_blank" rel="noopener"' : ''} data-asis-go>${esc(t)} ${ext ? ic('wa') : ic('chevR')}</a>`).join('')}</div></div>
+    const s = S();
+    return `<div class="asis" id="asis"><div class="asis-pop" id="asis-pop" role="dialog" aria-label="Asistente de ${esc(s.name)}">${TF.taller ? TF.taller.pop() : ''}</div>
       <span class="asis-peek" aria-hidden="true">¿Te ayudo?</span>
       <button type="button" class="asis-btn" data-a="asis" aria-expanded="false" aria-controls="asis-pop" aria-label="Abrir asistente"><img src="${STK('celular')}" alt=""></button></div>`;
   }
@@ -666,7 +691,8 @@
     const open = force === undefined ? !a.classList.contains('open') : force;
     a.classList.toggle('open', open); a.classList.remove('peek');
     const b = $('.asis-btn', a); if (b) b.setAttribute('aria-expanded', open);
-    if (open) { try { sessionStorage.setItem('tf_asis', '1'); } catch (e) {} const f = $('.asis-ops a', a); if (f) setTimeout(() => f.focus({ preventScroll: true }), 60); }
+    document.documentElement.classList.toggle('asis-on', open); // en celular el chat ocupa la pantalla: no se desplaza la página de atrás
+    if (open) { try { sessionStorage.setItem('tf_asis', '1'); } catch (e) {} if (TF.taller) TF.taller.opened(); }
   }
   // Saludo breve una sola vez por sesión (primera visita), nunca con movimiento reducido.
   function asisPeek() {
@@ -677,7 +703,7 @@
 
   function shell(inner, route) {
     const s = S(), tx = s.texts || {};
-    const nav = [['#/', 'Inicio', 'home'], ['#/reparacion', 'Reparación', 'reparacion'], ['#/tienda', 'Tienda', 'tienda'], ['#/novedades', 'Novedades', 'novedades'], ['#/contacto', 'Contacto', 'contacto']];
+    const nav = [['#/', 'Inicio', 'home'], ['#/reparacion', 'Reparación', 'reparacion'], ['#/tienda', 'Tienda', 'tienda'], ['#/rastreo', 'Rastreo', 'rastreo'], ['#/novedades', 'Novedades', 'novedades'], ['#/contacto', 'Contacto', 'contacto']];
     const on = (k) => (route === k || (k === 'novedades' && route === 'noticia') ? 'on' : '');
     const an = s.announce || {};
     return `<div class="progress" aria-hidden="true"><i id="prog"></i></div>
@@ -710,7 +736,7 @@
   }
 
   /* ---------- router ---------- */
-  const TITLES = { reparacion: 'Reparación', tienda: 'Tienda', novedades: 'Novedades', contacto: 'Contacto' };
+  const TITLES = { reparacion: 'Reparación', tienda: 'Tienda', novedades: 'Novedades', contacto: 'Contacto', rastreo: 'Rastrea tu equipo' };
   function route() {
     const h = location.hash || '#/';
     const app = $('#app');
@@ -738,15 +764,17 @@
       case 'novedades': page = pNovedades(); break;
       case 'contacto': page = pContacto(); break;
       case 'noticia': page = pNoticia(arg); key = 'noticia'; break;
+      case 'rastreo': page = TF.taller ? TF.taller.page(arg) : pHome(); key = TF.taller ? 'rastreo' : 'home'; break;
       default: page = pHome(); key = 'home';
     }
     app.innerHTML = shell(page, key);
     const post = key === 'noticia' && DB.data.posts.find((x) => x.id === arg);
     applySeo(post ? post.title : TITLES[key]);
+    if (key === 'rastreo' && TF.taller) TF.taller.after(arg);
     updateCartBadge(); initCarousel(); initNuevos(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
     if (TF._focusSearch) { TF._focusSearch = false; const q = $('#s-q'); if (q) setTimeout(() => q.focus({ preventScroll: true }), 650); }
     // estadística: una vista por página dibujada (no cuenta panel ni vista previa)
-    if (['home', 'reparacion', 'tienda', 'novedades', 'contacto', 'noticia'].includes(key)) { ST.visita(); ST.add('view', key); }
+    if (['home', 'reparacion', 'tienda', 'novedades', 'contacto', 'noticia', 'rastreo'].includes(key)) { ST.visita(); ST.add('view', key); }
     window.scrollTo(0, 0);
     if (TF.fx) TF.fx.page(key); else TF.setStep(4);
   }
@@ -814,7 +842,7 @@
       case 'lb-close': { const d = $('#lb'); if (d) d.close(); break; }
       case 'lb-prev': lbGo(-1); break;
       case 'lb-next': lbGo(1); break;
-      case 'send-order': sendOrder(); break;
+      case 'send-order': sendOrder(e, el); break;
       case 'cat': TF.cat = el.dataset.c; $('#tabs').innerHTML = catsHtml(true); $('#grid').innerHTML = gridHtml(true); if (TF.fx && TF.fx.grid) TF.fx.grid(); break;
       case 'car': { const tr = $('#car-track'); if (!tr || !TF._n) break; const i = Math.round(tr.scrollLeft / (tr.clientWidth + 16)); TF._go((i + Number(el.dataset.d) + TF._n) % TF._n); break; }
       case 'nw': { const tr = $('#nw-track'), c = tr && tr.firstElementChild; if (!c) break; const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (S().fx || {}).motion === false; tr.scrollBy({ left: Number(el.dataset.d) * (c.offsetWidth + 14) * (innerWidth > 900 ? 2 : 1), behavior: still ? 'auto' : 'smooth' }); break; }
@@ -909,7 +937,7 @@
       for (const [sel, k] of L) if (a.closest(sel)) return k;
       return 'otro';
     };
-    document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href^="https://wa.me"]'); if (a && !off()) { add('wa', lugar(a)); goal(); flush(); } }, true);
+    document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href^="https://wa.me"]'); if (a && !off() && a.dataset.a !== 'send-order') { /* el pedido se cuenta en sendOrder, solo si pasa las validaciones */ add('wa', lugar(a)); goal(); flush(); } }, true);
     return { add, flush, visita, goal, off };
   })();
   TF.ST = ST;

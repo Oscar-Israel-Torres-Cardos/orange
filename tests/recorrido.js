@@ -44,8 +44,14 @@ async function sitio(b, nombre, vp, extra) {
   await p.mouse.wheel(0, -600); await p.waitForTimeout(500);
   await p.click('[data-a="open-cart"]'); await p.waitForTimeout(500);
   await p.click('[data-a="send-order"]'); ok(/nombre/i.test(await p.locator('#toast').innerText()), 'pide nombre antes de enviar');
-  await p.fill('#c-name', 'Prueba'); await p.fill('#c-note', 'iPhone 13'); await p.click('[data-a="send-order"]');
+  await p.fill('#c-name', 'Prueba'); await p.fill('#c-note', 'iPhone 13');
+  // un solo toque: se abre la pestaña de WhatsApp con el pedido ya escrito (sin segundo botón)
+  await p.context().route(/https:\/\/(wa\.me|api\.whatsapp\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'whatsapp' })); // sin salir a internet
+  const [pop] = await Promise.all([p.context().waitForEvent('page', { timeout: 8000 }).catch(() => null), p.click('[data-a="send-order"]')]);
   await p.waitForSelector('#wa-send');
+  if (pop) await pop.waitForURL(/wa\.me|whatsapp/, { timeout: 8000 }).catch(() => {});
+  ok(!!pop && /wa\.me\/529994469278/.test(decodeURIComponent(pop.url())) && /Nombre: Prueba/.test(decodeURIComponent(pop.url())), 'un toque abre WhatsApp con el pedido');
+  if (pop) await pop.close().catch(() => {});
   const wa = decodeURIComponent(await p.getAttribute('#wa-send', 'href'));
   ok(/wa\.me\/529994469278/.test(wa), 'pedido va al WhatsApp de accesorios');
   ok(/Pedido #\d+/.test(wa) && /Nombre: Prueba/.test(wa) && /iPhone 13/.test(wa), 'pedido registrado con mensaje de WhatsApp');
@@ -57,9 +63,31 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')), 'abre asistente');
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
   ok(!(await p.locator('.asis').evaluate((e) => e.classList.contains('open'))), 'Esc cierra asistente');
-  await p.click('.asis-btn'); await p.click('.asis-ops a:has-text("Reparar")'); await p.waitForTimeout(1500);
-  ok(/#\/reparacion/.test(p.url()) && await p.locator('.plan').count() === 7, 'asistente → Reparación con 7 tarjetas');
-  ok((await desborde()) <= 0, 'sin desborde en Reparación');
+  // diagnóstico con el asistente (sin IA en la vista local → modo guiado) hasta registrar un folio y rastrearlo
+  await p.click('.asis-btn'); await p.waitForTimeout(300);
+  await p.click('.ch-chips .chip:has-text("Diagnosticar")'); await p.waitForTimeout(300);
+  await p.fill('#ch-in', 'Mi celular no carga'); await p.press('#ch-in', 'Enter'); await p.waitForTimeout(800);
+  ok(await p.locator('.ch-chips .chip:has-text("Celular")').count() === 1, 'sin IA sigue en modo guiado');
+  await p.click('.ch-chips .chip:has-text("Celular")'); await p.waitForTimeout(250);
+  await p.click('.ch-chips .chip:has-text("Centro de carga")'); await p.waitForTimeout(250);
+  await p.fill('#ch-in', 'Samsung A54'); await p.press('#ch-in', 'Enter'); await p.waitForTimeout(250);
+  await p.click('.ch-chips .chip:has-text("nada de eso")'); await p.waitForTimeout(400);
+  ok(await p.locator('.ch-diag').isVisible() && /Samsung/.test(await p.locator('.ch-diag').innerText()), 'diagnóstico base con el equipo');
+  await p.click('.ch-diag [data-t="agenda"]'); await p.waitForTimeout(300);
+  await p.fill('.ch-form [name="n"]', 'Prueba Folio'); await p.fill('.ch-form [name="p"]', '9991112233');
+  await p.click('.ch-times button:has-text("Paso cuando pueda")'); await p.click('.ch-form [type="submit"]'); await p.waitForTimeout(900);
+  const fol = (await p.locator('.ch-folio .fol').innerText().catch(() => '')).trim();
+  ok(/^OR-\d{4}$/.test(fol), 'registra folio desde el asistente (' + fol + ')');
+  await p.click('.ch-folio a:has-text("rastreo")'); await p.waitForTimeout(1500);
+  ok(/#\/rastreo\/[a-f0-9]{32}/.test(p.url()) && /Cita agendada/.test(await p.locator('.trk-card h2').innerText().catch(() => '')), 'rastreo por enlace muestra la etapa');
+  ok((await desborde()) <= 0, 'sin desborde en Rastreo');
+  await p.goto(URL0 + '/#/rastreo'); await p.waitForTimeout(1000);
+  await p.fill('.trk-form [name="f"]', fol.replace(/\D/g, '')); await p.fill('.trk-form [name="t"]', '0000'); await p.click('.trk-form [type="submit"]'); await p.waitForTimeout(700);
+  ok(await p.locator('.trk-err').count() === 1, 'folio con dígitos equivocados no se muestra');
+  await p.fill('.trk-form [name="t"]', '2233'); await p.click('.trk-form [type="submit"]'); await p.waitForTimeout(700);
+  ok(await p.locator('.trk-card').count() === 1, 'rastreo con folio + 4 dígitos');
+  await p.goto(URL0 + '/#/reparacion'); await p.waitForTimeout(1500);
+  ok(await p.locator('.plan').count() === 7 && (await desborde()) <= 0, 'Reparación con 7 tarjetas y sin desborde');
 
   // novedades y nota
   await p.goto(URL0 + '/#/novedades'); await p.waitForTimeout(1200);
@@ -107,6 +135,18 @@ async function panel(b) {
   ok(await p.locator('[data-f="waRepair"]').count() === 1 && await p.locator('[data-f="coords"]').count() === 1, 'ajustes con segundo WhatsApp y mapa');
   await p.goto(URL0 + '/#/admin/apariencia'); await p.waitForTimeout(1000);
   ok(await p.locator('[data-f="hero.title3"]').count() === 1 && await p.locator('[data-f="texts.assistantHi"]').count() === 1, 'apariencia con campos nuevos');
+  // taller: los folios del asistente llegan al tablero y el avance se ve en el rastreo del cliente
+  await p.goto(URL0 + '/#/admin/taller'); await p.waitForTimeout(900);
+  ok(await p.locator('.rcard').count() >= 1, 'folios del asistente en el tablero del taller');
+  const [rid, tok] = await p.evaluate(() => { const r = window.TF.DB.data.repairs[0] || {}; return [r.id, r.token]; });
+  await p.locator('.rc-next').first().click(); await p.waitForTimeout(700);
+  await p.goto(URL0 + '/#/admin/taller/' + rid); await p.waitForTimeout(600);
+  await p.fill('#r-quote', '850'); await p.fill('#r-final', 'Centro de carga dañado'); await p.click('[data-a="adm-rep-save"]'); await p.waitForTimeout(700);
+  const pub = await p.evaluate((t) => fetch('/api/taller', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rastrear', token: t }) }).then((r) => r.json()), tok);
+  ok(pub.status === 'recibido' && pub.quote === 850, 'el cliente ve la etapa y la cotización del técnico');
+  await p.goto(URL0 + '/#/admin/taller/avisos'); await p.waitForTimeout(600);
+  await p.click('[data-a="adm-nt-add"]'); await p.fill('.n-phone', '529991234567'); await p.fill('.n-key', '123456'); await p.click('[data-a="adm-nt-save"]'); await p.waitForTimeout(600);
+  ok(/•••••56/.test(await p.locator('.n-key').getAttribute('placeholder')), 'avisos guardados sin mostrar la clave');
   ok(!errs.length, 'panel sin errores' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
 }

@@ -9,6 +9,12 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 // mismos encabezados que en producción (vercel.json → «/(.*)»), para que la prueba detecte si la CSP bloquea algo
 const HDRS = Object.assign({}, ...((require('../vercel.json').headers || []).filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => ({ [h.key]: h.value }))));
 let num = 100; const ORD = [];
+// taller simulado en memoria (folios, rastreo, avisos). IA=1 simula respuestas del asistente; sin IA=1, modo guiado.
+let rnum = 41; const REP = []; let NOTIFY = [];
+const folio = (n) => 'OR-' + String(n).padStart(4, '0');
+const pub = (r) => ({ folio: folio(r.num), name: r.customer.split(/\s+/)[0], device: r.device, issue: r.issue, status: r.status, history: r.history, appt: r.appt, apptOk: r.apptOk, finalDiag: r.finalDiag || '', quote: r.quote == null ? null : r.quote, quoteNote: r.quoteNote || '', eta: r.eta || null, date: r.date, updated: r.updated, base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null });
+const body = (req, cb) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { let d = {}; try { d = JSON.parse(b || '{}'); } catch (e) {} cb(d); }); };
+const jsend = (res, st, o) => { res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/api/site') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(DEF)); }
@@ -28,7 +34,16 @@ http.createServer((req, res) => {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
       let d = {}; try { d = JSON.parse(b || '{}'); } catch (e) {} const ok = (o) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
       if (!/vl_admin=1/.test(req.headers.cookie || '')) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Inicia sesión' })); }
-      if (d.action === 'data' || d.action === 'backup') return ok(Object.assign({}, DEF, { orders: ORD, sales: [] }));
+      if (d.action === 'data' || d.action === 'backup') return ok(Object.assign({}, DEF, { orders: ORD, sales: [], repairs: REP }));
+      if (d.action === 'repairSave') { const x = d.repair || {}; const now = new Date().toISOString(); let r = x.id && REP.find((y) => y.id === x.id);
+        if (x.quote === '' || x.quote == null) x.quote = null; else x.quote = Number(x.quote);
+        if (r) Object.assign(r, x, { updated: now }); else { r = Object.assign({ id: 'r' + (++rnum), num: rnum, folio: folio(rnum), token: require('crypto').randomBytes(16).toString('hex'), status: x.status || 'recibido', history: [{ s: x.status || 'recibido', at: now, note: '' }], channel: 'mostrador', date: now, updated: now, ai: null }, x, { id: 'r' + rnum }); REP.unshift(r); }
+        return ok({ repair: r }); }
+      if (d.action === 'repairStage') { const r = REP.find((y) => y.id === d.id); if (!r) return ok({ error: 'no' }); r.status = d.status; r.history = r.history.concat([{ s: d.status, at: new Date().toISOString(), note: d.note || '' }]); if (d.status !== 'agendado') r.apptOk = true; return ok({ repair: r }); }
+      if (d.action === 'repairDel') { const i = REP.findIndex((y) => y.id === d.id); if (i >= 0) REP.splice(i, 1); return ok({ ok: true }); }
+      if (d.action === 'notifyGet') return ok({ list: NOTIFY.map((x) => ({ name: x.name, phone: x.phone, on: x.on, hasKey: true, keyEnd: String(x.key).slice(-2) })) });
+      if (d.action === 'notifySave') { NOTIFY = (d.list || []).map((x) => Object.assign({}, x, { key: x.key || '123456' })); return ok({ ok: true, list: NOTIFY.map((x) => ({ name: x.name, phone: x.phone, on: x.on !== false, hasKey: true, keyEnd: String(x.key).slice(-2) })) }); }
+      if (d.action === 'notifyTest') return ok({ results: NOTIFY.map((x) => ({ name: x.name || x.phone, ok: true })) });
       if (d.action === 'settings') { DEF.settings = d.settings; return ok({ ok: true, settings: d.settings }); }
       if (d.action === 'save') { const L = DEF[d.col], i = L.findIndex((x) => x.id === d.item.id); if (i >= 0) L[i] = d.item; else L.push(d.item); return ok({ ok: true, item: d.item }); }
       if (d.action === 'delete') { DEF[d.col] = DEF[d.col].filter((x) => x.id !== d.id); return ok({ ok: true }); }
@@ -36,6 +51,29 @@ http.createServer((req, res) => {
       return ok({ ok: true });
     }); return;
   }
+  if (u.pathname === '/api/asistente' && req.method === 'POST') return body(req, (d) => {
+    if (!process.env.IA) return jsend(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
+    const m = (d.messages || []).filter((x) => x.role === 'user').map((x) => x.content).join(' ').toLowerCase();
+    const listo = /iphone|samsung|xiaomi|motorola/.test(m) && /pantalla|carga|bater|micr/.test(m);
+    jsend(res, 200, listo ? { reply: 'Por lo que me cuentas, parece daño en la pantalla (display o touch). Suele quedar en 1 a 2 horas. Te recomiendo una mica templada para protegerla. ¿Agendamos tu revisión?', chips: ['Agendar revisión', 'Tengo otra duda'], products: ['x2', 'x1'],
+      diag: { type: 'Celular', brand: 'Apple', model: 'iPhone 13', issue: 'Se le rompió la pantalla', summary: 'Probable daño en display y touch por caída.', probable: ['Display roto', 'Touch dañado'], urgency: 'media', est: '1 a 2 horas', service: 'r1' }, ready: true }
+      : { reply: '¡Claro! ¿Qué equipo es y qué marca y modelo tiene?', chips: ['Celular', 'Tablet', 'Laptop'], products: [], diag: null, ready: false });
+  });
+  if (u.pathname === '/api/taller' && req.method === 'POST') return body(req, (d) => {
+    if (d.action === 'crear') {
+      const phone = String(d.phone || '').replace(/\D/g, '');
+      if (!d.customer) return jsend(res, 400, { error: 'Escribe tu nombre.' });
+      if (!/^\d{10}$/.test(phone)) return jsend(res, 400, { error: 'Escribe tu WhatsApp a 10 dígitos.' });
+      const now = new Date().toISOString();
+      const r = { id: 'r' + (++rnum), num: rnum, folio: folio(rnum), token: require('crypto').randomBytes(16).toString('hex'), customer: d.customer, phone, device: d.device || {}, issue: d.issue || '', ai: d.ai || null, appt: d.appt || null, apptOk: false, status: 'agendado', history: [{ s: 'agendado', at: now, note: '' }], finalDiag: '', quote: null, quoteNote: '', eta: null, notes: '', channel: 'asistente', date: now, updated: now };
+      REP.unshift(r); return jsend(res, 200, { folio: folio(r.num), token: r.token });
+    }
+    if (d.action === 'rastrear') {
+      const r = d.token ? REP.find((x) => x.token === d.token) : REP.find((x) => x.num === Number(String(d.folio || '').replace(/\D/g, '')) && x.phone.slice(-4) === String(d.tel || ''));
+      return r ? jsend(res, 200, pub(r)) : jsend(res, 404, { error: 'No encontramos ese folio con esos datos. Revisa el folio y los 4 dígitos.' });
+    }
+    jsend(res, 400, { error: 'Acción no válida' });
+  });
   if (u.pathname === '/api/order' && req.method === 'POST') {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
       let d = {}; try { d = JSON.parse(b || '{}'); } catch (e) {}

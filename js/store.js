@@ -49,7 +49,7 @@
       }
       d.settings = merge(DEF.settings, raw);
       d.categories = d.settings.categories;
-      for (const k of ['posts', 'plans', 'products', 'facilities', 'trainers', 'orders', 'sales']) d[k] = d[k] || [];
+      for (const k of ['posts', 'plans', 'products', 'facilities', 'trainers', 'orders', 'sales', 'repairs']) d[k] = d[k] || [];
       return d;
     },
     // fresh = saltar la caché del CDN (después de guardar en el panel o si cambió la disponibilidad)
