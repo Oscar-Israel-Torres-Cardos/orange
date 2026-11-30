@@ -78,8 +78,9 @@
   function diagCard(d) {
     if (!d) return '';
     const urg = { alta: 'Urgente', media: 'Pronto', baja: 'Sin prisa' }[d.urgency];
-    return `<div class="ch-diag"><span class="ch-k">${ic('search')} Diagnóstico base</span>
-      <b>${esc([d.type, d.brand, d.model].filter(Boolean).join(' · '))}</b>
+    const falla = String(d.issue || '').split(' · ')[0].slice(0, 70);
+    return `<div class="ch-diag"><span class="ch-k">${ic('search')} Tu diagnóstico</span>
+      <b>${esc([d.type, d.brand, d.model].filter(Boolean).join(' · '))}</b>${falla && !String(d.summary || '').toLowerCase().startsWith(falla.toLowerCase()) ? `<p class="ch-falla">${esc(falla)}</p>` : ''}
       ${d.summary ? `<p>${esc(d.summary)}</p>` : ''}
       ${(d.probable || []).length ? `<p class="ch-sub">Causas probables</p><ul>${d.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${(d.checks || []).length ? `<p class="ch-sub">En el taller se revisa</p><ul>${d.checks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -148,9 +149,25 @@
     const live = $('#ch-live'), lastB = C.m[C.m.length - 1];
     if (live) live.textContent = C.busy ? 'Escribiendo…' : prev !== shown && lastB && lastB.r === 'b' ? (lastB.t || (lastB.folio ? 'Folio ' + lastB.folio + ' registrado' : '')) : live.textContent;
     const inp = $('#ch-in'); if (inp) { inp.placeholder = C.mode === 'guiado' && C.g.step === 'model' ? 'Ej. Samsung A54, iPhone 13…' : 'Escribe tu mensaje…'; }
-    if (scroll !== false) requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    box.insertAdjacentHTML('beforeend', '<button type="button" class="ch-more" data-t="ch-more" tabindex="-1" aria-hidden="true" aria-label="Ver lo de abajo" title="Ver lo de abajo">' + ic('arrow') + '</button>');
+    if (scroll !== false) requestAnimationFrame(() => {
+      // Respuesta nueva del asistente más alta que la ventana del chat (diagnóstico, folio, productos): se muestra desde su
+      // inicio, como ChatGPT o Claude, para que se lea el diagnóstico y no solo el botón del final. Lo corto baja al final.
+      const msgs = box.querySelectorAll(':scope > .ch-m'), first = prev < shown ? [...msgs].slice(prev).find((el) => el.classList.contains('b') && !el.classList.contains('typing')) : null;
+      const top = first ? first.offsetTop - 12 : 0;
+      if (first && box.scrollHeight - top > box.clientHeight) box.scrollTo({ top, behavior: reduce() ? 'auto' : 'smooth' });
+      else box.scrollTop = box.scrollHeight;
+      moreBtn();
+    });
     save();
   }
+  // pastilla «Ver lo de abajo»: aparece mientras quede contenido sin ver debajo
+  function moreBtn() {
+    const box = $('#ch-list'), b = box && $('.ch-more', box); if (!b) return;
+    const on = box.scrollHeight - box.scrollTop - box.clientHeight > 48;
+    b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; b.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+  document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'ch-list') moreBtn(); }, true);
 
   // ---- modo IA ----
   async function ask(text) {
@@ -495,6 +512,7 @@
       case 'close': close(); break;
       case 'asis-from': openWith(el.dataset.dev, el.dataset.id); break;
       case 'refresh': if (last) track(last.q); break;
+      case 'ch-more': { const box = $('#ch-list'); if (box) box.scrollTo({ top: box.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' }); if (document.activeElement === el) { const i = $('#ch-in'); if (i) i.focus({ preventScroll: true }); } break; } // el botón se oculta: el foco pasa a escribir
     }
   });
   // grupos de día y hora: flechas eligen la opción anterior/siguiente (patrón de radiogroup) y el foco la sigue

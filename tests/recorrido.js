@@ -94,7 +94,7 @@ async function sitio(b, nombre, vp, extra) {
   await p.click('.ch-times button:has-text("Paso cuando pueda")'); await p.click('.ch-form [type="submit"]'); await p.waitForTimeout(900);
   const fol = (await p.locator('.ch-folio .fol').innerText().catch(() => '')).trim();
   ok(/^OR-\d{4}$/.test(fol), 'registra folio desde el asistente (' + fol + ')');
-  ok(await p.locator('.ch-m:last-child .ch-prods').count() === 1 && await p.locator('#ch-list .ch-prods').count() === 1, 'productos sugeridos solo al final, después del folio');
+  ok(await p.locator('#ch-list > .ch-m:last-of-type .ch-prods').count() === 1 && await p.locator('#ch-list .ch-prods').count() === 1, 'productos sugeridos solo al final, después del folio');
   await p.click('.ch-folio a:has-text("rastreo")'); await p.waitForTimeout(1500);
   ok(/#\/rastreo\/[a-f0-9]{32}/.test(p.url()) && /Aún no recibimos/.test(await p.locator('.trk-card h2').innerText().catch(() => '')) && await p.locator('.trk-tl').count() === 0, 'la cita no se rastrea: avisa que se activa al dejar el equipo');
   ok((await desborde()) <= 0, 'sin desborde en Rastreo');
