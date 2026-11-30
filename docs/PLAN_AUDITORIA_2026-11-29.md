@@ -50,3 +50,14 @@ QA-17/18 etiquetas y flechas · búsqueda que ofrece WhatsApp con el modelo escr
 ## Pendiente del dueño (no se inventa)
 Garantía · ¿se usa el 999 433 3042? · ¿hay envíos? · fotos reales de productos y fachada · reseñas para el bloque de confianza ·
 quitar los ejemplos de la base en producción (Panel → «Quitar ejemplos») al publicar.
+
+## Resultado (30-nov-2026)
+- Publicado en producción (https://orange-cell.vercel.app): commits a98b39a (servidor, asistente, datos), c4783ee (dominio
+  canónico) y d39ea32 (interfaz). Base de producción: 8 productos y 3 publicaciones de ejemplo borrados (quedan los 10
+  productos reales de la dueña), horario 10:00–21:30, 4 servicios nuevos.
+- QA independiente: 3 rondas → **APROBADO**. Cliente: visto bueno (su «Debe» pendiente, botón fijo de WhatsApp, resuelto).
+- `tests/recorrido.js`: «Todo bien» en 1440 px, 390 px, movimiento reducido y panel.
+- Pendientes no bloqueantes: restaurar respaldo no recupera folios (QA-03); la intro aún espera a `/api/site` (QA-05);
+  rutas con `#` (solo la portada se indexa, QA-21); «Salir» del panel no invalida el token (QA-10); estadísticas
+  inflables (QA-11/12); la búsqueda no entiende «funda A32» si el producto no dice el modelo; texto de la portada de
+  Reparación sin «batería» (se cambia en el panel); garantía, envíos y el 999 433 3042 siguen por confirmar con la dueña.
