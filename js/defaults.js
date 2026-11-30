@@ -77,12 +77,6 @@
         "btn1": "Cotiza tu reparación",
         "btn2": "Ver tienda",
         "floats": ["assets/flota/celular.webp", "assets/flota/audifonos-tws.webp", "assets/flota/camara.webp", "assets/flota/bocina.webp", "assets/flota/audifonos.webp"],
-        "pills": [
-          "Servicio técnico|Hasta nivel componente",
-          "Cotiza por WhatsApp|Sin llamadas, sin vueltas",
-          "Tarjeta y transferencia|Formas de pago",
-          "En Acanceh|Calle 21 x 26 y 28"
-        ],
         "video": "",
         "videoMobile": ""
       },

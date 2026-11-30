@@ -1138,15 +1138,6 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 /* PC: el paso 1 empieza cuando el celular ya está completo en pantalla */
 @media (min-width:961px){.proc-phone-wrap.v2~.steps{padding-top:clamp(120px,22vh,220px)}}
 
-/* ===================== Cinta con datos breves (antes eran fichas bajo la portada) ===================== */
-.ticker .tk-info{display:inline-flex;align-items:center;gap:10px;margin:0 8px;padding:8px 16px 8px 8px;border-radius:999px;background:rgba(11,11,13,.88);color:var(--text);font-family:var(--f-body);font-weight:500;font-size:14px;letter-spacing:0;line-height:1.15}
-.ticker .tk-info em{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--glow);flex:none}
-.ticker .tk-info em .ico{width:17px;height:17px}
-.ticker .tk-info b{font-family:var(--f-display);font-weight:800;font-size:16px}
-.ticker .tk-info small{font-size:13px;color:var(--muted)}
-.ticker .tk-info b+small::before{content:"·";margin:0 7px 0 1px;color:var(--accent)}
-@media (max-width:640px){.ticker .tk-info{padding:6px 12px 6px 6px;font-size:12px}.ticker .tk-info em{width:26px;height:26px}.ticker .tk-info b{font-size:13px}.ticker .tk-info small{font-size:11px}}
-
 /* ===================== Anuncio del asistente inteligente (portada) ===================== */
 .ap-card{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(28px,5vw,64px);border-radius:calc(var(--r) * 2);background:radial-gradient(120% 120% at 100% 0%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 55%),radial-gradient(80% 90% at 0% 100%,rgba(91,61,245,.22),transparent 60%),var(--s1,#141416);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent),0 40px 90px -40px color-mix(in srgb,var(--accent) 70%,transparent)}
 .ap-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
@@ -1178,23 +1169,9 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 }
 @media (max-width:640px){.ap-msg{font-size:13px}.ap-art{min-height:270px}}
 
-/* lista de datos breves: oculta (solo lectores de pantalla) mientras la cinta se mueve; sin animaciones se ve como fila de fichas */
-.tk-list{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;list-style:none}
-.tk-list li .ico{display:none}
-.no-fx .tk-list{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:var(--maxw);margin:28px auto 0;padding:0 16px}
-.no-fx .tk-list li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;background:var(--s2);font-size:14px}
-.no-fx .tk-list li .ico{display:block;width:28px;height:28px;padding:6px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--glow)}
-.no-fx .tk-list li span{color:var(--muted)}
-.no-fx .tk-list li b+span::before{content:"·";margin:0 6px 0 0;color:var(--accent)}
-.no-fx .ticker.info{display:none}
-@media (prefers-reduced-motion:reduce){
-  .tk-list{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none;white-space:normal;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:var(--maxw);margin:28px auto 0;padding:0 16px}
-  .tk-list li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;background:var(--s2);font-size:14px}
-  .tk-list li .ico{display:block;width:28px;height:28px;padding:6px;border-radius:50%;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--glow)}
-  .tk-list li span{color:var(--muted)}
-  .tk-list li b+span::before{content:"·";margin:0 6px 0 0;color:var(--accent)}
-  .ticker.info{display:none}
-}
 /* sin animaciones: el anuncio muestra el chat completo y el celular del proceso cambia sin transición */
 .no-fx .ap-card.ap-wait .ap-msg{opacity:1;transform:none}
 .no-fx .pp.v2 *,.no-fx .pp.v2 *::after{transition:none!important}
+/* el borde verde de «listo» sigue la misma curva que las capas del celular (15cqw), en cualquier tamaño */
+.pp.v2 .pp-glow{inset:-2px;border-radius:calc(15cqw + 2px)}
+.pp.v2[data-step="4"] .x-back{box-shadow:0 14cqw 26cqw -10cqw rgba(0,0,0,.8),inset 0 0 0 1.5px rgba(255,255,255,.12)}

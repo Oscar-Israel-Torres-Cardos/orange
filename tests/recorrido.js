@@ -19,9 +19,9 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('.hero-mascot').isVisible(), 'mascota visible');
   ok((await desborde()) <= 0, 'sin desborde horizontal en inicio');
 
-  // portada: «Lo nuevo» va justo debajo de la portada, las fichas ya no están (pasaron a la cinta) y el anuncio abre el asistente
+  // portada: «Lo nuevo» va justo debajo de la portada, las fichas ya no están (sus datos se escriben en la cinta) y el anuncio abre el asistente
   ok(await p.evaluate(() => { const h = document.querySelector('.hero'); const n = h && h.nextElementSibling; return !!n && n.id === 'lo-nuevo'; }), '«Lo nuevo» debajo de la portada');
-  ok(await p.locator('.hero .feats').count() === 0 && await p.locator('.ticker.info .tk-info').count() >= 4, 'datos breves en la cinta, no en fichas');
+  ok(await p.locator('.hero .feats').count() === 0 && await p.locator('.tk-info, .tk-list').count() === 0, 'sin fichas: los datos breves se escriben en la cinta');
   ok(await p.locator('#diagnostico').count() === 0, 'sin cotizador en el inicio');
   await p.locator('#asistente-nuevo').scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
   await p.click('[data-a="asis-go"]'); await p.waitForTimeout(500);

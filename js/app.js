@@ -379,8 +379,6 @@
   }
 
   /* portada: título en 3 renglones, mascota con mosaicos flotantes y distintivos */
-  // iconos de los distintivos, en el orden de defaults (servicio · WhatsApp · pago · ubicación); ninguno sugiere envíos
-  const FEAT_IC = ['wrench', 'wa', 'card', 'pin', 'spark'];
   function hero() {
     const s = S(), h = s.hero || {}, st = openStatus();
     const checks = (h.checks || []).filter(Boolean).slice(0, 4);
@@ -402,22 +400,15 @@
     </section>`;
   }
   // Cinta en movimiento con palabras de marca (editable). Se duplica para que el ciclo no tenga cortes.
-  // Con info, entre las palabras se intercalan los datos breves (las antiguas fichas de la portada: «Título|texto»).
-  function ticker(alt, info) {
-    const w = (S().marquee || []).filter(Boolean).map((x) => `<span>${esc(x)}</span>`);
-    const pills = info ? ((S().hero || {}).pills || []).filter(Boolean).slice(0, 4).map(two) : [];
-    const d = pills.map(([a, b], i) => `<span class="tk-info"><em>${ic(FEAT_IC[i])}</em><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</span>`);
-    if (!w.length && !d.length) return '';
-    const items = []; const per = d.length ? Math.max(1, Math.round(w.length / d.length)) : 0;
-    w.forEach((x, i) => { items.push(x); if (per && (i + 1) % per === 0 && d.length) items.push(d.shift()); });
-    items.push(...d);
-    const run = items.map((x) => `${x}<i>${ic('spark')}</i>`).join('');
-    // misma velocidad aunque haya más elementos (la animación recorre un porcentaje fijo del ancho)
-    const dur = Math.max(38, Math.round(38 * (items.length + (d.length ? 3 : 0)) / 9));
-    // la cinta es decorativa (aria-hidden); los datos breves también van en una lista real: la leen los lectores de
-    // pantalla y, sin animaciones (o con «reducir movimiento»), se muestra como fila de fichas en lugar de la cinta detenida
-    const list = info && pills.length ? `<ul class="tk-list">${pills.map(([a, b], i) => `<li>${ic(FEAT_IC[i])}<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</li>`).join('')}</ul>` : '';
-    return list + `<div class="ticker${alt ? ' alt' : ''}${info ? ' info' : ''}" aria-hidden="true"><div class="ticker-skew"><div class="ticker-track" style="animation-duration:${dur}s">${run}${run}${run}${run}</div></div></div>`;
+  // Cinta en movimiento con palabras y datos breves de marca (editable en Apariencia › Cinta y cifras).
+  // Se duplica para que el ciclo no tenga cortes.
+  function ticker(alt) {
+    const w = (S().marquee || []).filter(Boolean);
+    if (!w.length) return '';
+    const run = w.map((x) => `<span>${esc(x)}</span><i>${ic('spark')}</i>`).join('');
+    // misma velocidad aunque haya más frases (la animación recorre un porcentaje fijo del ancho)
+    const dur = Math.max(38, Math.round(38 * w.length / 9));
+    return `<div class="ticker${alt ? ' alt' : ''}" aria-hidden="true"><div class="ticker-skew"><div class="ticker-track" style="animation-duration:${dur}s">${run}${run}${run}${run}</div></div></div>`;
   }
 
   /* anuncio del asistente inteligente (en la portada, en lugar del cotizador): lo presenta como novedad e invita a usarlo */
@@ -839,7 +830,7 @@
   function pHome() {
     const sc = S().sections;
     // portada → «Lo nuevo» (venta) → anuncio del asistente → cinta con datos breves → proceso; confianza y ubicación antes del llamado final
-    return hero() + (sc.nuevos !== false ? secNuevos() : '') + (sc.asisPromo !== false ? secAsisPromo() : '') + ticker(false, true) + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + (sc.novedades ? secNovedades() : '') + cta();
+    return hero() + (sc.nuevos !== false ? secNuevos() : '') + (sc.asisPromo !== false ? secAsisPromo() : '') + ticker() + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + (sc.novedades ? secNovedades() : '') + cta();
   }
   const pReparacion = () => pageHead('pagePlanes') + secDiag() + secProceso() + secPlanes(true) + secInstalaciones() + secEntrenadores() + cta();
   const pTienda = () => pageHead('pageTienda') + secTienda(true) + cta();
@@ -1170,7 +1161,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=5'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=6'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }
