@@ -51,9 +51,10 @@ module.exports = async (req, res) => {
       }
       const ok = await db`select rate_hit('folio', ${ip}, 5, 60) as ok`;
       if (!ok[0].ok) return send(res, 429, { error: 'Ya registraste varios equipos seguidos. Escríbenos por WhatsApp y te ayudamos.' });
-      // tope global (30 folios por hora entre todos): protege el panel y los avisos por WhatsApp de un abuso desde muchas conexiones
-      const okG = await db`select rate_hit('folio-global', 'global', 30, 60) as ok`;
-      if (!okG[0].ok) return send(res, 429, { error: 'Estamos recibiendo muchos registros. Escríbenos por WhatsApp y te ayudamos.' });
+      // tope global contra abuso desde muchas conexiones: 60 folios GUARDADOS en la última hora (cuentan los reales, no los
+      // intentos). Un taller de pueblo registra unos pocos al día: nunca estorba al uso normal.
+      const recent = await db`select count(*)::int as n from repairs where created_at > now() - interval '60 minutes'`;
+      if (recent[0].n >= 60) return send(res, 429, { error: 'Estamos recibiendo muchos registros. Escríbenos por WhatsApp y te ayudamos.' });
       const ai = cleanAi(b.ai);
       const hist = JSON.stringify([{ s: 'agendado', at: new Date().toISOString(), note: '' }]);
       const r = await db`insert into repairs (customer, phone, device, issue, ai, appt, history, ip_hash)

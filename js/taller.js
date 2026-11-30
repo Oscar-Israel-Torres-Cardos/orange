@@ -116,9 +116,9 @@
       <label>Tu nombre<input name="n" maxlength="60" autocomplete="name" required value="${esc(A.n || '')}"></label>
       <label>Tu WhatsApp (10 dígitos)<input name="p" inputmode="numeric" autocomplete="tel-national" maxlength="14" required value="${esc(A.p || '')}"></label>
       ${sl.length ? `<p class="ch-sub">¿Cuándo traes tu equipo?</p>
-      <div class="ch-days" role="radiogroup" aria-label="Día">${sl.map((d, i) => `<button type="button" role="radio" aria-checked="${i === A.day}" data-t="ag-day" data-v="${i}">${esc(d.label)}</button>`).join('')}</div>
-      <div class="ch-times" role="radiogroup" aria-label="Hora">${day ? day.times.map((t) => `<button type="button" role="radio" aria-checked="${A.t === t.iso}" data-t="ag-time" data-v="${t.iso}">${hhmm(t.m)}</button>`).join('') : ''}
-        <button type="button" role="radio" aria-checked="${A.t === 'libre'}" data-t="ag-time" data-v="libre">Paso cuando pueda</button></div>` : ''}
+      <div class="ch-days" role="radiogroup" aria-label="Día">${sl.map((d, i) => `<button type="button" role="radio" aria-checked="${i === A.day}" tabindex="${i === A.day ? 0 : -1}" data-t="ag-day" data-v="${i}">${esc(d.label)}</button>`).join('')}</div>
+      <div class="ch-times" role="radiogroup" aria-label="Hora">${day ? day.times.map((t, k) => `<button type="button" role="radio" aria-checked="${A.t === t.iso}" tabindex="${A.t === t.iso || (!A.t && k === 0) ? 0 : -1}" data-t="ag-time" data-v="${t.iso}">${hhmm(t.m)}</button>`).join('') : ''}
+        <button type="button" role="radio" aria-checked="${A.t === 'libre'}" tabindex="${A.t === 'libre' || (!A.t && !(day && day.times.length)) ? 0 : -1}" data-t="ag-time" data-v="libre">Paso cuando pueda</button></div>` : ''}
       <button class="btn block" type="submit">${ic('check')} Registrar mi folio</button></form>`;
   }
   function folioCard(m) {
@@ -272,7 +272,7 @@
   // Siguiente pregunta según lo que ya se sabe (equipo → familia → síntoma → modelo → golpe/agua → resultado)
   function nextStep() {
     // si preguntó el precio, cada pregunta del diagnóstico ofrece también cotizar por WhatsApp
-    const g = C.g, bot = (t, ch, ex) => botQ(t, (ch || []).concat(g.precio && !(ch || []).some((c) => c.a === 'wa') ? [{ t: 'Cotizar por WhatsApp', a: 'wa' }] : []), ex);
+    const g = C.g, bot = (t, ch, ex) => botQ(t, (ch || []).concat((g.precio || g.safety) && !(ch || []).some((c) => c.a === 'wa') ? [{ t: g.precio ? 'Cotizar por WhatsApp' : 'Hablar por WhatsApp', a: 'wa' }] : []), ex);
     if (g.rule6) { bot('En ese caso (equipo en garantía de fábrica o que pudo ser reportado) el técnico tiene que valorarlo antes de recibirlo. Escríbele por WhatsApp y te dice qué procede.', [{ t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Empezar otra consulta', a: 'new' }]); g.step = 'done'; return; }
     if (!g.dev) { bot('¿Qué equipo es?', devChips()); g.step = 'dev'; return; }
     if (!g.fam) { bot('¿Qué tipo de falla tiene?', fams(g.dev).map((f) => ({ t: (META[f.id] || {}).t || f.t, a: 'g-fam', v: f.id })).concat([{ t: 'Otra falla', a: 'g-fam', v: 'otro' }])); g.step = 'fam'; return; }
@@ -318,7 +318,7 @@
     if (!g.hit && k.hit) g.hit = k.hit;
     const nuevo = k.fam && (!g.fam || ['dev', 'fam', 'row', 'done'].includes(g.step));
     if (nuevo) { g.fam = g.dev === 'Laptop' && k.fam !== '8.3' ? '8.3' : k.fam; g.row = g.fam === k.fam ? k.row : null; }
-    g.note = [g.note, text].filter(Boolean).join(' · ').slice(0, 300);
+    if (!(k.model && !k.fam && g.step === 'model') && !(k.model && !k.fam && ['fam', 'row'].includes(g.step))) g.note = [g.note, text].filter(Boolean).join(' · ').slice(0, 300);
     // 4) pregunta frecuente: se responde y, si además habló de una falla, se sigue con el diagnóstico
     if (ans) {
       const acc = ACC.test(nrm(text)) ? prodsFor([], text) : [], pide = PIDE.test(text) || /^Te dejo lo que tenemos/.test(ans);
@@ -451,8 +451,8 @@
     ].filter(Boolean);
     return `<article class="trk-card st-${esc(r.status)}" data-r>
       ${top(done ? 'Entregado' : stLbl(r.status), lower(done ? '¡gracias por tu confianza!' : stSub(r.status)), done ? 'spark' : ST_IC[r.status] || 'clock', done ? 'corazon' : ST_M[r.status] || 'celular')}
-      <ol class="trk-tl" aria-label="Avance de tu reparación">${CLIENT.map((s, i) => { const h = hist(s), st = i < cur ? 'done' : i === cur ? 'on' : '';
-        return `<li class="${st}"${i === cur ? ' aria-current="step"' : ''}><span class="dotc">${i < cur ? ic('check') : ic(ST_IC[s])}</span><div><b>${esc(stLbl(s))}</b>${h && st ? `<span>${esc(fmt(h.at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</span>` : ''}${h && h.note && st ? `<p>${esc(h.note)}</p>` : ''}</div></li>`; }).join('')}</ol>
+      <ol class="trk-tl" aria-label="Avance de tu reparación">${CLIENT.map((s, i) => { const h = hist(s), st = i < cur ? (h || i === 0 ? 'done' : 'skip') : i === cur ? 'on' : '';
+        return `<li class="${st}"${i === cur ? ' aria-current="step"' : ''}><span class="dotc">${st === 'done' ? ic('check') : ic(ST_IC[s])}</span><div><b>${esc(stLbl(s))}${st === 'skip' ? '<span class="sr-only"> (no fue necesaria)</span>' : ''}</b>${h && st && st !== 'skip' ? `<span>${esc(fmt(h.at, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</span>` : ''}${h && h.note && st && st !== 'skip' ? `<p>${esc(h.note)}</p>` : ''}</div></li>`; }).join('')}</ol>
       ${info.length ? `<div class="trk-info">${info.map(([i, k, v]) => `<div><span>${i} ${esc(k)}</span><p>${esc(v)}</p></div>`).join('')}</div>` : ''}
       <div class="trk-ctas">${wa}<button type="button" class="btn-soft" data-t="refresh">${ic('arrow')} Actualizar</button></div>
       <p class="trk-upd mono">Actualizado ${esc(fmt(r.updated || r.date, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p></article>`;
@@ -496,6 +496,19 @@
       case 'asis-from': openWith(el.dataset.dev, el.dataset.id); break;
       case 'refresh': if (last) track(last.q); break;
     }
+  });
+  // grupos de día y hora: flechas eligen la opción anterior/siguiente (patrón de radiogroup) y el foco la sigue
+  document.addEventListener('keydown', (e) => {
+    const el = e.target.closest && e.target.closest('.ch-days [role="radio"], .ch-times [role="radio"]'); if (!el) return;
+    const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], end = { Home: 'first', End: 'last' }[e.key];
+    if (!dir && !end) return;
+    e.preventDefault();
+    const all = [...el.parentElement.querySelectorAll('[role="radio"]')], i = all.indexOf(el);
+    const nx = end === 'first' ? all[0] : end === 'last' ? all[all.length - 1] : all[(i + dir + all.length) % all.length];
+    const t = nx.dataset.t, v = nx.dataset.v;
+    if (t === 'ag-day') { C.ag.day = +v; C.ag.t = ''; } else C.ag.t = v;
+    keepForm(); paint(false);
+    const again = $(`.ch-form [data-t="${t}"][data-v="${v}"]`); if (again) again.focus({ preventScroll: true });
   });
   // guarda lo escrito en la agenda antes de volver a dibujarla
   function keepForm() { const f = $('.ch-form'); if (f && C.ag) { C.ag.n = f.n.value; C.ag.p = f.p.value; } }

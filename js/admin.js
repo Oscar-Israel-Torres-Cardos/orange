@@ -558,7 +558,11 @@
       ${panel('Base de conocimiento del asistente', F(['taller.kb', 'Lo que el asistente debe saber de tu taller', 'textarea', 'full', 'Preguntas frecuentes con su respuesta, precios aproximados por modelo, tiempos, garantía, políticas, marcas que no trabajan… Escríbelo como se lo explicarías a un empleado nuevo (máximo 12,000 caracteres). Solo lo usa el asistente con IA.']), '')}
       ${panel('Asistente, folios y rastreo', [['texts.asisAsk', 'Invitación del asistente (después del saludo)', 'text', 'full'], ['texts.asisCta', 'Botón de la sección de diagnóstico', 'text'], ['texts.chatNew', 'Botón «nueva conversación»', 'text'], ['texts.asisCtaNote', 'Nota bajo el botón de diagnóstico', 'text', 'full'], ['texts.chatAgain', 'Opción después de registrar el folio', 'text'], ['texts.chatSug', 'Sugerencia de productos al terminar de agendar', 'text', 'full'], ['texts.trkWait', 'Rastreo de una cita · título', 'text'], ['texts.trkWaitSub', 'Rastreo de una cita · texto', 'text', 'full'], ['texts.asisDisclaimer', 'Aviso bajo el diagnóstico base', 'text', 'full'], ['texts.folioOk', 'Mensaje al registrar un folio', 'text', 'full'],
         ['texts.rastreo.k', 'Rastreo · texto pequeño', 'text'], ['texts.rastreo.t', 'Rastreo · título', 'text'], ['texts.rastreo.s', 'Rastreo · descripción', 'text', 'full'],
-        ['texts.orderSent', 'Pedido enviado · título', 'text'], ['texts.orderRetry', 'Pedido · botón de respaldo', 'text'], ['texts.orderWa', 'Pedido enviado · explicación', 'text', 'full']].map(F).join('')
+        ['texts.orderSent', 'Pedido enviado · título', 'text'], ['texts.orderRetry', 'Pedido · botón de respaldo', 'text'], ['texts.orderWa', 'Pedido enviado · explicación', 'text', 'full'],
+        ['texts.dgWa', 'Cotizador · botón de WhatsApp', 'text'], ['texts.closedNote', 'Nota cuando está cerrado', 'text', 'full'], ['texts.trust', 'Cifras · calificación en Google (vacío = no se muestra)', 'text', 'full'],
+        ['texts.shopAsk.t', 'Tienda sin productos · título', 'text'], ['texts.shopAsk.k', 'Tienda sin productos · campo del modelo', 'text'], ['texts.shopAsk.s', 'Tienda sin productos · texto', 'text', 'full'],
+        ['texts.shopAskMsg', 'Tienda sin productos · mensaje con modelo ({categoria}, {modelo})', 'text', 'full'], ['texts.shopAskMsgNoModel', 'Tienda sin productos · mensaje sin modelo ({categoria})', 'text', 'full'],
+        ['texts.newsEmpty.t', 'Novedades vacías · título', 'text'], ['texts.newsEmpty.s', 'Novedades vacías · texto', 'text', 'full']].map(F).join('')
         + STG.map((k, i) => `<div class="f full grp"><b>Etapa ${i + 1}</b></div>` + [[`taller.stages.${k}`, 'Nombre de la etapa', 'text'], [`taller.stageSub.${k}`, 'Lo que lee el cliente', 'text']].map(F).join('')).join(''), 'Las etapas son las del tablero del Taller y las ve el cliente en su rastreo.')}
       ${panel('Llamado final', [['cta.title', 'Título de la franja final', 'text', 'full'], ['cta.btn', 'Botón de la franja final (abre WhatsApp de reparaciones)', 'text']].map(F).join(''))}
       ${panel('Pie de página y Google', [['footer.slogan', 'Eslogan del pie de página', 'text', 'full'], ['footer.privacy', 'Aviso de privacidad', 'textarea', 'full', 'Se abre desde el pie de página. Si lo dejas vacío no se muestra. {nombre} y {direccion} se llenan solos. Revisa que el texto diga lo que de verdad hace tu negocio.'], ['seo.title', 'Título en Google y pestaña del navegador', 'text', 'full'], ['seo.description', 'Descripción en Google', 'textarea', 'full']].map(F).join('') + '<div class="f full"><button type="button" class="ab soft sm" data-a="adm-priv-ej">Escribir aviso de privacidad de ejemplo</button></div>')}
@@ -720,6 +724,9 @@
       case 'adm-rep-stage': {
         const r = reps().find((x) => x.id === el.dataset.id), st = el.dataset.s; if (!r || r.status === st) return;
         if (st === 'cancelado' && !confirm('¿Cancelar este folio? El cliente ya no podrá rastrearlo.')) return;
+        const gap = STG.indexOf(r.status) < 0 ? 0 : STG.indexOf(st) - STG.indexOf(r.status);
+        if (st === 'entregado' && !confirm(`¿Marcar ${r.folio} como entregado al cliente?`)) return;
+        if (st !== 'entregado' && gap > 1 && !confirm(`¿Pasar ${r.folio} directo a «${stLbl(st)}»? Se saltan ${gap - 1} etapa(s).`)) return;
         const note = ($('#rep-note') || {}).value || '';
         const res = await call({ action: 'repairStage', id: r.id, status: st, note }, `${r.folio}: ${stLbl(st)}`); if (!res || !res.repair) return;
         Object.assign(r, res.repair); A.keepScroll = true; redo();

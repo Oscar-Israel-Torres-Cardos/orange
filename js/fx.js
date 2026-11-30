@@ -12,7 +12,8 @@
   // antes de que llegue /api/site se usan los ajustes de la visita anterior (tf_fx), para no animar si el dueño lo apagó
   const cachedFx = () => { try { return JSON.parse(localStorage.getItem('tf_fx') || '{}') || {}; } catch (e) { return {}; } };
   const opts = () => Object.assign({ intro: true, motion: true, cursor: true }, TF.DB.data ? (TF.DB.data.settings || {}).fx || {} : cachedFx());
-  const on = () => !!(G && ST) && !reduce.matches && opts().motion !== false;
+  // también se apaga con «Pausar animaciones» del pie de página (TF.quieto, guardado en este navegador)
+  const on = () => !!(G && ST) && !reduce.matches && opts().motion !== false && !(TF.quieto && TF.quieto());
   const EO = 'expo.out';
 
   let ctx = null, lenis = null, cleanups = [], introActive = false, heroTl = null, busy = false;
@@ -54,15 +55,16 @@
     const lines = $$('.hero-title .ln > span:not(.big)', hero), big = $('.hero-title .big', hero);
     if (Split && lines.length) {
       const sp = new Split(lines, { type: 'words,chars' });
-      tl.from(sp.chars, { yPercent: 115, rotate: 6, duration: 1, stagger: 0.025 }, 0.05);
+      tl.from(sp.chars, { yPercent: 115, rotate: 6, duration: 0.7, stagger: 0.016 }, 0.05);
     }
-    if (big) tl.from(big, { yPercent: 105, rotate: 4, duration: 1.1 }, 0.35);
-    tl.from('.hero-blob', { scale: 0.85, opacity: 0, duration: 1.6 }, 0)
-      .from('.mascot-in', { y: 70, scale: 0.92, opacity: 0, duration: 1.2 }, 0.2)
-      .from('.stage-floor', { scaleX: 0.6, opacity: 0, duration: 1 }, 0.3)
-      .from('.flo', { y: 30, scale: 0.8, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.6)
-      .from('.wink i', { scaleY: 0.4, opacity: 0, duration: 0.5, stagger: 0.06 }, 1)
-      .from($$('[data-h]', hero), { y: 24, opacity: 0, duration: 0.85, stagger: 0.06, clearProps: 'transform,opacity', onStart: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.add('rv-wait')), onComplete: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.remove('rv-wait')) }, 0.4);
+    if (big) tl.from(big, { yPercent: 105, rotate: 4, duration: 0.8 }, 0.2);
+    // en total ~1 s: el botón principal ya se puede tocar al segundo (antes 1.4 s más la intro)
+    tl.from('.hero-blob', { scale: 0.85, opacity: 0, duration: 1.1 }, 0)
+      .from('.mascot-in', { y: 50, scale: 0.94, opacity: 0, duration: 0.9 }, 0.1)
+      .from('.stage-floor', { scaleX: 0.6, opacity: 0, duration: 0.7 }, 0.2)
+      .from('.flo', { y: 24, scale: 0.85, opacity: 0, duration: 0.6, stagger: 0.06 }, 0.35)
+      .from('.wink i', { scaleY: 0.4, opacity: 0, duration: 0.4, stagger: 0.05 }, 0.6)
+      .from($$('[data-h]', hero), { y: 16, opacity: 0, duration: 0.6, stagger: 0.05, clearProps: 'transform,opacity', onStart: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.add('rv-wait')), onComplete: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.remove('rv-wait')) }, 0.25);
     heroTl = tl;
     if (!introActive) tl.play();
     heroProgress(hero);
@@ -96,8 +98,8 @@
     if (!Split) return;
     $$('.split').forEach((h) => {
       if (h.closest('.hero')) return;
-      const sp = new Split(h, { type: 'words,chars' });
-      G.from(sp.chars, { yPercent: 105, opacity: 0, duration: 0.8, ease: EO, stagger: 0.014, scrollTrigger: { trigger: h, start: 'top 90%', once: true } });
+      const sp = new Split(h, { type: 'words,chars', wordsClass: 'sw' }); // .sw: una palabra nunca se parte entre renglones
+      G.from(sp.chars, { yPercent: 105, opacity: 0, duration: 0.6, ease: EO, stagger: 0.014, scrollTrigger: { trigger: h, start: 'top 90%', once: true } });
     });
   }
   function reveals() {
@@ -105,18 +107,18 @@
     if (!els.length) return;
     // mientras entran, sin transición CSS de transform (si no, la suaviza cuadro por cuadro y se ve tarde)
     els.forEach((e) => e.classList.add('rv-wait'));
-    G.set(els, { y: 40, opacity: 0 });
-    ST.batch(els, { start: 'top 92%', once: true, onEnter: (b) => G.to(b, { y: 0, opacity: 1, duration: 0.9, ease: EO, stagger: 0.06, overwrite: 'auto', clearProps: 'transform', onComplete: () => b.forEach((e) => e.classList.remove('rv-wait')) }) });
+    G.set(els, { y: 16, opacity: 0 });
+    ST.batch(els, { start: 'top 92%', once: true, onEnter: (b) => G.to(b, { y: 0, opacity: 1, duration: 0.5, ease: EO, stagger: 0.05, overwrite: 'auto', clearProps: 'transform', onComplete: () => b.forEach((e) => e.classList.remove('rv-wait')) }) });
     cleanups.push(() => els.forEach((e) => e.classList.remove('rv-wait')));
     // las .page-h de páginas interiores aparecen al entrar (no esperan scroll)
-    const ph = $$('.page-h [data-h]'); if (ph.length) G.from(ph, { y: 20, opacity: 0, duration: 0.8, ease: EO, stagger: 0.08, delay: 0.15 });
-    const pa = $('.page-art'); if (pa) G.from(pa, { y: 50, opacity: 0, scale: 0.92, duration: 1.1, ease: EO, delay: 0.2 });
+    const ph = $$('.page-h [data-h]'); if (ph.length) G.from(ph, { y: 14, opacity: 0, duration: 0.55, ease: EO, stagger: 0.06, delay: 0.1 });
+    const pa = $('.page-art'); if (pa) G.from(pa, { y: 30, opacity: 0, scale: 0.94, duration: 0.7, ease: EO, delay: 0.15 });
   }
   function images() {
     $$('.fac-img, .tr-img, .post-img').forEach((w, i) => {
       const st = { trigger: w, start: 'top 88%', once: true };
-      G.fromTo(w, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'expo.inOut', delay: (i % 3) * 0.08, scrollTrigger: st });
-      const im = w.querySelector('img'); if (im) G.fromTo(im, { scale: 1.25 }, { scale: 1, duration: 1.6, ease: EO, delay: (i % 3) * 0.08, scrollTrigger: st });
+      G.fromTo(w, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.7, ease: 'power3.out', delay: (i % 3) * 0.06, scrollTrigger: st });
+      const im = w.querySelector('img'); if (im) G.fromTo(im, { scale: 1.12 }, { scale: 1, duration: 0.9, ease: EO, delay: (i % 3) * 0.06, scrollTrigger: st });
     });
   }
   // la tienda (hoja clara) «sube» como una tarjeta al entrar
@@ -136,7 +138,7 @@
       const n = Number(el.dataset.count), pre = el.dataset.pre || '', suf = el.dataset.suf || '';
       if (!isFinite(n)) return;
       const o = { v: 0 }; el.textContent = pre + '0' + suf;
-      G.to(o, { v: n, duration: 1.6, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true }, onUpdate: () => { el.textContent = pre + Math.round(o.v) + suf; } });
+      G.to(o, { v: n, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 92%', once: true }, onUpdate: () => { el.textContent = pre + Math.round(o.v) + suf; } });
     });
   }
   function tickerVelocity() {
@@ -201,7 +203,7 @@
     const city = $('#intro-city'); if (city) city.textContent = 'Cargando';
     const num = $('#intro-n'), n = { v: 0 };
     const done = () => { el.remove(); introActive = false; document.documentElement.classList.add('no-intro'); };
-    const END = src ? 1.3 : 1.6; // el dibujo de la naranja pide 0.3 s más
+    const END = src ? 0.9 : 1.1; // el dibujo de la naranja pide 0.2 s más (antes 1.3/1.6 s: se sentía lento en cada visita)
     const tl = G.timeline({ onComplete: done });
     if (src) tl.from('#intro-logo img', { y: 30, scale: 0.85, opacity: 0, duration: 0.7, ease: EO }, 0);
     else {
@@ -215,19 +217,22 @@
       G.set('#intro-logo .lg-f', { clipPath: 'inset(100% 0% 0% 0%)' });
       G.set('#intro-logo .lg-k', { clipPath: 'inset(100% 100% 0% 0%)' });
       tl.from('#intro-logo .lg-draw', { y: 16, opacity: 0, duration: 0.45, ease: EO }, 0)
-        .to(sw, { a: 360, duration: 0.8, ease: 'power2.inOut', onUpdate: sweep }, 0.05)
-        .to('#intro-logo .lg-f', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.55, ease: 'power2.out' }, 0.6)
-        .to('#intro-logo .lg-c', { opacity: 0, duration: 0.3, ease: 'power2.out' }, 1.0)
-        .to('#intro-logo .lg-k', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.35, ease: 'expo.out' }, 1.0)
+        .to(sw, { a: 360, duration: 0.55, ease: 'power2.inOut', onUpdate: sweep }, 0.05)
+        .to('#intro-logo .lg-f', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.4, ease: 'power2.out' }, 0.4)
+        .to('#intro-logo .lg-c', { opacity: 0, duration: 0.2, ease: 'power2.out' }, 0.7)
+        .to('#intro-logo .lg-k', { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.25, ease: 'expo.out' }, 0.7)
         // el brillo se apaga antes de END: los circuitos ya están en el logo, así el cuadro final es el logo exacto
-        .to('#intro-logo .lg-k', { opacity: 0, duration: 0.22, ease: 'power2.out' }, 1.36);
+        .to('#intro-logo .lg-k', { opacity: 0, duration: 0.15, ease: 'power2.out' }, 0.93);
     }
     tl.to(n, { v: 100, duration: END - 0.2, ease: 'power2.inOut', onUpdate: () => { if (num) num.textContent = Math.round(n.v) + '%'; } }, 0.1)
       .to('#intro-bar', { scaleX: 1, duration: END - 0.2, ease: 'power2.inOut' }, 0.1)
       .addPause(END)
-      .to('.intro-in', { y: -24, opacity: 0, duration: 0.4, ease: 'power2.out' }, END)
-      .to(el, { clipPath: 'circle(0% at 50% 50%)', duration: 0.8, ease: 'expo.inOut' }, END)
-      .add(() => { introActive = false; if (heroTl) heroTl.play(); }, END + 0.2);
+      .to('.intro-in', { y: -16, opacity: 0, duration: 0.25, ease: 'power3.out' }, END)
+      .to(el, { clipPath: 'circle(0% at 50% 50%)', duration: 0.5, ease: 'power3.out' }, END)
+      .add(() => { introActive = false; if (heroTl) heroTl.play(); }, END);
+    // tocar o presionar una tecla la acelera (nadie se queda esperando la animación)
+    const hurry = () => tl.timeScale(3);
+    el.addEventListener('pointerdown', hurry, { once: true }); window.addEventListener('keydown', hurry, { once: true });
     let listo = false;
     return { ready() { if (listo) return; listo = true; if (tl.paused()) tl.play(); else tl.removePause(END); } };
   }
@@ -239,15 +244,25 @@
     if (busy === 'in') return; // la cortinilla aún cubre: al cubrir se dibuja la ruta vigente (location.hash)
     if (!on() || !w || admin || busy) { fn(); return; }
     busy = 'in';
+    // en celular (toque) no hay cortinilla: un fundido corto de la página (120 + 160 ms) se siente inmediato
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      const app = $('#app');
+      G.timeline({ onComplete: () => { busy = false; G.set(app, { clearProps: 'opacity' }); } })
+        .to(app, { opacity: 0, duration: 0.12, ease: 'power2.out' })
+        .add(() => { busy = 'out'; try { fn(); } catch (e) { console.error(e); } })
+        .to(app, { opacity: 1, duration: 0.16, ease: 'power2.out' });
+      return;
+    }
+    // computadora: cortinilla naranja, 0.6 s en total (antes 1.1 s)
     G.timeline({ onComplete: () => { busy = false; G.set(w, { display: 'none' }); } })
       .set(w, { display: 'block', clipPath: 'circle(0% at 100% 0%)' })
-      .to(w, { clipPath: 'circle(150% at 100% 0%)', duration: 0.5, ease: 'expo.inOut' })
+      .to(w, { clipPath: 'circle(150% at 100% 0%)', duration: 0.28, ease: 'power3.inOut' })
       .add(() => { busy = 'out'; try { fn(); } catch (e) { console.error(e); } })
-      .to(w, { clipPath: 'circle(0% at 0% 100%)', duration: 0.55, ease: 'expo.inOut' }, '+=0.05');
+      .to(w, { clipPath: 'circle(0% at 0% 100%)', duration: 0.32, ease: 'power3.out' });
   }
 
   function scrollTo(el) {
-    if (lenis) lenis.scrollTo(el, { offset: -90, duration: 1.1 });
+    if (lenis) lenis.scrollTo(el, { offset: -90, duration: 0.8 });
     else { const y = el.getBoundingClientRect().top + window.scrollY - 80; window.scrollTo({ top: y, behavior: reduce.matches ? 'auto' : 'smooth' }); }
   }
 

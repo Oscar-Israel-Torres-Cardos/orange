@@ -50,7 +50,10 @@
     camera: 'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
     speaker: 'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',
     chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
-    keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10'
+    keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',
+    card: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM3 10h18M7 15h4',
+    star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L2.2 9.4l6.1-.8z',
+    pause: 'M8 5v14M16 5v14', play: 'M7 5l12 7-12 7z'
   };
   const ic = (n, c) => n === 'wa'
     ? `<svg class="ico ${c || ''}" viewBox="0 0 24 24" style="fill:currentColor;stroke:none" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.2.3 0 .6.2.3.8 1.3 1.8 2.1 1.2 1 2.2 1.4 2.5 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>`
@@ -87,14 +90,19 @@
   const findP = (id) => DB.data.products.find((x) => x.id === id);
   // Precio 0 = «Consultar precio»: se muestra, pero no se agrega al pedido hasta que la tienda capture el precio.
   const sellable = (p) => !DB.offline && !!p && p.active && p.price > 0 && p.stock > 0;
+  // ¿Hay catálogo en línea? Sin productos, la tienda pregunta por WhatsApp por categoría (no se ve rota).
+  const hasShop = () => DB.data.products.some((p) => p.active);
   const askPriceUrl = (p) => waUrl('Hola, ¿qué precio tiene ' + p.name + '?');
   Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, fresh, img, okImg, logoHtml, wordmark, T: (k) => T(k), STK: (n) => STK(n), findP: (id) => findP(id), forDev: (d) => forDev(d), repIc: (p) => repIc(p), facLink: (f) => facLink(f) });
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2600);
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2200);
   }
   TF.toast = toast;
+  // Diálogo abierto (ficha, carrito, aviso de privacidad): la página de atrás queda «inert» (sin foco ni lector
+  // de pantalla), así el Tab no se escapa detrás del velo (QA-04). html.ov-on oculta el botón del asistente.
+  function setInert(on) { const a = $('#app'); if (a) a.inert = !!on; document.documentElement.classList.toggle('ov-on', !!on); }
 
   // theme opcional = vista previa sin guardar (Apariencia); sin argumento usa lo guardado.
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -177,7 +185,13 @@
     const bn = $('#cart-n'); if (bn) { bn.classList.remove('bump'); void bn.offsetWidth; bn.classList.add('bump'); }
     toast(qty < want ? `Solo hay ${p.stock} disponibles de ${p.name}` : `${p.name} agregado al pedido`);
   }
-  function updateCartBadge() { const n = $('#cart-n'); if (n) { n.textContent = cartCount(); n.style.display = cartCount() ? 'grid' : 'none'; } }
+  function updateCartBadge() {
+    const c = cartCount(), n = $('#cart-n'); if (n) { n.textContent = c; n.style.display = c ? 'grid' : 'none'; }
+    // barra «Ver pedido» (celular, tienda y portada): siempre a la mano aunque el encabezado se oculte al bajar
+    const b = $('#cart-bar');
+    document.documentElement.classList.toggle('cart-on', !!b && c > 0);
+    if (b) { b.classList.toggle('on', c > 0); b.setAttribute('aria-hidden', c > 0 ? 'false' : 'true'); b.tabIndex = c > 0 ? 0 : -1; const t = $('.cb-t', b); if (t) t.textContent = `Ver pedido · ${c} · ${money(cartTotal())}`; }
+  }
   function renderCart() {
     const d = $('#drawer');
     // conservar lo que el cliente ya escribió al cambiar cantidades
@@ -194,14 +208,17 @@
       ${TF.cart.length ? `<footer>
         <div class="tot"><span>Total</span><span>${money(cartTotal())}</span></div>
         <input id="c-web" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
-        <input id="c-name" placeholder="Tu nombre" autocomplete="name" maxlength="60" aria-label="Tu nombre" value="${esc(TF._cname || '')}">
-        <textarea id="c-note" placeholder="Notas (modelo de tu celular, color, hora para recoger…)" aria-label="Notas" maxlength="300" style="min-height:64px">${esc(TF._cnote || '')}</textarea>
+        <label class="fl" for="c-name">Tu nombre</label>
+        <input id="c-name" placeholder="Ej. Ana" autocomplete="name" maxlength="60" aria-describedby="c-name-err" value="${esc(TF._cname || '')}">
+        <p class="f-err" id="c-name-err" role="alert" hidden>Escribe tu nombre para el pedido.</p>
+        <label class="fl" for="c-note">Notas para la tienda <span>(opcional)</span></label>
+        <textarea id="c-note" placeholder="Modelo de tu celular, color, hora para recoger…" maxlength="300" style="min-height:64px">${esc(TF._cnote || '')}</textarea>
         <a class="btn block" data-a="send-order" href="${esc(waUrl('Hola, quiero hacer un pedido en ' + (S().name || 'Orange') + '.'))}" target="_blank" rel="noopener">${ic('wa')} Enviar pedido por WhatsApp</a>
         <small style="color:var(--muted)">${esc(S().texts.orderNote || '')}</small></footer>` : ''}`;
   }
-  function openCart() { TF._from = document.activeElement; renderCart(); $('#ov-cart').classList.add('on'); setTimeout(() => { const b = $('#drawer header button'); if (b) b.focus({ preventScroll: true }); }, 30); }
+  function openCart() { TF._from = document.activeElement; renderCart(); $('#ov-cart').classList.add('on'); setInert(true); setTimeout(() => { const b = $('#drawer header button'); if (b) b.focus({ preventScroll: true }); }, 30); }
   // cierra modal y carrito y regresa el foco a donde estaba
-  function closeOv() { $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); const f = TF._privFrom || TF._from; TF._privFrom = TF._from = null; if (f && f.focus && document.contains(f)) f.focus({ preventScroll: true }); }
+  function closeOv() { $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); setInert(false); const f = TF._privFrom || TF._from; TF._privFrom = TF._from = null; if (f && f.focus && document.contains(f)) f.focus({ preventScroll: true }); }
   // Mensaje del pedido con los precios del catálogo (el servidor los vuelve a calcular al registrarlo).
   function orderMsg(name, note, num) {
     const lines = TF.cart.map((i) => { const p = findP(i.id); return p ? `• ${i.q} x ${p.name} (${money(p.price)})` : ''; }).filter(Boolean).join('\n');
@@ -223,7 +240,7 @@
     const stop = () => { if (e) e.preventDefault(); };
     if (TF.enVista && TF.enVista()) { stop(); toast('En la vista previa no se envían pedidos. Pruébalo en la página normal.'); return; }
     const name = ($('#c-name').value || '').trim();
-    if (!name) { stop(); $('#c-name').focus(); toast('Escribe tu nombre para enviar el pedido'); return; }
+    if (!name) { stop(); const ni = $('#c-name'), er = $('#c-name-err'); ni.setAttribute('aria-invalid', 'true'); if (er) er.hidden = false; ni.focus(); return; }
     const note = ($('#c-note').value || '').trim();
     const before = cartCount(); cleanCart();
     if (!TF.cart.length || cartCount() !== before) { stop(); renderCart(); toast('Algunos productos cambiaron de disponibilidad. Revisa tu pedido.'); return; }
@@ -269,12 +286,11 @@
         <div class="mp" style="font-size:${p.price > 0 ? 40 : 26}px">${p.price > 0 ? money(p.price) : 'Consultar precio'}</div>
         <p class="md">${esc(p.desc)}</p>
         ${p.stock <= 0 ? '<p class="y">Agotado por ahora. Pregúntanos cuándo llega.</p>' : ''}
-        <div style="display:flex;gap:12px;align-items:center;margin-top:6px">
-          ${p.price > 0 ? `<div class="qty"><button data-a="mq" data-d="-1" aria-label="Menos">−</button><span id="mq">1</span><button data-a="mq" data-d="1" aria-label="Más">+</button></div>` : ''}
-          ${p.price > 0 ? `<button class="btn" style="flex:1" data-a="add-modal" data-id="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>${ic('cart')} Agregar al pedido</button>` : ''}</div>
-        <a class="${p.price > 0 ? 'btn-soft' : 'btn'}" target="_blank" rel="noopener" href="${p.price > 0 ? waUrl('Hola, quiero información de: ' + p.name + ' (' + money(p.price) + ')') : askPriceUrl(p)}">${ic('wa')} ${p.price > 0 ? 'Pedir información' : 'Consultar precio'} por WhatsApp</a>
+        ${p.price > 0 ? `<div class="m-row"><div class="qty"><button data-a="mq" data-d="-1" aria-label="Menos">−</button><span id="mq">1</span><button data-a="mq" data-d="1" aria-label="Más">+</button></div>
+          <button class="btn" data-a="add-modal" data-id="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>${ic('cart')} Agregar al pedido</button></div>` : ''}
+        <a class="${p.price > 0 ? 'btn-soft' : 'btn'} m-wa" target="_blank" rel="noopener" href="${p.price > 0 ? waUrl('Hola, quiero información de: ' + p.name + ' (' + money(p.price) + ')') : askPriceUrl(p)}">${ic('wa')} ${p.price > 0 ? 'Pedir información' : 'Consultar precio'} por WhatsApp</a>
       </div>`;
-    TF._from = document.activeElement; $('#ov-modal').classList.add('on'); setTimeout(() => { const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true }); }, 30);
+    TF._from = document.activeElement; $('#ov-modal').classList.add('on'); setInert(true); setTimeout(() => { const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true }); }, 30);
   }
 
   // Aviso de privacidad (texto editable en Apariencia → Pie de página). {nombre} y {direccion} se llenan solos.
@@ -283,7 +299,7 @@
     $('#modal').setAttribute('aria-label', 'Aviso de privacidad');
     $('#modal').innerHTML = `<button class="xbtn" data-a="close-modal" aria-label="Cerrar">${ic('x')}</button>
       <div class="bd priv"><h3>Aviso de privacidad</h3>${t.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
-    $('#ov-modal').classList.add('on'); TF._privFrom = document.activeElement; const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true });
+    TF._privFrom = document.activeElement; $('#ov-modal').classList.add('on'); setInert(true); const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true });
   }
 
   /* ---------- secciones públicas ---------- */
@@ -300,6 +316,7 @@
   // ¿Abierto ahora? Se calcula con la hora de México a partir de los horarios editables.
   // Acepta «10:00 am – 8:00 pm», «10:00 - 20:00», «Lunes a viernes», «Lun–Vie», «Cerrado».
   const DAYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const toMin = (t) => {
     const m = norm(t).replace(/\./g, '').replace(/\s+/g, '').match(/^(\d{1,2})(?::(\d{2}))?(am|pm|hrs|h)?$/);
@@ -346,15 +363,24 @@
       const y = rows.find((r) => !r.closed && r.days.has((d + 6) % 7) && r.b > 1440 && m + 1440 < r.b); // horario de ayer que cruza la medianoche
       if (y) return { today: -1, open: true, label: 'Abierto ahora · cierra ' + y.close };
       const r = rows.find((x) => x.days.has(d));
-      if (!r || r.closed) return { today: r ? r.idx : -1, open: false, label: 'Hoy cerrado' };
+      // cerrado: siempre decir cuándo abrimos (mañana, o el siguiente día con horario), nunca solo «cerrado»
+      const next = () => {
+        for (let k = 1; k <= 7; k++) {
+          const dd = (d + k) % 7, n = rows.find((x) => x.days.has(dd));
+          if (n && !n.closed && n.a != null) return 'Cerrado · abrimos ' + (k === 1 ? 'mañana' : 'el ' + DIAS[dd]) + ' ' + n.open;
+        }
+        return 'Cerrado por hoy';
+      };
+      if (!r || r.closed) return { today: r ? r.idx : -1, open: false, label: next() };
       if (r.a == null || r.b == null) return null;
       if (m >= r.a && m < r.b) return { today: r.idx, open: true, label: 'Abierto ahora · cierra ' + r.close };
-      return { today: r.idx, open: false, label: m < r.a ? 'Cerrado · hoy abre ' + r.open : 'Cerrado por hoy' };
+      return { today: r.idx, open: false, label: m < r.a ? 'Cerrado · hoy abrimos ' + r.open : next() };
     } catch (e) { return null; }
   }
 
   /* portada: título en 3 renglones, mascota con mosaicos flotantes y distintivos */
-  const FEAT_IC = ['wrench', 'shield', 'truck', 'headset', 'spark'];
+  // iconos de los distintivos, en el orden de defaults (servicio · WhatsApp · pago · ubicación); ninguno sugiere envíos
+  const FEAT_IC = ['wrench', 'wa', 'card', 'pin', 'spark'];
   function hero() {
     const s = S(), h = s.hero || {}, st = openStatus();
     const pills = (h.pills || []).filter(Boolean).slice(0, 4).map(two);
@@ -363,12 +389,12 @@
     const bg = okImg(h.bgImage);
     return `<section class="hero"><div class="hero-bg"${bg ? ` style="background-image:linear-gradient(rgba(11,11,13,.7),rgba(11,11,13,.85)),url('${esc(bg)}');background-size:cover;background-position:center"` : ''}><div class="hero-grid"></div></div><div class="hero-blob" aria-hidden="true"></div>
       <div class="wrap hero-in"><div class="hero-copy">
-        ${st && !s.hoursPending ? `<div class="live ${st.open ? 'on' : ''}" data-h><i></i>${esc(st.label)}</div>` : ''}
+        ${st && !s.hoursPending ? `<div class="live-w" data-h><div class="live ${st.open ? 'on' : ''}"><i></i>${esc(st.label)}</div>${!st.open && (s.texts || {}).closedNote ? `<p class="live-note">${esc(s.texts.closedNote)}</p>` : ''}</div>` : ''}
         ${h.kicker ? `<span class="kicker" data-h><i class="kdot"></i>${esc(h.kicker)}</span>` : ''}
         <h1 class="display hero-title"><span class="ln"><span>${esc(h.title1)}</span></span>${h.title2 ? `<span class="ln"><span>${esc(h.title2)}</span></span>` : ''}${h.title3 ? `<span class="ln"><span class="big">${esc(h.title3)}</span></span>` : ''}</h1>
         ${h.sub ? `<p class="hero-sub" data-h>${esc(h.sub)}</p>` : ''}
         ${checks.length ? `<ul class="checks" data-h>${checks.map((c) => `<li><span class="ck">${ic('check')}</span>${esc(c)}</li>`).join('')}</ul>` : ''}
-        <div class="hero-ctas" data-h>${h.btn1 ? `<a class="btn" href="#/reparacion">${esc(h.btn1)} ${ic('arrow', 'ico-go')}</a>` : ''}${h.btn2 ? `<a class="btn-soft" href="#/tienda">${esc(h.btn2)}</a>` : ''}</div>
+        <div class="hero-ctas" data-h>${h.btn1 ? `<a class="btn" href="#/reparacion" data-a="go-diag">${esc(h.btn1)} ${ic('arrow', 'ico-go')}</a>` : ''}${h.btn2 ? `<a class="btn-soft" href="#/tienda">${esc(h.btn2)}</a>` : ''}</div>
       </div>
       ${art ? `<div class="hero-stage" aria-hidden="true"><div class="stage-floor"></div><div class="stage-ring"></div><div class="stage-dots">${'<i></i>'.repeat(8)}</div>
         <div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '(max-width: 700px) 60vw, 450px')} alt="" fetchpriority="high" decoding="async"></div></div>
@@ -412,8 +438,9 @@
       <h3>${esc(name)}${p && p.pending ? '<span class="tbc" title="Precio por confirmar con la tienda">por confirmar</span>' : ''}</h3><p class="ds">${esc(sub)}</p>
       <div class="meta"><span class="chip hot">${ic('tag')} ${esc(p ? priceLbl(p) : 'Requiere diagnóstico')}</span>${p && p.time ? `<span class="chip">${ic('clock')} ${esc(p.time)}</span>` : ''}<span class="chip">${ic(DEVS.find((d) => d[0] === TF.dg.dev)[1])} ${esc(TF.dg.dev)}</span></div>
       ${p && (p.perks || []).length ? `<ul>${p.perks.map((x) => `<li>${ic('check')}<span>${esc(x)}</span></li>`).join('')}</ul>` : ''}
-      <button type="button" class="btn block" data-t="asis-from" data-dev="${esc(TF.dg.dev)}" data-id="${esc(TF.dg.id)}">${ic('chat')} ${esc(S().texts.asisCta || 'Diagnosticar con el asistente')}</button>
-      <p class="dg-alt">${esc(S().texts.asisCtaNote || '')} <a class="y" id="dg-wa" target="_blank" rel="noopener" href="${esc(waUrl(diagMsg(), true))}">Cotiza por WhatsApp</a>.</p></div>`;
+      <div class="dg-ctas"><a class="btn block" id="dg-wa" target="_blank" rel="noopener" href="${esc(waUrl(diagMsg(), true))}">${ic('wa')} ${esc(S().texts.dgWa || 'Cotizar por WhatsApp')}</a>
+      <button type="button" class="btn-soft block" data-t="asis-from" data-dev="${esc(TF.dg.dev)}" data-id="${esc(TF.dg.id)}">${ic('chat')} ${esc(S().texts.asisCta || 'Diagnosticar con el asistente')}</button></div>
+      ${S().texts.asisCtaNote ? `<p class="dg-alt">${esc(String(S().texts.asisCtaNote).replace(/\s*¿Prefieres hablar con alguien\?\s*$/, ''))}</p>` : ''}</div>`;
   }
   function secDiag() {
     if (!repairs().length) return '';
@@ -421,7 +448,7 @@
     return `<section class="sec diag" id="diagnostico"><div class="wrap">${secHead('diagnostico')}
       <div class="diag-box" data-r><div class="diag-in">
         <p class="diag-lbl" id="dg-l1"><b>1</b>Tu equipo</p>
-        <div class="devs" role="radiogroup" aria-labelledby="dg-l1" style="--i:${di}"><span class="pill-ind" aria-hidden="true"></span>${DEVS.map(([d, i]) => `<button type="button" class="dev" role="radio" aria-checked="${TF.dg.dev === d}" data-a="dg-dev" data-d="${d}">${ic(i)}${d}</button>`).join('')}</div>
+        <div class="devs" role="radiogroup" aria-labelledby="dg-l1" style="--i:${di}"><span class="pill-ind" aria-hidden="true"></span>${DEVS.map(([d, i]) => `<button type="button" class="dev" role="radio" aria-checked="${TF.dg.dev === d}" tabindex="${TF.dg.dev === d ? 0 : -1}" data-a="dg-dev" data-d="${d}">${ic(i)}${d}</button>`).join('')}</div>
         <p class="diag-lbl"><b>2</b>¿Qué falla?</p>
         <div class="issues" id="dg-issues">${diagIssues()}</div></div>
         <div class="diag-out" id="dg-out" aria-live="polite">${diagOut()}</div></div>
@@ -484,20 +511,49 @@
   }
   // aviso amable cuando una sección todavía no tiene contenido (la página nunca se ve rota)
   const emptyBox = (msg, wa) => `<section class="sec"><div class="wrap"><div class="empty-box" data-r><img src="${STK('duda')}" alt=""><p>${esc(msg)}</p><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl(wa))}">${ic('wa')} Escríbenos por WhatsApp</a></div></div></section>`;
-  const gridHtml = (full) => listProducts(full).map(prodCard).join('') || `<p class="empty-msg" style="grid-column:1/-1"><img class="stk" src="${STK('duda')}" alt="">No encontramos productos con ese filtro. <a class="y" target="_blank" rel="noopener" href="${esc(waUrl('Hola, busco un producto que no encuentro en la tienda.'))}">Pregúntanos por WhatsApp</a>.</p>`;
+  // Sin resultados: se ofrece WhatsApp con lo buscado ya escrito (puede que sí lo tengamos en el local).
+  function gridEmpty() {
+    const q = String(TF.q || '').trim(), cat = TF.cat !== 'Todos' ? TF.cat : '';
+    const msg = q ? `Hola, busco ${q}${cat ? ' (' + lc(cat) + ')' : ''}. ¿Lo tienen?` : cat ? `Hola, ¿qué tienen en ${lc(cat)}?` : 'Hola, busco un producto que no encuentro en la tienda.';
+    return `<div class="empty-msg" style="grid-column:1/-1"><img class="stk" src="${STK('duda')}" alt=""><p>${q ? `No encontramos «${esc(q)}» en la tienda en línea, pero puede que sí lo tengamos en el local.` : 'Por ahora no hay productos en esta categoría.'}</p>
+      <a class="btn sm" target="_blank" rel="noopener" href="${esc(waUrl(msg))}">${ic('wa')} ${q ? 'Preguntar por «' + esc(q.length > 24 ? q.slice(0, 24) + '…' : q) + '»' : 'Preguntar por WhatsApp'}</a></div>`;
+  }
+  const gridHtml = (full) => listProducts(full).map(prodCard).join('') || gridEmpty();
+  const lc = (c) => { const s = String(c || ''); return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; };
   // Categorías como mosaicos con ilustración (en el inicio enlazan a la tienda; en la tienda filtran).
   const catArt = (c) => okImg((S().catArt || {})[c]) || 'assets/prod/accesorios.svg';
   const catsHtml = (full) => (full ? ['Todos'] : []).concat(DB.data.categories).map((c) => {
-    const inner = c === 'Todos' ? `<span class="all">${ic('grid')}</span>${esc(c)}` : `<img src="${esc(catArt(c))}" alt="" loading="lazy">${esc(c)}`;
-    return full ? `<button type="button" class="cat-t ${TF.cat === c ? 'on' : ''}" data-a="cat" data-c="${esc(c)}" aria-pressed="${TF.cat === c}">${inner}</button>` : `<a class="cat-t" href="#/tienda/${encodeURIComponent(c)}">${inner}</a>`;
+    const inner = c === 'Todos' ? `<span class="all">${ic('grid')}</span>${esc(c)}` : `<img src="${esc(catArt(c))}" alt="" loading="lazy" draggable="false">${esc(c)}`;
+    return full ? `<button type="button" class="cat-t ${TF.cat === c ? 'on' : ''}" data-a="cat" data-c="${esc(c)}" aria-pressed="${TF.cat === c}">${inner}</button>` : `<a class="cat-t" href="#/tienda/${encodeURIComponent(c)}" draggable="false">${inner}</a>`;
   }).join('');
+  // Riel horizontal con flechas (computadora) y desvanecido en las orillas; ver initRail.
+  const rail = (id, label, inner, cls) => `<div class="hrail hrail-${cls}" data-r><button type="button" class="hr-btn prev" aria-controls="${id}" aria-label="${esc(label)} anteriores" hidden>${ic('chevL')}</button>
+      <div class="hr-t ${cls}" id="${id}" role="group" aria-label="${esc(label)}">${inner}</div>
+      <button type="button" class="hr-btn next" aria-controls="${id}" aria-label="${esc(label)} siguientes" hidden>${ic('chevR')}</button></div>`;
+  // Tienda sin catálogo en línea: cada categoría abre el WhatsApp de accesorios con la pregunta ya escrita
+  // («¿tienen fundas para mi Samsung A32?»). El modelo es opcional y se agrega a todos los enlaces al escribirlo.
+  function askMsg(c) {
+    const x = S().texts || {}, m = String(TF.askModel || '').trim();
+    const t = m ? (x.shopAskMsg || 'Hola, ¿tienen {categoria} para mi {modelo}?') : (x.shopAskMsgNoModel || 'Hola, ¿tienen {categoria}? ¿Qué opciones y precios manejan?');
+    return t.replace(/\{categoria\}/gi, () => lc(c)).replace(/\{modelo\}/gi, () => m); // función: el texto del cliente no se interpreta ($&, $1…)
+  }
+  const askCat = (c) => `<a class="cat-t ask" target="_blank" rel="noopener" draggable="false" data-ask="${esc(c)}" href="${esc(waUrl(askMsg(c)))}"><img src="${esc(catArt(c))}" alt="" loading="lazy" draggable="false"><span class="ask-n">${esc(c)}</span><span class="ask-go">${ic('wa')} Preguntar</span></a>`;
+  function shopAsk(full) {
+    const x = Object.assign({ k: 'Modelo de tu celular (opcional)', t: 'Pregúntanos por WhatsApp', s: 'Estamos subiendo el catálogo. Elige una categoría y te decimos qué tenemos para tu equipo, con precio y disponibilidad.' }, (S().texts || {}).shopAsk);
+    const cats = DB.data.categories.map(askCat).join('');
+    return `<section class="sec sheet on-paper shop-ask${full ? ' full' : ''}" id="tienda"><div class="wrap">${full ? '' : secHead('tienda')}
+      <div class="ask-box" data-r><img class="stk" src="${STK('celular')}" alt=""><div class="ask-tx"><h3>${esc(x.t)}</h3><p>${esc(x.s)}</p></div>
+        <div class="ask-model"><label for="s-model">${esc(x.k)}</label><input id="s-model" type="text" autocomplete="off" maxlength="40" placeholder="Ej. Samsung A32" value="${esc(TF.askModel || '')}"></div></div>
+      ${full ? `<div class="ask-grid" id="ask-grid" data-r>${cats}</div>` : rail('ask-grid', 'Categorías', cats, 'cats')}
+      <p class="ask-alt" data-r>¿No ves lo que buscas? <a class="y" target="_blank" rel="noopener" href="${esc(waUrl('Hola, busco un accesorio. ¿Me ayudan?'))}">Escríbenos por WhatsApp</a>.</p></div></section>`;
+  }
   function secTienda(full) {
     const cats = ['Todos'].concat(DB.data.categories);
     if (!cats.includes(TF.cat)) TF.cat = 'Todos';
-    if (full && !DB.data.products.some((p) => p.active)) return emptyBox('Estamos preparando la tienda en línea. Mientras tanto, pregúntanos por lo que buscas.', 'Hola, quiero saber qué productos tienen disponibles.');
+    if (!hasShop()) return DB.data.categories.length ? shopAsk(full) : (full ? emptyBox('Estamos preparando la tienda en línea. Mientras tanto, pregúntanos por lo que buscas.', 'Hola, quiero saber qué productos tienen disponibles.') : '');
     const feat = full ? '' : listProducts(false);
-    return `<section class="sec sheet on-paper" id="tienda"><div class="wrap">${full ? '' : secHead('tienda', `<a class="btn-soft" href="#/tienda" data-r>Ver toda la tienda ${ic('arrow', 'ico-go')}</a>`)}
-      <div class="cats" id="tabs" data-r>${catsHtml(full)}</div>
+    return `<section class="sec sheet on-paper${full ? ' full' : ''}" id="tienda"><div class="wrap">${full ? '' : secHead('tienda', `<a class="btn-soft" href="#/tienda" data-r>Ver toda la tienda ${ic('arrow', 'ico-go')}</a>`)}
+      ${rail('tabs', 'Categorías', catsHtml(full), 'cats')}
       ${full ? `<div class="shop-tools"><label class="search">${ic('search')}<input id="s-q" type="search" placeholder="Buscar micas, cargadores, fundas…" value="${esc(TF.q || '')}" aria-label="Buscar productos"></label>
       <select id="s-sort" aria-label="Ordenar"><option value="">Más relevantes</option><option value="menor" ${TF.sort === 'menor' ? 'selected' : ''}>Menor precio</option><option value="mayor" ${TF.sort === 'mayor' ? 'selected' : ''}>Mayor precio</option></select></div>` : ''}
       ${full || feat.length ? `<div class="grid4" id="grid">${full ? gridHtml(true) : feat.map(prodCard).join('')}</div>` : ''}</div></section>`;
@@ -522,20 +578,93 @@
     if (!list.length) return '';
     // las flechas se generan siempre que haya 2 o más y se muestran solo si el riel se desborda (initNuevos)
     const nm = artImg('nuevos', STK('sorpresa'));
-    return `<section class="sec nw" id="lo-nuevo"><div class="wrap"><img class="nw-m${isStk(nm) ? ' is-stk' : ''}" src="${esc(nm)}" alt="" loading="lazy" decoding="async" data-r>${secHead('nuevos', list.length > 1 ? `<div class="nw-nav" data-r hidden><button type="button" data-a="nw" data-d="-1" aria-controls="nw-track" aria-label="Anterior">${ic('chevL')}</button><button type="button" data-a="nw" data-d="1" aria-controls="nw-track" aria-label="Siguiente">${ic('chevR')}</button></div>` : '')}
-      <div class="nw-track" id="nw-track" data-r>${list.map(nwCard).join('')}</div></div></section>`;
+    return `<section class="sec nw" id="lo-nuevo"><div class="wrap"><img class="nw-m${isStk(nm) ? ' is-stk' : ''}" src="${esc(nm)}" alt="" loading="lazy" decoding="async" data-r>${secHead('nuevos', list.length > 1 ? `<div class="nw-nav" data-r hidden><button type="button" aria-controls="nw-track" aria-label="Anterior">${ic('chevL')}</button><button type="button" aria-controls="nw-track" aria-label="Siguiente">${ic('chevR')}</button></div>` : '')}
+      <div class="nw-track hr-t" id="nw-track" role="group" aria-label="${esc(T('nuevos').t || 'Lo nuevo')}" data-r>${list.map(nwCard).join('')}</div></div></section>`;
   }
   function initNuevos() {
-    const tr = $('#nw-track'), nav = $('.nw-nav'); if (!tr || !nav) return;
-    const [prev, next] = $$('button', nav);
+    const tr = $('#nw-track'), nav = $('.nw-nav'); if (!tr) return;
+    const [prev, next] = nav ? $$('button', nav) : [];
+    initRail(tr, prev, next, nav);
+  }
+  /* Rieles horizontales (categorías, «Lo nuevo», novedades). En celular: deslizamiento táctil nativo con snap.
+     En computadora: flechas (deshabilitadas en los extremos), trackpad/rueda horizontal (Lenis no la toma),
+     Mayús + rueda, arrastre con el mouse (soltar tras arrastrar no dispara el clic) y teclado (← → Inicio Fin).
+     Las orillas se desvanecen mientras haya más contenido de ese lado (clases at-s / at-e en el riel). */
+  const RAILS = []; // filas activas con su listener de resize (en cada ruta se sueltan las que salieron de la página)
+  function initRail(tr, prev, next, nav, opt) {
+    if (!tr || tr._rail) return; tr._rail = true;
+    const o = opt || {};
+    const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-fx');
+    const gap = () => parseFloat(getComputedStyle(tr).columnGap) || 12;
+    const pad = () => parseFloat(getComputedStyle(tr).scrollPaddingLeft) || 0;
+    const items = () => Array.from(tr.children);
     const upd = () => {
       if (!document.body.contains(tr)) { window.removeEventListener('resize', upd); return; }
-      nav.hidden = tr.scrollWidth <= tr.clientWidth + 1;
-      prev.disabled = tr.scrollLeft <= 2; next.disabled = tr.scrollLeft + tr.clientWidth >= tr.scrollWidth - 2;
+      const max = tr.scrollWidth - tr.clientWidth, x = tr.scrollLeft, over = max > 2;
+      tr.classList.toggle('over', over); tr.classList.toggle('at-s', x <= 2); tr.classList.toggle('at-e', x >= max - 2);
+      if (nav) nav.hidden = !over;
+      [prev, next].forEach((b, i) => { if (!b) return; if (!nav) b.hidden = !over; b.disabled = i ? x >= max - 2 : x <= 2; });
     };
-    tr.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd, { passive: true });
+    // una «página»: las tarjetas completas que caben (mínimo una)
+    const page = () => { const c = tr.firstElementChild, w = c ? c.offsetWidth + gap() : 200; return o.loop ? tr.clientWidth + gap() : Math.max(w, Math.floor((tr.clientWidth - pad()) / w) * w); };
+    const go = (d) => tr.scrollBy({ left: d * page(), behavior: still() ? 'auto' : 'smooth' });
+    if (prev && !o.loop) prev.addEventListener('click', () => go(-1));
+    if (next && !o.loop) next.addEventListener('click', () => go(1));
+    // trackpad horizontal: que lo desplace el navegador (Lenis lo tomaría como scroll vertical de la página)
+    tr.addEventListener('wheel', (e) => {
+      if (tr.scrollWidth <= tr.clientWidth + 2) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.lenisStopPropagation = true; return; }
+      if (e.shiftKey && e.deltaY) { e.preventDefault(); e.lenisStopPropagation = true; tr.scrollLeft += e.deltaY; }
+    }, { passive: false });
+    // arrastre con el mouse (en táctil el navegador ya desliza)
+    let id = null, sx = 0, sl = 0, moved = false;
+    tr.addEventListener('dragstart', (e) => e.preventDefault());
+    tr.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || tr.scrollWidth <= tr.clientWidth + 2) return;
+      id = e.pointerId; sx = e.clientX; sl = tr.scrollLeft; moved = false;
+    });
+    tr.addEventListener('pointermove', (e) => {
+      if (id !== e.pointerId) return;
+      const dx = e.clientX - sx;
+      if (!moved && Math.abs(dx) > 6) { moved = true; try { tr.setPointerCapture(id); } catch (_) {} tr.classList.add('drag'); }
+      if (moved) { e.preventDefault(); tr.scrollLeft = sl - dx; }
+    });
+    const end = (e) => {
+      if (id !== e.pointerId) return; id = null;
+      if (!moved) return;
+      tr._dragged = true; setTimeout(() => { tr._dragged = false; }, 60);
+      // se acomoda a la tarjeta más cercana con el mismo movimiento suave y después vuelve el snap
+      const x = tr.scrollLeft + pad(), its = items();
+      let best = 0; its.forEach((c) => { if (Math.abs(c.offsetLeft - x) < Math.abs(its[best].offsetLeft - x)) best = its.indexOf(c); });
+      const left = its[best] ? Math.max(0, its[best].offsetLeft - pad()) : tr.scrollLeft;
+      tr.scrollTo({ left, behavior: still() ? 'auto' : 'smooth' });
+      setTimeout(() => tr.classList.remove('drag'), still() ? 0 : 380);
+    };
+    tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
+    // al soltar tras arrastrar no se abre la tarjeta ni el enlace
+    tr.addEventListener('click', (e) => { if (tr._dragged) { e.preventDefault(); e.stopPropagation(); tr._dragged = false; } }, true);
+    // teclado: con el foco en una tarjeta, ← → pasan a la anterior/siguiente; Inicio y Fin a los extremos
+    tr.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+      const its = items(), cur = its.findIndex((c) => c === e.target || c.contains(e.target));
+      if (cur < 0) return;
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? its.length - 1 : cur + (e.key === 'ArrowRight' ? 1 : -1);
+      const el = its[Math.max(0, Math.min(its.length - 1, n))]; if (!el || el === its[cur]) return;
+      e.preventDefault();
+      const f = el.matches('a,button,[tabindex]') ? el : el.querySelector('a,button,[tabindex]');
+      if (f) { f.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still() ? 'auto' : 'smooth' }); }
+    });
+    tr.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd, { passive: true }); RAILS.push({ tr, upd });
     $$('img', tr).forEach((im) => { if (!im.complete) im.addEventListener('load', upd, { once: true }); });
-    upd();
+    upd(); requestAnimationFrame(upd);
+  }
+  function initRails() {
+    for (let i = RAILS.length - 1; i >= 0; i--) if (!document.body.contains(RAILS[i].tr)) { window.removeEventListener('resize', RAILS[i].upd); RAILS.splice(i, 1); }
+    // tras «Pausar/Activar animaciones» (recarga): el foco vuelve al mismo botón
+    try { if (sessionStorage.getItem('tf_qfocus')) { sessionStorage.removeItem('tf_qfocus'); setTimeout(() => { const q = $('[data-a="quieto"]'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus({ preventScroll: true }); } }, 400); } } catch (e) {}
+    $$('.hrail').forEach((r) => initRail($('.hr-t', r), $('.hr-btn.prev', r), $('.hr-btn.next', r)));
+    initNuevos();
+    const car = $('#car-track'); if (car) initRail(car, null, null, null, { loop: true });
   }
   // tarjeta de servicio nuevo: abre el cotizador con esa falla ya elegida
   function nwRep(id) {
@@ -562,7 +691,12 @@
   }
   function postsGrid() {
     const posts = activePosts();
-    if (!posts.length) return emptyBox('Pronto publicaremos novedades.', 'Hola, ¿qué novedades tienen?');
+    if (!posts.length) {
+      // estado vacío digno: qué habrá aquí y a dónde ir mientras tanto (Facebook, WhatsApp, tienda)
+      const x = Object.assign({ t: 'Pronto, novedades', s: 'Aquí publicaremos lo que va llegando a la tienda y consejos para cuidar tu equipo. Mientras tanto, síguenos en Facebook o pregúntanos por WhatsApp.' }, (S().texts || {}).newsEmpty), fb = safeUrl(S().facebook);
+      return `<section class="sec news-empty"><div class="wrap"><div class="empty-box" data-r><img src="${STK('lentes')}" alt=""><h2 class="display">${esc(x.t)}</h2><p>${esc(x.s)}</p>
+        <div class="btns">${fb ? `<a class="btn" target="_blank" rel="noopener" href="${esc(fb)}">Síguenos en Facebook ${ic('arrow', 'ico-go')}</a>` : ''}<a class="${fb ? 'btn-soft' : 'btn'}" target="_blank" rel="noopener" href="${esc(waUrl('Hola, ¿qué novedades tienen?'))}">${ic('wa')} Pregúntanos por WhatsApp</a><a class="btn-soft" href="#/tienda">Ver la tienda</a></div></div></div></section>`;
+    }
     return `<section class="sec"><div class="wrap"><div class="posts">${posts.map((p) => `<a class="pcard" data-r href="#/noticia/${esc(p.id)}"><div class="pi"><img src="${img(p.cover)}" alt="" loading="lazy"></div><div class="pb"><div class="pt"><span class="post-tag">${esc(p.tag || 'Novedad')}</span><time>${fmtDate(p.date)}</time></div><h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p></div></a>`).join('')}</div></div></section>`;
   }
 
@@ -644,13 +778,15 @@
         <div class="map${mapSrc() ? ' has-embed' : ''}" data-r>${mapSrc() ? `<iframe class="map-embed" src="${esc(mapSrc())}" title="Mapa: ${esc(s.name)} en ${esc(s.city || '')}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>` : ''}<div class="map-in"><span class="map-pin">${ic('pin')}</span><h3 class="display">${esc(s.city || '')}</h3><p>${esc(s.address)}</p>${safeUrl(s.mapsUrl) ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(safeUrl(s.mapsUrl))}">Cómo llegar ${ic('arrow', 'ico-go')}</a>` : ''}</div></div></div></div></section>`;
   }
 
-  // Cifras editables («valor|texto»): el número se anima al aparecer (data-count).
+  // Cifras editables («valor|texto»): el número se anima al aparecer (data-count), salvo los años («desde 2019»
+  // no debe pasar por «desde 1956»). Debajo, la calificación de Google con enlace al mapa (sin reseñas inventadas).
   function secStats() {
     const rows = (S().stats || []).map(two).filter((x) => x[0] && x[1]).slice(0, 6);
     if (!rows.length) return '';
-    const x = T('stats');
+    const x = T('stats'), trust = String((S().texts || {}).trust || '').trim(), maps = safeUrl(S().mapsUrl);
     return `<section class="stats"><div class="wrap">${x.k || x.t ? `<div class="stats-h" data-r><span class="kicker"><i class="kdot"></i>${esc(x.k)}</span><h2 class="display split">${esc(x.t)}</h2></div>` : ''}
-      <div class="stats-g">${rows.map(([v, l]) => { const m = String(v).match(/^(\D*)(\d+)(.*)$/); return `<div class="stat" data-r><b class="display"${m ? ` data-count="${m[2]}" data-pre="${esc(m[1])}" data-suf="${esc(m[3])}"` : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`; }).join('')}</div></div></section>`;
+      <div class="stats-g">${rows.map(([v, l]) => { const m = String(v).match(/^(\D*)(\d+)(.*)$/); const cnt = m && !(+m[2] >= 1900 && +m[2] <= 2100 && !m[1] && !m[3]); return `<div class="stat" data-r><b class="display"${cnt ? ` data-count="${m[2]}" data-pre="${esc(m[1])}" data-suf="${esc(m[3])}"` : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`; }).join('')}</div>
+      ${trust && maps ? `<a class="trust" data-r target="_blank" rel="noopener" href="${esc(maps)}"><span class="stars" aria-hidden="true">${ic('star').repeat(5)}</span><b>${esc(trust)}</b><span class="tg">Ver en Google ${ic('arrow', 'ico-go')}</span></a>` : ''}</div></section>`;
   }
 
   const cta = () => {
@@ -664,7 +800,8 @@
 
   function pHome() {
     const sc = S().sections;
-    return hero() + (sc.nuevos !== false ? secNuevos() : '') + ticker() + (sc.diagnostico ? secDiag() : '') + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + (sc.novedades ? secNovedades() : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + cta();
+    // cotizar primero (de la portada a WhatsApp en 3 toques); confianza y ubicación antes del llamado final
+    return hero() + (sc.diagnostico ? secDiag() : '') + ticker() + (sc.proceso ? secProceso() : '') + (sc.nuevos !== false ? secNuevos() : '') + (sc.tienda ? secTienda(false) : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + (sc.novedades ? secNovedades() : '') + cta();
   }
   const pReparacion = () => pageHead('pagePlanes') + secDiag() + secProceso() + secPlanes(true) + secInstalaciones() + secEntrenadores() + cta();
   const pTienda = () => pageHead('pageTienda') + secTienda(true) + cta();
@@ -692,27 +829,39 @@
     a.classList.toggle('open', open); a.classList.remove('peek');
     const b = $('.asis-btn', a); if (b) b.setAttribute('aria-expanded', open);
     document.documentElement.classList.toggle('asis-on', open); // en celular el chat ocupa la pantalla: no se desplaza la página de atrás
+    asisInert(open);
     if (open) { try { sessionStorage.setItem('tf_asis', '1'); } catch (e) {} if (TF.taller) TF.taller.opened(); }
     else if (a.contains(document.activeElement) && b) b.focus({ preventScroll: true }); // al cerrar, el foco regresa al botón
   }
-  // Saludo breve una sola vez por sesión (primera visita), nunca con movimiento reducido.
+  // en celular el chat es de pantalla completa (diálogo modal): lo de atrás queda inert para que el Tab no se escape
+  function asisInert(open) {
+    const full = open && matchMedia('(max-width:560px)').matches;
+    $$('#app > .hdr, #app > main, #app > .ftr, #app > .cart-bar').forEach((el) => { el.inert = full; });
+  }
+  // Saludo breve una sola vez por sesión (primera visita), nunca con movimiento reducido. Espera 12 s y no sale
+  // si el cotizador o el proceso están a la vista (taparía los pasos o el resultado).
   function asisPeek() {
     try { if (sessionStorage.getItem('tf_asis')) return; sessionStorage.setItem('tf_asis', '1'); } catch (e) { return; }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    TF.timers.push(setTimeout(() => { const a = $('#asis'); if (a && !a.classList.contains('open')) { a.classList.add('peek'); TF.timers.push(setTimeout(() => a.classList.remove('peek'), 5000)); } }, 6500));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-fx')) return;
+    const busy = () => ['#diagnostico', '#proceso'].some((s) => { const el = $(s); if (!el) return false; const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+    TF.timers.push(setTimeout(() => { const a = $('#asis'); if (a && !a.classList.contains('open') && !busy() && !document.documentElement.classList.contains('ov-on')) { a.classList.add('peek'); TF.timers.push(setTimeout(() => a.classList.remove('peek'), 5000)); } }, 12000));
   }
+  // Pausar animaciones (WCAG 2.2.2): cinta, mascota flotando, carrusel y scroll suave. Se guarda en este navegador.
+  const quieto = () => { try { return localStorage.getItem('tf_quieto') === '1'; } catch (e) { return false; } };
+  TF.quieto = quieto;
 
   function shell(inner, route) {
-    const s = S(), tx = s.texts || {};
+    const s = S(), tx = s.texts || {}, shop = hasShop();
     const nav = [['#/', 'Inicio', 'home'], ['#/reparacion', 'Reparación', 'reparacion'], ['#/tienda', 'Tienda', 'tienda'], ['#/rastreo', 'Rastreo', 'rastreo'], ['#/novedades', 'Novedades', 'novedades'], ['#/contacto', 'Contacto', 'contacto']];
     const on = (k) => (route === k || (k === 'novedades' && route === 'noticia') ? 'on' : '');
     const an = s.announce || {};
     return `<div class="progress" aria-hidden="true"><i id="prog"></i></div>
     <header class="hdr over">${DB.offline ? '<div class="announce off">No pudimos cargar la información actualizada. Revisa tu conexión o escríbenos por WhatsApp.</div>' : an.on && an.text ? `<div class="announce">${esc(an.text)}</div>` : ''}<div class="wrap"><a href="#/" class="logo" aria-label="${esc(s.name)} — inicio">${logoHtml()}</a>
-      <nav class="nav" id="nav">${nav.map((n, i) => `<a href="${n[0]}" class="${on(n[2])}" style="--i:${i}"${on(n[2]) ? ' aria-current="page"' : ''}>${n[1]}</a>`).join('')}</nav>
-      <div class="hdr-actions"><a class="ibtn" href="#/tienda" data-a="go-search" aria-label="Buscar en la tienda">${ic('search')}</a>
-        <button class="ibtn" data-a="open-cart" aria-label="Ver pedido">${ic('cart')}<span class="n" id="cart-n" style="display:none">0</span></button>
-        ${tx.join ? `<a class="btn sm join" href="#/reparacion">${esc(tx.join)} ${ic('arrow', 'ico-go')}</a>` : ''}
+      <nav class="nav" id="nav">${nav.map((n, i) => `<a href="${n[0]}" class="${on(n[2])}" style="--i:${i}"${on(n[2]) ? ' aria-current="page"' : ''}>${n[1]}</a>`).join('')}
+        <div class="nav-wa" style="--i:${nav.length}">${waRows().map(([n, l, rep, msg]) => `<a class="nav-wr" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}"><span class="wi">${ic('wa')}</span><span><b>${esc(l)}</b><small>${esc(n)}</small></span>${ic('chevR')}</a>`).join('')}</div></nav>
+      <div class="hdr-actions">${shop || cartCount() ? `<a class="ibtn" href="#/tienda" data-a="go-search" aria-label="Buscar en la tienda">${ic('search')}</a>
+        <button class="ibtn" data-a="open-cart" aria-label="Ver pedido">${ic('cart')}<span class="n" id="cart-n" style="display:none">0</span></button>` : ''}
+        ${tx.join ? `<a class="btn sm join" href="#/reparacion" data-a="go-diag">${esc(tx.join)} ${ic('arrow', 'ico-go')}</a>` : ''}
         <button class="burger" data-a="burger" aria-label="Menú" aria-expanded="false" aria-controls="nav"><span></span><span></span></button></div></div></header>
     <main>${inner}</main>
     <footer class="ftr"><div class="wrap"><div class="ftr-top"><div><div class="logo">${logoHtml()}</div><p class="ftr-slogan">${esc((s.footer || {}).slogan)}</p></div>
@@ -720,7 +869,11 @@
       <div><h5 class="mono">Horario</h5>${(s.hours || []).map((h) => `<p>${esc(h.d)}<br><span>${esc(h.h)}</span></p>`).join('')}</div>
       <div><h5 class="mono">Visítanos</h5><p>${esc(s.address)}${s.addressRef ? `<br><span>${esc(s.addressRef)}</span>` : ''}</p>${waRows().map(([n, l, rep, msg]) => `<a class="y" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}">WhatsApp ${esc(l.toLowerCase())} · ${esc(n)}</a>`).join('')}${s.waOnly ? `<p><span>${esc(s.waOnly)}</span></p>` : ''}${s.payments ? `<p><span>${esc(s.payments)}</span></p>` : ''}${safeUrl(s.facebook) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.facebook))}">Facebook</a>` : ''}${safeUrl(s.instagram) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.instagram))}">Instagram</a>` : ''}</div></div>
       <div class="ftr-word" aria-hidden="true">${esc(s.name || 'Orange')}</div>
-      <div class="ftr-bot"><span>© ${new Date().getFullYear()} ${esc(s.name)}</span>${String((s.footer || {}).privacy || '').trim() ? '<button type="button" class="lnk" data-a="privacidad">Aviso de privacidad</button>' : ''}<a href="#/admin">Acceso administrador</a></div></div></footer>
+      <div class="ftr-bot"><span>© ${new Date().getFullYear()} ${esc(s.name)}</span>${String((s.footer || {}).privacy || '').trim() ? '<button type="button" class="lnk" data-a="privacidad">Aviso de privacidad</button>' : ''}<button type="button" class="lnk" data-a="quieto" aria-pressed="${quieto()}">${quieto() ? 'Activar animaciones' : 'Pausar animaciones'}</button><a href="#/admin">Acceso administrador</a></div></div></footer>
+    ${shop && (route === 'home' || route === 'tienda') ? `<button type="button" class="cart-bar" id="cart-bar" data-a="open-cart" aria-hidden="true" tabindex="-1">${ic('cart')}<span class="cb-t">Ver pedido</span>${ic('arrow')}</button>` : ''}
+    <a class="wa-fab" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" href="${esc(route === 'tienda'
+      ? waUrl(`Hola, vengo de la página de ${S().name || 'Orange'}. Busco un accesorio.`)
+      : waUrl(`Hola, vengo de la página de ${S().name || 'Orange'}. Quiero cotizar una reparación.`, true))}">${ic('wa')}</a>
     ${asistente()}`;
   }
 
@@ -733,7 +886,10 @@
     const go = (i) => tr.scrollTo({ left: i * (tr.clientWidth + 16), behavior: 'smooth' });
     TF._go = go; TF._n = Math.max(1, dots.length);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (dots.length > 1 && !reduce) TF.timers.push(setInterval(() => { if (!document.hidden && !tr.matches(':hover') && !tr.contains(document.activeElement)) go((idx() + 1) % dots.length); }, 6500));
+    // el avance automático se detiene para siempre en cuanto la persona toca, arrastra o enfoca el carrusel (QA-19)
+    let manual = false; ['pointerdown', 'focusin', 'wheel'].forEach((ev) => tr.addEventListener(ev, () => { manual = true; }, { passive: true }));
+    const car = $('#car'); if (car) car.addEventListener('click', () => { manual = true; });
+    if (dots.length > 1 && !reduce && !quieto()) TF.timers.push(setInterval(() => { if (!manual && !document.hidden && !tr.matches(':hover') && !tr.contains(document.activeElement)) go((idx() + 1) % dots.length); }, 6500));
   }
 
   /* ---------- router ---------- */
@@ -741,7 +897,7 @@
   function route() {
     const h = location.hash || '#/';
     const app = $('#app');
-    $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on');
+    $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); setInert(false);
     document.documentElement.classList.remove('asis-on'); // si regresan con «atrás» con el chat abierto, la página vuelve a desplazarse
     // detener carrusel/temporizadores anteriores siempre (también al entrar al panel) y reaplicar el tema guardado
     TF.timers.forEach((t) => { clearInterval(t); clearTimeout(t); }); TF.timers = [];
@@ -773,7 +929,7 @@
     const post = key === 'noticia' && DB.data.posts.find((x) => x.id === arg);
     applySeo(post ? post.title : TITLES[key]);
     if (key === 'rastreo' && TF.taller) TF.taller.after(arg);
-    updateCartBadge(); initCarousel(); initNuevos(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
+    updateCartBadge(); initCarousel(); initRails(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
     if (TF._focusSearch) { TF._focusSearch = false; const q = $('#s-q'); if (q) setTimeout(() => q.focus({ preventScroll: true }), 650); }
     // estadística: una vista por página dibujada (no cuenta panel ni vista previa)
     if (['home', 'reparacion', 'tienda', 'novedades', 'contacto', 'noticia', 'rastreo'].includes(key)) { ST.visita(); ST.add('view', key); }
@@ -812,7 +968,13 @@
       case 'open-product': openProduct(id); break;
       case 'add': addToCart(id, 1); break;
       case 'mq': TF._q = Math.min(TF._qmax || 1, Math.max(1, (TF._q || 1) + Number(el.dataset.d))); $('#mq').textContent = TF._q; break;
-      case 'add-modal': addToCart(id, TF._q || 1); $('#ov-modal').classList.remove('on'); break;
+      case 'add-modal': addToCart(id, TF._q || 1); closeOv(); break; // QA-16: el foco regresa a la tarjeta
+      case 'go-diag': { const d = $('#diagnostico'); if (d) { /* el cotizador está en esta página: se baja a él */ e.preventDefault(); if (TF.fx) TF.fx.scrollTo(d); else d.scrollIntoView(); const f = $('.dev[aria-checked="true"]', d) || $('.dev', d); if (f) setTimeout(() => f.focus({ preventScroll: true }), 500); } break; }
+      case 'quieto': { let q = !quieto(); try { localStorage.setItem('tf_quieto', q ? '1' : '0'); } catch (_) { q = false; } toast(q ? 'Animaciones en pausa' : 'Animaciones activadas');
+        // si hay algo escrito en un campo no se recarga (se perdería): se aplica lo que se puede y lo demás al recargar
+        const typed = $$('input:not([type=hidden]):not([type=checkbox]), textarea').some((f) => f.value && f.value.trim());
+        if (typed) { document.documentElement.classList.toggle('no-fx', q); toast(q ? 'Animaciones en pausa (completo al recargar la página)' : 'Animaciones activadas al recargar la página'); break; }
+        try { sessionStorage.setItem('tf_qfocus', '1'); } catch (_) {} setTimeout(() => location.reload(), 500); break; }
       case 'qty': {
         const it = TF.cart.find((i) => i.id === id), p = findP(id);
         if (it) {
@@ -826,7 +988,7 @@
       case 'dg-dev': {
         TF.dg.dev = el.dataset.d;
         const box = el.closest('.devs'); box.style.setProperty('--i', DEVS.findIndex((d) => d[0] === TF.dg.dev));
-        $$('.dev', box).forEach((b) => b.setAttribute('aria-checked', b === el));
+        $$('.dev', box).forEach((b) => { b.setAttribute('aria-checked', b === el); b.tabIndex = b === el ? 0 : -1; });
         const had = TF.dg.id; $('#dg-issues').innerHTML = diagIssues(); if (had !== TF.dg.id || had) $('#dg-out').innerHTML = diagOut();
         break;
       }
@@ -845,7 +1007,7 @@
       case 'lb-prev': lbGo(-1); break;
       case 'lb-next': lbGo(1); break;
       case 'send-order': sendOrder(e, el); break;
-      case 'cat': TF.cat = el.dataset.c; $('#tabs').innerHTML = catsHtml(true); $('#grid').innerHTML = gridHtml(true); if (TF.fx && TF.fx.grid) TF.fx.grid(); break;
+      case 'cat': { if (el.getAttribute('aria-pressed') === 'true') break; TF.cat = el.dataset.c; const tb = $('#tabs'); $$('.cat-t', tb).forEach((b) => { const on = b.dataset.c === TF.cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#grid').innerHTML = gridHtml(true); if (TF.fx && TF.fx.grid) TF.fx.grid(); break; }
       case 'car': { const tr = $('#car-track'); if (!tr || !TF._n) break; const i = Math.round(tr.scrollLeft / (tr.clientWidth + 16)); TF._go((i + Number(el.dataset.d) + TF._n) % TF._n); break; }
       case 'nw': { const tr = $('#nw-track'), c = tr && tr.firstElementChild; if (!c) break; const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (S().fx || {}).motion === false; tr.scrollBy({ left: Number(el.dataset.d) * (c.offsetWidth + 14) * (innerWidth > 900 ? 2 : 1), behavior: still ? 'auto' : 'smooth' }); break; }
       case 'nw-rep': nwRep(id); break;
@@ -856,11 +1018,27 @@
   document.addEventListener('input', (e) => {
     if (e.target.id === 's-q') { TF.q = e.target.value; $('#grid').innerHTML = gridHtml(true); }
     if (e.target.id === 'dg-model') { TF.dg.model = e.target.value; const w = $('#dg-wa'); if (w) w.href = waUrl(diagMsg(), true); }
+    // tienda sin catálogo: el modelo escrito se agrega a la pregunta de cada categoría
+    if (e.target.id === 's-model') { TF.askModel = e.target.value; $$('[data-ask]').forEach((a) => { a.href = waUrl(askMsg(a.dataset.ask)); }); }
+    if (e.target.id === 'c-name' && e.target.value.trim()) { e.target.removeAttribute('aria-invalid'); const er = $('#c-name-err'); if (er) er.hidden = true; }
   });
   document.addEventListener('change', (e) => { if (e.target.id === 's-sort') { TF.sort = e.target.value; $('#grid').innerHTML = gridHtml(true); return; } if (TF.admin && TF.admin.change) TF.admin.change(e); });
   document.addEventListener('keydown', (e) => {
     // elementos no-botón con role="button" (foto del producto) se activan con Enter/Espacio
     if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button' && e.target.dataset.a) { e.preventDefault(); e.target.click(); return; }
+    // QA-18: grupo de opciones del cotizador (role=radiogroup): las flechas cambian la opción, un solo Tab entra y sale
+    if (/^Arrow(Left|Right|Up|Down)$/.test(e.key) && e.target.classList && e.target.classList.contains('dev')) {
+      const all = $$('.dev', e.target.closest('.devs')), i = all.indexOf(e.target), d = /Right|Down/.test(e.key) ? 1 : -1;
+      const n = all[(i + d + all.length) % all.length]; e.preventDefault(); all.forEach((b) => { b.tabIndex = b === n ? 0 : -1; }); n.focus(); n.click(); return;
+    }
+    // QA-04: con la ficha o el carrito abiertos el Tab da vuelta dentro del diálogo
+    if (e.key === 'Tab') {
+      const ov = $('#ov-modal.on #modal') || $('#ov-cart.on #drawer');
+      if (ov) {
+        const f = $$('a[href],button:not([disabled]),input,textarea,select,[tabindex]:not([tabindex="-1"])', ov).filter((x) => x.offsetParent !== null);
+        if (f.length) { const a = f[0], z = f[f.length - 1]; if (!ov.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+      }
+    }
     if (e.key === 'Escape') {
       const as = $('#asis'); if (as && as.classList.contains('open')) { asisToggle(false); const b = $('.asis-btn'); if (b) b.focus(); return; }
       const nav = $('#nav'); if (nav && nav.classList.contains('open')) { nav.classList.remove('open'); document.documentElement.classList.remove('menu-open'); if (TF.fx && TF.fx.lock) TF.fx.lock(false); const b = $('.burger'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } }
@@ -953,7 +1131,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=3'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=4'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }

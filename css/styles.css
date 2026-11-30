@@ -56,7 +56,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   .btn-soft:hover{background:rgba(255,255,255,.15)}
 }
 .btn:disabled,.btn-soft:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.btn.sm,.btn-soft.sm{font-size:15px;padding:9px 16px;min-height:42px}
+.btn.sm,.btn-soft.sm{font-size:15px;padding:9px 16px;min-height:44px}
 .btn.block,.btn-soft.block{width:100%}
 .ico{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .on-paper .btn-soft{background:rgba(20,20,23,.07);color:var(--ink)}
@@ -106,7 +106,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #wipe::after{content:"";position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;background:url(../assets/mascota/s-lentes.webp) center/contain no-repeat}
 
 /* ---------- header ---------- */
-.hdr{position:sticky;top:0;z-index:50;transition:transform 400ms var(--ease-out),background-color 300ms ease}
+.hdr{position:sticky;top:0;z-index:50;transition:transform 240ms var(--ease-out),background-color 300ms ease}
 .hdr>.wrap{display:flex;align-items:center;gap:22px;height:var(--hdr)}
 .hdr.over{position:fixed;left:0;right:0}
 /* el desenfoque va en ::before: un backdrop-filter en .hdr encerraría al menú fijo de celular dentro del encabezado */
@@ -339,7 +339,7 @@ html.menu-open{overflow:hidden}
 /* ---------- tienda: hoja clara ---------- */
 .sheet{background:var(--paper);color:var(--ink);border-radius:clamp(28px,4vw,48px);position:relative;z-index:2;margin:0 clamp(0px,1.4vw,18px)}
 .sheet .sec-h h2{color:var(--ink)}
-.cats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(108px,1fr);gap:12px;overflow-x:auto;padding:6px 4px 14px;margin:0 -4px 26px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.cats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(108px,1fr);gap:12px;overflow-x:auto;padding:6px 4px 14px;margin:0 -4px;scroll-padding-inline:4px;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .cats::-webkit-scrollbar{display:none}
 .cat-t{scroll-snap-align:start;display:grid;justify-items:center;gap:6px;padding:14px 8px 12px;border-radius:22px;background:#fff;color:var(--ink);font-weight:700;font-size:13px;text-align:center;line-height:1.2;box-shadow:0 1px 0 rgba(0,0,0,.04),0 10px 24px -18px rgba(0,0,0,.35);transition:transform 250ms var(--ease-out),box-shadow 250ms ease,background-color 200ms ease,color 200ms ease}
 .cat-t img{width:74px;height:74px;transition:transform 400ms var(--ease-out)}
@@ -366,7 +366,7 @@ html.menu-open{overflow:hidden}
 .card .pr.ask{font-size:16px;color:#B8460A}
 .card .row{display:flex;gap:8px;margin-top:auto}
 .card .row .btn{flex:1;min-width:0}
-.card .row .btn-soft{width:42px;padding:0;flex:none}
+.card .row .btn-soft{width:44px;padding:0;flex:none}
 .card.out .ph img{opacity:.5;filter:grayscale(1)}
 @media (hover:hover) and (pointer:fine){.card:hover{transform:translateY(-5px);box-shadow:0 26px 40px -26px rgba(0,0,0,.5)}.card:hover .ph img{transform:scale(1.07) rotate(-3deg)}.card:hover .ph img:is([src*=".jpg"],[src*=".jpeg"],[src*="images.pexels.com"]){transform:scale(1.05)}.card:hover .ph-cta{opacity:1;transform:none}}
 .shop-tools{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap}
@@ -549,7 +549,7 @@ html.lb-open{overflow:hidden}
 .page-h{position:relative;padding:calc(var(--top,var(--hdr)) + clamp(40px,7vw,90px)) 0 clamp(40px,6vw,70px);overflow:hidden;isolation:isolate;background:radial-gradient(60% 80% at 85% 40%,#2a1606,transparent 65%)}
 .page-h .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px}
 .page-h .kicker{margin-bottom:12px}
-.page-h h1{font-size:clamp(52px,8vw,120px)}
+.page-h h1{font-size:clamp(40px,8vw,120px)}
 .page-h p{color:#d9d6d2;max-width:56ch;margin-top:14px;font-size:18px}
 .page-art{display:block;width:clamp(130px,18vw,230px);margin-bottom:-40px;filter:drop-shadow(0 20px 30px rgba(0,0,0,.5))}
 .page-art img{width:100%;height:auto;animation:bob 5.5s ease-in-out infinite}
@@ -620,7 +620,7 @@ html.lb-open{overflow:hidden}
 .xbtn{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;z-index:3;transition:transform 160ms var(--ease-out)}
 .xbtn:active{transform:scale(.92)}
 .qty{display:inline-flex;align-items:center;background:var(--s3);border-radius:999px}
-.qty button{width:40px;height:40px;font-size:20px;border-radius:50%}
+.qty button{width:44px;height:44px;font-size:20px;border-radius:50%}
 .qty button:active{transform:scale(.9)}
 .qty span{min-width:30px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .drawer{position:absolute;right:0;top:0;bottom:0;width:min(440px,100vw);background:var(--s1);display:flex;flex-direction:column;border-radius:28px 0 0 28px;box-shadow:-30px 0 60px -30px #000;transition:transform 450ms var(--ease-drawer)}
@@ -771,9 +771,9 @@ html.is-vista #intro{display:none}
 .ch-hd span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
 .ch-hd .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
 .ch-hd>div{flex:1;min-width:0}
-.ch-x{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);background:rgba(20,20,23,.05);flex:none;transition:transform 160ms var(--ease-out)}
+.ch-x{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);background:rgba(20,20,23,.05);flex:none;transition:transform 160ms var(--ease-out)}
 .ch-x .ico{width:18px;height:18px}
-.ch-new{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;background:rgba(20,20,23,.06);color:var(--ink);font-weight:700;font-size:14px;flex:none;transition:transform 160ms var(--ease-out)}
+.ch-new{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:999px;background:rgba(20,20,23,.06);color:var(--ink);font-weight:700;font-size:14px;flex:none;transition:transform 160ms var(--ease-out)}
 .ch-new .ico{width:16px;height:16px}
 .ch-new:active{transform:scale(.95)}
 .ch-x:active{transform:scale(.92)}
@@ -793,7 +793,7 @@ html.is-vista #intro{display:none}
 .ch-m.typing i:nth-child(2){animation-delay:.15s}.ch-m.typing i:nth-child(3){animation-delay:.3s}
 @keyframes ch-dot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 .ch-chips{display:flex;flex-wrap:wrap;gap:8px}
-.ch-chips .chip{background:color-mix(in srgb,var(--accent) 14%,#fff);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:700;transition:transform 160ms var(--ease-out)}
+.ch-chips .chip{background:color-mix(in srgb,var(--accent) 14%,#fff);color:var(--ink);border-radius:999px;padding:9px 14px;min-height:44px;font-size:14px;font-weight:700;transition:transform 160ms var(--ease-out)}
 .ch-chips .chip .ico{color:#1fa855}
 .ch-chips .chip:active{transform:scale(.96)}
 @media (hover:hover) and (pointer:fine){.ch-chips .chip:hover{background:color-mix(in srgb,var(--accent) 24%,#fff)}}
@@ -917,3 +917,200 @@ html.is-vista #intro{display:none}
 
 /* celular: el texto bajo el logo en un solo renglón */
 @media (max-width:420px){.logo small{white-space:nowrap;font-size:11px}.logo .wm{font-size:min(31px,8vw)}}
+
+/* ===== Tanda C · diseño (29-nov-2026) ===== */
+/* Rieles horizontales (categorías, «Lo nuevo», novedades): en celular se deslizan con el dedo; en computadora
+   llevan flechas, rueda/trackpad horizontal, arrastre con el mouse y teclado. Las orillas se desvanecen
+   mientras haya más contenido de ese lado. */
+.hrail{position:relative;margin-bottom:26px}
+.hr-t.over:not(.at-s):not(.at-e){-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
+.hr-t.over.at-s:not(.at-e){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+.hr-t.over.at-e:not(.at-s){-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}
+.hr-t.drag{scroll-snap-type:none;cursor:grabbing;-webkit-user-select:none;user-select:none}
+.hr-t.drag>*{pointer-events:none}
+.hr-btn{display:none}
+.hr-btn[hidden]{display:none!important}
+@media (hover:hover) and (pointer:fine){
+  .hr-t.over{cursor:grab}
+  .hr-btn{display:grid;place-items:center;position:absolute;top:calc(50% - 26px);z-index:3;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.05),0 12px 26px -12px rgba(0,0,0,.45);transition:opacity 200ms ease,transform 160ms var(--ease-out),background-color 200ms ease,color 200ms ease}
+  .hr-btn .ico{width:20px;height:20px}
+  .hr-btn.prev{left:-10px}.hr-btn.next{right:-10px}
+  .hr-btn:disabled{opacity:0;pointer-events:none}
+  .hr-btn:hover{background:var(--accent);color:var(--accent-ink)}
+  .hr-btn:active{transform:scale(.94)}
+  .hr-btn:focus-visible{opacity:1}
+}
+.nw-track.drag,.car-track.drag{scroll-snap-type:none}
+
+/* Tienda sin catálogo en línea: cada categoría pregunta por WhatsApp (con el modelo si lo escriben) */
+.ask-box{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(220px,320px);gap:18px 22px;align-items:center;background:#fff;color:var(--ink);border-radius:var(--r-lg);padding:18px 22px;margin-bottom:22px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 14px 30px -22px rgba(0,0,0,.4)}
+.ask-box .stk{width:84px;height:84px;object-fit:contain}
+.ask-tx h3{font-family:var(--f-display);font-weight:900;font-size:clamp(22px,2.4vw,28px);line-height:1.05;letter-spacing:-.01em;margin-bottom:4px}
+.ask-tx p{color:var(--ink-2);font-size:15px;line-height:1.45}
+.ask-model{display:grid;gap:6px}
+.ask-model label{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.ask-model input{background:var(--paper);color:var(--ink);border-radius:14px;min-height:48px;padding:0 14px;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.ask-model input:focus-visible{outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+.ask-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.cat-t.ask{position:relative;padding:14px 10px 12px;gap:4px;align-content:start}
+.cat-t.ask .ask-n{font-size:14px;line-height:1.2}
+.cat-t.ask .ask-go{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:12px;font-weight:700;color:#127a3a;padding:5px 10px;border-radius:999px;background:#e8f8ee}
+.cat-t.ask .ask-go .ico{width:14px;height:14px}
+@media (hover:hover) and (pointer:fine){.cat-t.ask:hover .ask-go{background:#25d366;color:#fff}}
+.ask-alt{text-align:center;color:var(--ink-2);font-size:15px}
+.hrail-cats .cat-t.ask{min-height:100%}
+@media (max-width:720px){
+  .ask-box{grid-template-columns:64px minmax(0,1fr);padding:16px;gap:12px 14px}
+  .ask-box .stk{width:64px;height:64px}
+  .ask-model{grid-column:1/-1}
+  .ask-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media (min-width:480px) and (max-width:720px){.ask-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* sin resultados en la búsqueda: botón de WhatsApp con lo buscado */
+.empty-msg{display:grid;justify-items:center;gap:12px;text-align:center;padding:28px 10px}
+.empty-msg p{max-width:44ch}
+.empty-msg .stk{margin:0 auto}
+
+/* novedades sin publicaciones */
+.news-empty .empty-box{padding:clamp(36px,6vw,64px) 22px;gap:14px}
+.news-empty .empty-box img{width:130px}
+.news-empty h2{font-size:clamp(30px,4vw,44px);line-height:1;letter-spacing:-.02em}
+.news-empty p{color:var(--muted);max-width:48ch}
+.news-empty .btns{justify-content:center;margin-top:6px}
+
+/* D-02 cotizador: WhatsApp es el botón principal; el asistente, la alternativa */
+.dg-ctas{display:grid;gap:10px}
+
+/* D-03 títulos de página: tamaño que cabe sin partir palabras */
+.sw{white-space:nowrap}
+@media (max-width:960px){
+  .page-h h1{max-width:none;font-size:clamp(40px,11.5vw,56px)}
+}
+
+/* D-04 ficha del producto: en celular es una hoja desde abajo; la fila cantidad + botón nunca se desborda */
+.m-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-top:6px}
+.m-row .btn{min-width:0}
+@media (max-width:720px){
+  .modal{left:0;right:0;top:auto;bottom:0;width:100%;max-height:90svh;transform:none;border-radius:28px 28px 0 0;transition:transform 420ms var(--ease-drawer),opacity 200ms ease}
+  @starting-style{.ov.on .modal{transform:translateY(100%);opacity:1}}
+  .modal .bd{padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+  .modal h3{font-size:28px}
+  .modal>img{aspect-ratio:16/10}
+}
+
+/* D-05 avisos arriba (no tapan el botón de enviar ni el asistente) */
+.toast{top:calc(var(--top,72px) + 12px);bottom:auto;transform:translateX(-50%) translateY(-12px)}
+
+/* D-09 horario: si está cerrado, una línea dice qué hacer */
+.live-w{margin-bottom:18px}
+.live-w .live{margin-bottom:0}
+.live-note{font-size:13px;color:#bdb9b4;margin-top:8px;max-width:40ch}
+
+/* D-10 calificación de Google bajo las cifras */
+.trust{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;width:fit-content;max-width:100%;margin:22px auto 0;padding:12px 20px;border-radius:999px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--glass-line);font-size:15px;transition:background-color 200ms ease,transform 160ms var(--ease-out)}
+.trust .stars{display:inline-flex;gap:2px;color:#FFC233}
+.trust .stars .ico{width:16px;height:16px;fill:currentColor;stroke:none}
+.trust .tg{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:700}
+.trust:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.trust:hover{background:rgba(255,255,255,.08)}}
+
+/* D-11 objetivos táctiles de 44 px */
+.dots button::after{width:44px;height:44px}
+.ftr-bot a,.ftr-bot .lnk{padding:12px 0}
+
+/* D-12 el asistente no estorba con un diálogo abierto; espacio al final para el botón flotante */
+html.ov-on .asis{opacity:0;visibility:hidden;pointer-events:none}
+
+/* D-13 barra «Ver pedido» en celular */
+.cart-bar{position:fixed;left:16px;right:90px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 18px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:15px;box-shadow:0 18px 34px -14px rgba(0,0,0,.6);transform:translateY(calc(100% + 32px));opacity:0;pointer-events:none;transition:transform 400ms var(--ease-drawer),opacity 200ms ease}
+.cart-bar.on{transform:none;opacity:1;pointer-events:auto}
+.cart-bar .cb-t{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.cart-bar .ico{width:20px;height:20px;flex:none}
+.cart-bar:active{transform:scale(.98)}
+html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar{opacity:0;pointer-events:none}
+@media (min-width:961px){.cart-bar{display:none}}
+
+/* D-14 formulario del pedido con etiquetas visibles y error junto al campo */
+.drawer .fl{font-size:13px;font-weight:700;color:#d6d3cf;margin-bottom:-4px}
+.drawer .fl span{font-weight:500;color:var(--muted)}
+.f-err{color:#ff9b73;font-size:13px;font-weight:600;margin-top:-4px}
+.f-err[hidden]{display:none}
+#c-name[aria-invalid="true"]{box-shadow:0 0 0 2px #ff9b73}
+
+/* D-20 menú de celular: fondo sólido, letra más contenida y WhatsApp a la mano */
+.nav-wa{display:none}
+@media (max-width:960px){
+  .nav{background:var(--bg);overflow-y:auto;justify-content:flex-start;padding-top:calc(var(--top,var(--hdr)) + 20px)}
+  .nav a{font-size:clamp(30px,8vw,44px);transition:transform 360ms var(--ease-out),opacity 240ms ease;transition-delay:calc(var(--i) * 30ms)}
+  .nav-wa{display:grid;gap:8px;width:100%;margin-top:22px;transform:translateY(16px);opacity:0;transition:transform 360ms var(--ease-out),opacity 240ms ease;transition-delay:calc(var(--i) * 30ms)}
+  .nav.open .nav-wa{transform:none;opacity:1}
+  .nav .nav-wa a.nav-wr{display:flex;align-items:center;gap:12px;font-family:var(--f-body);font-size:16px;font-weight:600;letter-spacing:0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.05);color:var(--text);transform:none;opacity:1}
+  .nav-wr .wi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#25d366;color:#fff;flex:none}
+  .nav-wr b{display:block;font-size:16px;line-height:1.2}.nav-wr small{display:block;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+  .nav-wr>.ico:last-child{margin-left:auto;color:var(--muted)}
+}
+
+@media (max-width:720px){
+  /* D-01 portada en celular: el botón principal entra en la primera pantalla */
+  .checks{display:none}
+}
+@media (max-width:640px){
+  .hero-stage{width:58%;max-width:260px}
+  .hero .kicker{margin-bottom:10px}
+  .hero-title{margin-bottom:14px}
+  .hero-sub{margin-bottom:16px}
+  .live-w{margin-bottom:12px}
+  /* D-10 cifras compactas en tres columnas */
+  .stats-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .stat{padding:18px 6px}
+  .stat b{font-size:clamp(28px,9vw,40px)}
+  .stat span{display:block;font-size:12px;line-height:1.3}
+  /* D-16 proceso: el celular de muestra ocupa menos y deja ver los pasos */
+  .pp{width:min(118px,31vw);border-radius:24px;padding:6px}
+  .pp-screen{border-radius:19px}
+  .proc-phone-wrap::after{background:linear-gradient(var(--bg) 90%,transparent)}
+  .pp-m{left:calc(50% + min(59px,15.5vw) + 6px);width:clamp(76px,21vw,96px)}
+  /* D-12 espacio para el botón flotante al final */
+  .ftr{padding-bottom:84px}
+}
+
+/* D-19 rastreo: el sticker no tapa el título y las etiquetas del formulario se alinean */
+.trk-form label{grid-template-rows:auto auto}
+.trk-form label>span{min-height:2.6em;display:flex;align-items:flex-end;line-height:1.3}
+.trk-top{grid-template-columns:auto minmax(0,1fr) auto}
+.trk-id{min-width:0}
+.trk-id h2{overflow-wrap:break-word}
+@media (max-width:720px){.trk-top{grid-template-columns:auto minmax(0,1fr)}.trk-top .trk-m{display:none}}
+
+/* QA-19: «Pausar animaciones» y sin efectos también detienen lo que se mueve solo */
+.no-fx .ticker-track,.no-fx .hero-blob,.no-fx .asis-btn::before,.no-fx .map-pin,.no-fx .live.on i,.no-fx .pp-tool .ico,.no-fx .pp-scan,.no-fx .st-listo .trk-m{animation:none}
+
+/* D-22 movimiento reducido: sin desplazamientos, pero los cambios de estado conservan un fundido corto */
+@media (prefers-reduced-motion:reduce){
+  .ov,.modal,.drawer,.toast,.cart-bar,.asis-pop,.nav,.nav a,.nav-wa{transition-property:opacity!important;transition-duration:150ms!important}
+  .cart-bar{transform:none}
+  .toast{transform:translateX(-50%)}
+}
+
+@media (max-width:640px){.cats{grid-auto-columns:96px}}
+
+/* V-03: con el menú de celular abierto, la barra «Ver pedido» sale del recorrido con Tab (no solo invisible) */
+.menu-open #cart-bar { visibility: hidden; }
+
+/* D4 (cliente): botón de WhatsApp fijo, abajo a la izquierda (el asistente queda a la derecha) */
+.wa-fab{position:fixed;left:clamp(14px,2vw,24px);bottom:calc(clamp(14px,2vw,24px) + env(safe-area-inset-bottom));z-index:59;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;box-shadow:0 12px 28px -10px rgba(37,211,102,.75),0 2px 6px rgba(0,0,0,.25);transition:opacity 200ms var(--ease-out),transform 160ms var(--ease-out),visibility 0s}
+.wa-fab .ico{width:28px;height:28px}
+.wa-fab:active{transform:scale(.94)}
+.wa-fab:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.wa-fab:hover{transform:translateY(-2px)}}
+html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease,visibility 0s 200ms}
+@media (max-width:960px){html.cart-on .wa-fab{opacity:0;visibility:hidden;pointer-events:none}}
+/* los botones flotantes no tapan lo último de cada página (p. ej. «Preguntar por WhatsApp» en Rastreo) */
+@media (max-width:720px){#app > main{padding-bottom:84px}}
+/* pedido enviado: el total con aire a los lados */
+.drawer .done .tot{width:100%;max-width:300px;align-self:center;padding:12px 8px 0}
+/* rastreo: etapa que el taller se saltó (no se marca como hecha) */
+.trk-tl li.skip b{color:#8d8b90}
+.trk-tl li.skip .dotc{background:transparent;opacity:.5}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

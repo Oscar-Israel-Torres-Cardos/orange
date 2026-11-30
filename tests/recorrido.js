@@ -12,7 +12,7 @@ async function sitio(b, nombre, vp, extra) {
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/^Failed to load resource/.test(m.text()) && errs.push(m.text()));
   // respuestas fallidas: se revisan por dirección. Esperadas: 503 del asistente (IA apagada en local) y 404 del rastreo (folio equivocado a propósito)
-  p.on('response', (r) => { const u = r.url(); if (r.status() >= 400 && !/\/api\/(asistente|taller)$/.test(u)) errs.push(r.status() + ' ' + u); });
+  p.on('response', (r) => { const u = r.url(); if (r.status() >= 400 && !(/\/api\/(asistente|taller)$/.test(u) && [400, 404, 429, 503].includes(r.status()))) errs.push(r.status() + ' ' + u); });
   const desborde = () => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await p.goto(URL0 + '/#/'); await p.waitForSelector('.hero-title'); await p.waitForTimeout(2600);
   ok(await p.locator('.hero-title').innerText().then((t) => /manos/i.test(t)), 'portada con título');
@@ -50,7 +50,7 @@ async function sitio(b, nombre, vp, extra) {
   // el encabezado se oculta al bajar; como haría una persona, se sube un poco para que vuelva a aparecer
   await p.mouse.wheel(0, -600); await p.waitForTimeout(500);
   await p.click('[data-a="open-cart"]'); await p.waitForTimeout(500);
-  await p.click('[data-a="send-order"]'); ok(/nombre/i.test(await p.locator('#toast').innerText()), 'pide nombre antes de enviar');
+  await p.click('[data-a="send-order"]'); ok(/nombre/i.test(await p.locator('#c-name-err').innerText()) && await p.locator('#c-name-err').isVisible(), 'pide nombre antes de enviar');
   await p.fill('#c-name', 'Prueba'); await p.fill('#c-note', 'iPhone 13');
   // un solo toque: se abre la pestaña de WhatsApp con el pedido ya escrito (sin segundo botón)
   await p.context().route(/https:\/\/(wa\.me|api\.whatsapp\.com)\//, (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'whatsapp' })); // sin salir a internet
