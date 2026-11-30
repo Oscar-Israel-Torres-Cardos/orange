@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- El sitio usa rutas con «#», así que solo la portada es indexable. Cambiar la dirección cuando haya dominio propio. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://orange-topaz-xi.vercel.app/</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://orange-cell.vercel.app/</loc><changefreq>weekly</changefreq></url>
 </urlset>

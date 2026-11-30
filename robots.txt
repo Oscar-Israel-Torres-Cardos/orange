@@ -3,4 +3,4 @@ Allow: /api/site
 Allow: /api/img
 Disallow: /api/
 
-Sitemap: https://orange-topaz-xi.vercel.app/sitemap.xml
+Sitemap: https://orange-cell.vercel.app/sitemap.xml

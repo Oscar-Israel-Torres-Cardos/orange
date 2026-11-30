@@ -64,7 +64,7 @@ como tarjeta, cortinilla circular naranja entre páginas. Tono cercano («Pásal
 4. Cargar fotos y existencias reales desde el panel; quitar las publicaciones de ejemplo; dominio.
 
 ## 5.1 Hecho el 26-nov-2026
-- Publicado en Vercel (https://orange-topaz-xi.vercel.app) con Neon (proyecto `orange`). Panel: contraseña en la variable `ADMIN_PASSWORD`.
+- Publicado en Vercel (https://orange-cell.vercel.app) con Neon (proyecto `orange`). Panel: contraseña en la variable `ADMIN_PASSWORD`.
 - Recortes de la mascota limpios; mascota «pulgar» y stickers con los PNG del cliente.
 - Brillo neón al pasar el mouse o seleccionar, en lugar de efectos que siguen al puntero.
 - Ficha del negocio para Google (JSON-LD con horario, dirección, coordenadas y los dos WhatsApp), canonical, og:url, sitemap.
