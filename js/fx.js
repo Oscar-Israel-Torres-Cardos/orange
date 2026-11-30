@@ -125,13 +125,21 @@
   function sheet() {
     $$('.sheet').forEach((s) => G.fromTo(s, { y: 60, scale: 0.97 }, { y: 0, scale: 1, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 55%', scrub: 0.6 } }));
   }
-  // proceso: el paso a la mitad de la pantalla manda el estado del celular (estrellado → escaneo → cotización → reparado)
+  // proceso: el paso a la mitad de la pantalla manda el estado del celular (roto → desarmado → pieza nueva → armado y listo)
   function proceso() {
     const steps = $$('#steps .step'); if (!steps.length) return;
-    TF.setStep(1);
+    // las propuestas (data-v) arrancan en 0 = celular roto en reposo, y la escena 1 se reproduce al llegar a la sección
+    const min = $('#pp') && $('#pp').dataset.v ? 0 : 1;
+    TF.setStep(min);
     // cada paso se activa al cruzar su borde superior la línea del 62 % y se regresa al anterior al volver a subir;
     // así un deslizamiento rápido con el dedo nunca se salta un paso (onToggle fallaba si el paso pasaba entero en un cuadro)
-    steps.forEach((s) => { const n = +s.dataset.s; ST.create({ trigger: s, start: 'top 62%', onEnter: () => TF.setStep(n), onLeaveBack: () => TF.setStep(Math.max(1, n - 1)) }); });
+    steps.forEach((s) => { const n = +s.dataset.s; ST.create({ trigger: s, start: 'top 62%', onEnter: () => TF.setStep(n), onLeaveBack: () => TF.setStep(Math.max(min, n - 1)) }); });
+  }
+  // anuncio del asistente: los mensajes del chat entran uno tras otro al aparecer la tarjeta (CSS hace el movimiento)
+  function asisPromo() {
+    const c = $('.ap-card'); if (!c) return;
+    c.classList.add('ap-wait');
+    ST.create({ trigger: c, start: 'top 70%', once: true, onEnter: () => c.classList.add('ap-in') });
   }
   function counters() {
     $$('[data-count]').forEach((el) => {
@@ -171,10 +179,11 @@
     startLenis();
     if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
     try {
-      ctx = G.context(() => { heroAnim(); headings(); reveals(); images(); sheet(); proceso(); counters(); tickerVelocity(); });
+      ctx = G.context(() => { heroAnim(); headings(); reveals(); images(); sheet(); proceso(); asisPromo(); counters(); tickerVelocity(); });
     } catch (e) {
       // ante cualquier error de animación, se muestra el contenido sin efectos
       if (ctx) ctx.revert(); ctx = null; console.warn('fx', e);
+      $$('.ap-wait').forEach((c) => c.classList.remove('ap-wait')); // los mensajes del anuncio nunca quedan ocultos
       if (heroTl) heroTl.progress(1);
       TF.setStep(4); document.documentElement.classList.add('no-fx');
     }

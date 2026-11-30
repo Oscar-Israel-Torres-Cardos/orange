@@ -19,7 +19,17 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('.hero-mascot').isVisible(), 'mascota visible');
   ok((await desborde()) <= 0, 'sin desborde horizontal en inicio');
 
-  // cotizador: equipo → falla → modelo → enlace de WhatsApp con todo
+  // portada: «Lo nuevo» va justo debajo de la portada, las fichas ya no están (pasaron a la cinta) y el anuncio abre el asistente
+  ok(await p.evaluate(() => { const h = document.querySelector('.hero'); const n = h && h.nextElementSibling; return !!n && n.id === 'lo-nuevo'; }), '«Lo nuevo» debajo de la portada');
+  ok(await p.locator('.hero .feats').count() === 0 && await p.locator('.ticker.info .tk-info').count() >= 4, 'datos breves en la cinta, no en fichas');
+  ok(await p.locator('#diagnostico').count() === 0, 'sin cotizador en el inicio');
+  await p.locator('#asistente-nuevo').scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+  await p.click('[data-a="asis-go"]'); await p.waitForTimeout(500);
+  ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')), 'el anuncio abre el asistente');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+
+  // cotizador (página Reparación): equipo → falla → modelo → enlace de WhatsApp con todo
+  await p.goto(URL0 + '/#/reparacion'); await p.waitForTimeout(1500);
   await p.locator('#diagnostico').scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
   await p.click('.dev[data-d="Tablet"]');
   ok(await p.locator('.dev[data-d="Tablet"]').getAttribute('aria-checked') === 'true', 'elige Tablet');

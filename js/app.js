@@ -383,7 +383,6 @@
   const FEAT_IC = ['wrench', 'wa', 'card', 'pin', 'spark'];
   function hero() {
     const s = S(), h = s.hero || {}, st = openStatus();
-    const pills = (h.pills || []).filter(Boolean).slice(0, 4).map(two);
     const checks = (h.checks || []).filter(Boolean).slice(0, 4);
     const art = okImg(h.image) || okImg((s.art || {}).inicio);
     const bg = okImg(h.bgImage);
@@ -400,15 +399,41 @@
         <div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '(max-width: 700px) 60vw, 450px')} alt="" fetchpriority="high" decoding="async"></div></div>
         <div class="tiles" data-tiles>${(h.floats || []).map(okImg).filter(Boolean).slice(0, 5).map((u, i) => `<span class="flo f${i + 1}"><img class="flo-in" src="${esc(u)}" alt="" decoding="async"></span>`).join('')}</div></div>` : ''}
       </div>
-      ${pills.length ? `<div class="wrap"><div class="feats">${pills.map(([a, b], i) => `<div class="feat" data-h><span class="fi">${ic(FEAT_IC[i])}</span><div><b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</div></div>`).join('')}</div></div>` : ''}
     </section>`;
   }
   // Cinta en movimiento con palabras de marca (editable). Se duplica para que el ciclo no tenga cortes.
-  function ticker(alt) {
-    const w = (S().marquee || []).filter(Boolean);
-    if (!w.length) return '';
-    const run = w.map((x) => `<span>${esc(x)}</span><i>${ic('spark')}</i>`).join('');
-    return `<div class="ticker${alt ? ' alt' : ''}" aria-hidden="true"><div class="ticker-skew"><div class="ticker-track">${run}${run}${run}${run}</div></div></div>`;
+  // Con info, entre las palabras se intercalan los datos breves (las antiguas fichas de la portada: «Título|texto»).
+  function ticker(alt, info) {
+    const w = (S().marquee || []).filter(Boolean).map((x) => `<span>${esc(x)}</span>`);
+    const pills = info ? ((S().hero || {}).pills || []).filter(Boolean).slice(0, 4).map(two) : [];
+    const d = pills.map(([a, b], i) => `<span class="tk-info"><em>${ic(FEAT_IC[i])}</em><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</span>`);
+    if (!w.length && !d.length) return '';
+    const items = []; const per = d.length ? Math.max(1, Math.round(w.length / d.length)) : 0;
+    w.forEach((x, i) => { items.push(x); if (per && (i + 1) % per === 0 && d.length) items.push(d.shift()); });
+    items.push(...d);
+    const run = items.map((x) => `${x}<i>${ic('spark')}</i>`).join('');
+    // misma velocidad aunque haya más elementos (la animación recorre un porcentaje fijo del ancho)
+    const dur = Math.max(38, Math.round(38 * (items.length + (d.length ? 3 : 0)) / 9));
+    // la cinta es decorativa (aria-hidden); los datos breves también van en una lista real: la leen los lectores de
+    // pantalla y, sin animaciones (o con «reducir movimiento»), se muestra como fila de fichas en lugar de la cinta detenida
+    const list = info && pills.length ? `<ul class="tk-list">${pills.map(([a, b], i) => `<li>${ic(FEAT_IC[i])}<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</li>`).join('')}</ul>` : '';
+    return list + `<div class="ticker${alt ? ' alt' : ''}${info ? ' info' : ''}" aria-hidden="true"><div class="ticker-skew"><div class="ticker-track" style="animation-duration:${dur}s">${run}${run}${run}${run}</div></div></div>`;
+  }
+
+  /* anuncio del asistente inteligente (en la portada, en lugar del cotizador): lo presenta como novedad e invita a usarlo */
+  function secAsisPromo() {
+    const x = Object.assign({ points: [], chat: [] }, (S().texts || {}).asisPromo);
+    if (!x.t) return '';
+    const pts = (x.points || []).filter(Boolean).slice(0, 4), chat = (x.chat || []).filter(Boolean).slice(0, 3);
+    return `<section class="sec ap" id="asistente-nuevo"><div class="wrap"><div class="ap-card" data-r>
+      <div class="ap-copy">${x.badge || x.k ? `<div class="ap-top">${x.badge ? `<span class="ap-badge">${ic('spark')} ${esc(x.badge)}</span>` : ''}${x.k ? `<span class="kicker"><i class="kdot"></i>${esc(x.k)}</span>` : ''}</div>` : ''}
+        <h2 class="display split">${esc(x.t)}</h2>${x.s ? `<p class="ap-sub">${esc(x.s)}</p>` : ''}
+        ${pts.length ? `<ul class="ap-pts">${pts.map((t) => `<li><span class="ck">${ic('check')}</span>${esc(t)}</li>`).join('')}</ul>` : ''}
+        <div class="ap-ctas"><button type="button" class="btn" data-a="asis-go">${ic('chat')} ${esc(x.btn || 'Probar el asistente')}</button>${x.btn2 ? `<a class="btn-soft" target="_blank" rel="noopener" href="${esc(waUrl(x.wa || 'Hola, quiero cotizar una reparación.', true))}">${ic('wa')} ${esc(x.btn2)}</a>` : ''}</div></div>
+      <div class="ap-art" aria-hidden="true"><div class="ap-glow"></div>
+        ${chat.length ? `<div class="ap-chat">${chat.map((t, i) => `<div class="ap-msg ${i % 2 ? 'them' : 'me'}" style="--i:${i}">${esc(t)}</div>`).join('')}</div>` : ''}
+        <img class="ap-m" src="${esc(artImg('asistente', STK('celular')))}" alt="" loading="lazy" decoding="async"></div>
+    </div></div></section>`;
   }
 
   /* cotizador en 3 toques: equipo → falla → mandar el modelo por WhatsApp (datos: colección «plans») */
@@ -455,22 +480,33 @@
       ${S().texts.plansNote ? `<p class="plans-note" data-r>${esc(S().texts.plansNote)} <a class="y" target="_blank" rel="noopener" href="${esc(waUrl('Hola, mi equipo tiene una falla que no aparece en la página.', true))}">Escríbenos por WhatsApp</a>.</p>` : ''}</div></section>`;
   }
 
-  /* proceso: un celular estrellado que se repara conforme avanzan los pasos (fx.js marca el paso activo) */
+  /* proceso: vista explotada en 3D. El celular estrellado se desarma (diagnóstico), cambia la pieza (reparación)
+     y se vuelve a armar como nuevo (entrega). fx.js marca el paso activo; sin animaciones se ve armado y listo. */
   function secProceso() {
     const steps = (S().steps || []).filter(Boolean).slice(0, 4).map(two);
     if (!steps.length) return '';
     const cracks = ['M60 120 L95 170 L80 215 L120 260', 'M95 170 L150 185 L175 150', 'M80 215 L40 250 L30 300', 'M120 260 L170 300 L160 360 L200 400', 'M120 260 L90 320 L110 380', 'M150 185 L200 210'];
+    const crk = `<svg class="pp-cracks" viewBox="0 0 240 470" preserveAspectRatio="none">${cracks.map((d) => `<path d="${d}"/>`).join('')}</svg>`;
     return `<section class="sec proc" id="proceso"><div class="wrap">${secHead('proceso')}
-      <div class="proc-grid"><div class="proc-phone-wrap" aria-hidden="true"><div class="pp" id="pp" data-step="1"><div class="pp-screen"><div class="pp-wall"></div><div class="pp-dim"></div>
-        <svg class="pp-cracks" viewBox="0 0 240 470" preserveAspectRatio="none">${cracks.map((d) => `<path d="${d}"/>`).join('')}</svg>
-        <div class="pp-scan"></div>
-        <div class="pp-card pp-diag"><b>Diagnóstico</b>Revisando pantalla, batería y placa…</div>
-        <div class="pp-card pp-quote"><b>${ic('wa')} Cotización lista</b>Precio y tiempo antes de reparar.</div>
-        <div class="pp-card pp-tool">${ic('wrench')}</div>
-        <div class="pp-card pp-ok"><div class="okc">${ic('check')}</div><b>¡Como nuevo!</b><div class="pp-bat">${ic('battery')} 100%</div></div>
-      </div><span class="pp-notch"></span><span class="pp-glow"></span></div>
-        <div class="pp-m">${(() => { const M = [['p1', 'sorpresa'], ['p2', 'duda'], ['p3', 'celular'], ['p4', 'emocion']]; const k = steps.map((_, i) => (i === steps.length - 1 ? M[3] : M[i])); for (let i = k.length; i < 4; i++) k.push(M[3]); return k.map(([key, d], i) => `<img data-k="${i + 1}" src="${esc(artImg(key, STK(d)))}" alt="" loading="lazy" decoding="async">`).join(''); })()}</div></div>
+      <div class="proc-grid"><div class="proc-phone-wrap v2" aria-hidden="true">${ppCapas(crk)}</div>
       <ol class="steps" id="steps"><span class="rail" aria-hidden="true"></span>${steps.map(([t, d], i) => `<li class="step${i ? '' : ' on'}" data-s="${i + 1}"><span class="num">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol></div></div></section>`;
+  }
+  // capas: cuerpo, placa, batería, pantalla y cristal (roto y nuevo); etiquetas editables en Apariencia › Textos de secciones
+  function ppCapas(crk) {
+    // «-» en una línea deja esa etiqueta vacía sin recorrer las demás
+    const x = T('proceso'), tg = [0, 1, 2, 3].map((i) => { const v = String(((x.tags || [])[i]) || '').trim(); return v === '-' ? '' : v; });
+    const board = `<svg viewBox="0 0 90 185" preserveAspectRatio="none"><g fill="none" stroke="currentColor" stroke-width=".8" opacity=".75"><path d="M10 20 H40 V50 H70"/><path d="M15 70 H55 V95"/><path d="M20 120 H65 V150 H30"/><path d="M75 30 V120"/></g><rect x="22" y="38" width="26" height="26" rx="3"/><rect x="52" y="78" width="18" height="14" rx="2"/><rect x="14" y="132" width="20" height="20" rx="2"/><rect x="55" y="140" width="14" height="22" rx="2"/></svg>`;
+    return `<div class="pp v2" id="pp" data-step="0" data-v="2"><div class="x-stage">
+      <div class="x-l x-back"><span class="x-cam"></span></div>
+      <div class="x-l x-board">${board}</div>
+      <div class="x-l x-bat"><div>${ic('battery')}<b>${esc(tg[1])}</b></div></div>
+      <div class="x-l x-disp"><div class="pp-wall"></div><div class="x-ok"><div class="okc">${ic('check')}</div><b>${esc(x.ok || '¡Como nuevo!')}</b><div class="pp-bat">${ic('battery')} 100%</div></div></div>
+      <div class="x-l x-glass x-old">${crk}</div>
+      <div class="x-l x-glass x-new"></div>
+      <span class="x-l x-notch"></span>
+    </div>
+    ${tg[0] ? `<span class="x-tag t1 bad">${ic('x')} ${esc(tg[0])}</span>` : ''}${tg[1] ? `<span class="x-tag t2">${ic('check')} ${esc(tg[1])}</span>` : ''}${tg[2] ? `<span class="x-tag t3">${ic('check')} ${esc(tg[2])}</span>` : ''}${tg[3] ? `<span class="x-tag t4 new">${ic('wrench')} ${esc(tg[3])}</span>` : ''}
+    <span class="pp-glow"></span></div>`;
   }
   TF.setStep = (n) => { const pp = $('#pp'); if (pp) pp.dataset.step = n; $$('#steps .step').forEach((s) => s.classList.toggle('on', +s.dataset.s <= n)); const st = $('#steps'); if (st) st.style.setProperty('--rail', Math.max(0, (n - 1) / Math.max(1, $$('#steps .step').length - 1))); };
 
@@ -661,6 +697,8 @@
   function initRails() {
     for (let i = RAILS.length - 1; i >= 0; i--) if (!document.body.contains(RAILS[i].tr)) { window.removeEventListener('resize', RAILS[i].upd); RAILS.splice(i, 1); }
     // tras «Pausar/Activar animaciones» (recarga): el foco vuelve al mismo botón
+    // viene de una tarjeta de «Lo nuevo» del inicio: baja al resultado del cotizador con la falla ya elegida
+    try { if (sessionStorage.getItem('tf_dgscroll')) { sessionStorage.removeItem('tf_dgscroll'); setTimeout(() => { const o = $('#dg-out') || $('#diagnostico'); if (o) (TF.fx ? TF.fx.scrollTo(o) : o.scrollIntoView({ block: 'start' })); }, 350); } } catch (e) {}
     try { if (sessionStorage.getItem('tf_qfocus')) { sessionStorage.removeItem('tf_qfocus'); setTimeout(() => { const q = $('[data-a="quieto"]'); if (q) { q.scrollIntoView({ block: 'center' }); q.focus({ preventScroll: true }); } }, 400); } } catch (e) {}
     $$('.hrail').forEach((r) => initRail($('.hr-t', r), $('.hr-btn.prev', r), $('.hr-btn.next', r)));
     initNuevos();
@@ -672,7 +710,7 @@
     const dev = DEVS.map((d) => d[0]).find((d) => !Array.isArray(p.devices) || !p.devices.length || p.devices.some((x) => norm(x).slice(0, 5) === norm(d).slice(0, 5))) || TF.dg.dev;
     TF.dg.dev = dev; TF.dg.id = id;
     const sec = $('#diagnostico');
-    if (!sec) { location.hash = '#/reparacion'; return; }
+    if (!sec) { try { sessionStorage.setItem('tf_dgscroll', '1'); } catch (e) {} location.hash = '#/reparacion'; return; }
     sec.outerHTML = secDiag();
     const o = $('#dg-out') || $('#diagnostico');
     if (o) (TF.fx ? TF.fx.scrollTo(o) : o.scrollIntoView({ block: 'start' }));
@@ -800,8 +838,8 @@
 
   function pHome() {
     const sc = S().sections;
-    // cotizar primero (de la portada a WhatsApp en 3 toques); confianza y ubicación antes del llamado final
-    return hero() + (sc.diagnostico ? secDiag() : '') + ticker() + (sc.proceso ? secProceso() : '') + (sc.nuevos !== false ? secNuevos() : '') + (sc.tienda ? secTienda(false) : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + (sc.novedades ? secNovedades() : '') + cta();
+    // portada → «Lo nuevo» (venta) → anuncio del asistente → cinta con datos breves → proceso; confianza y ubicación antes del llamado final
+    return hero() + (sc.nuevos !== false ? secNuevos() : '') + (sc.asisPromo !== false ? secAsisPromo() : '') + ticker(false, true) + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + (sc.novedades ? secNovedades() : '') + cta();
   }
   const pReparacion = () => pageHead('pagePlanes') + secDiag() + secProceso() + secPlanes(true) + secInstalaciones() + secEntrenadores() + cta();
   const pTienda = () => pageHead('pageTienda') + secTienda(true) + cta();
@@ -1001,6 +1039,7 @@
         break;
       }
       case 'asis': asisToggle(); break;
+      case 'asis-go': asisToggle(true); break;
       case 'gal': { const f = DB.data.facilities.find((x) => x.id === el.dataset.id); if (f) lbOpen(f); break; }
       case 'team-lb': { const ph = (S().teamPhotos || []).filter((p) => p && okImg(p.u)); lbOpen({ name: T('team').t || 'Fotos' }, ph.map((p) => p.u), Number(el.dataset.i) || 0); break; }
       case 'lb-close': { const d = $('#lb'); if (d) d.close(); break; }
@@ -1131,7 +1170,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=4'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=5'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }
