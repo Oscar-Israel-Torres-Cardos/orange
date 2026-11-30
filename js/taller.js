@@ -48,6 +48,7 @@
       { t: 'Ver accesorios', a: 'go', v: '#/tienda' }, { t: 'Hablar por WhatsApp', a: 'wa' }
     ]);
   }
+  const botQ = (t, ch, ex) => bot(t, ch, ex);
   function bot(text, chips, extra) { C.m.push(Object.assign({ r: 'b', t: text, chips: chips || [] }, extra || {})); }
   // Sugerencias de productos: solo se muestran al momento si el cliente pidió accesorios; si no, se guardan
   // y se ofrecen al final, después de registrar su folio (para no interrumpir el diagnóstico ni la agenda).
@@ -59,8 +60,10 @@
   function user(text) { C.m.forEach((m) => { m.chips = []; }); C.m.push({ r: 'u', t: text }); }
 
   const waMsg = () => {
-    const d = C.diag;
-    return `Hola, vengo del asistente de ${S().name || 'Orange'}.` + (d ? `\nEquipo: ${[d.type, d.brand, d.model].filter(Boolean).join(' ')}\nFalla: ${d.issue || ''}` : '');
+    const d = C.diag, g = C.g || {};
+    if (d) return `Hola, vengo del asistente de ${S().name || 'Orange'}.\nEquipo: ${[d.type, d.brand, d.model].filter(Boolean).join(' ')}\nFalla: ${d.issue || ''}`;
+    const eq = [g.dev, g.model && g.model !== 'Modelo por confirmar' ? g.model : ''].filter(Boolean).join(' ');
+    return `Hola, vengo del asistente de ${S().name || 'Orange'}${g.precio ? ' y quiero una cotización' : ''}.` + (eq ? `\nEquipo: ${eq}` : '') + (g.note ? `\nLo que pasa: ${g.note}` : '');
   };
 
   function productCards(ids) {
@@ -120,11 +123,11 @@
   }
   function folioCard(m) {
     const link = trackUrl(m.token);
-    const msg = `Hola, registré mi equipo en el asistente de ${S().name || 'Orange'}.\nFolio: *${m.folio}*${m.appt ? '\nCita: ' + when(m.appt) : ''}\nRastreo: ${link}`;
+    const msg = `Hola, registré mi equipo en el asistente de ${S().name || 'Orange'}.\nFolio: *${m.folio}*${m.name ? '\nNombre: ' + m.name : ''}${m.eq ? '\nEquipo: ' + m.eq : ''}${m.issue ? '\nFalla: ' + m.issue : ''}\nCita: ${m.appt ? when(m.appt) : 'paso cuando pueda'}\nRastreo: ${link}`;
     return `<div class="ch-folio"><span class="ch-k">${ic('check')} Folio registrado</span><b class="fol">${esc(m.folio)}</b>
       <p>${esc(tx().folioOk || '')}</p>${m.appt ? `<p class="ch-sub">${ic('clock')} ${esc(when(m.appt))}</p>` : ''}
-      <a class="btn sm block" href="#/rastreo/${esc(m.token)}" data-t="close">${ic('search')} Ver mi rastreo</a>
-      <a class="btn-soft sm block" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Escribir por WhatsApp</a></div>`;
+      <a class="btn sm block" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Mandar mi folio por WhatsApp</a>
+      <a class="btn-soft sm block" href="#/rastreo/${esc(m.token)}" data-t="close">${ic('search')} Ver mi rastreo</a></div>`;
   }
   let shown = 0; // mensajes ya dibujados: solo los nuevos se animan
   function msgHtml(m, i) {
@@ -218,6 +221,8 @@
     const ws = nrm(text).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
     const bi = ws.findIndex((w) => BRANDS.includes(w));
     if (bi >= 0) { const mw = []; for (const w of ws.slice(bi, bi + 3)) { if (/^(se|le|no|ya|que|mi|con|y|la|el|lo|me|es|de|del|al|esta|tiene|su|un|una)$/.test(w)) break; mw.push(w); } if (mw.length > 1 || /\d/.test(mw[0] || '')) out.model = mw.join(' ').replace(/\b\w/g, (c) => c.toUpperCase()); }
+    // Samsung Galaxy con solo letra y número («la pantalla de un A32»)
+    if (!out.model) { const gx = t.match(/\b(?:galaxy\s+)?([asm])\s?(\d{2,3})\b/); if (gx && !/\b\d{2,3}\s?(mah|gb|w|v|%|hrs?|horas|min|dias)\b/.test(t)) { out.model = 'Samsung ' + gx[1].toUpperCase() + gx[2]; out.dev = out.dev || 'Celular'; } }
     out.safety = /infl[oa]|hinch|levant[oa] la (tapa|pantalla)|se levanto|abombad/.test(t) ? 'bateria' : /humo|(olor|huele) a quemado|exploto|chispa|se quemo/.test(t) ? 'humo' : /moj|\bagua\b|liquido|lluvia|cayo al (agua|bano|escusado)/.test(t) ? 'agua' : '';
     out.hit = out.safety === 'agua' ? 'agua' : /cay|golpe|caida|doblad/.test(t) ? 'golpe' : '';
     out.rule6 = /robad|reportad|extraviad|garantia de (fabrica|la marca|marca)|(esta|sigue) en garantia (de|con) (la marca|fabrica|el fabricante)/.test(t);
@@ -238,7 +243,7 @@
   function faq(text, sym) {
     const t = nrm(text), st = S(), rep = tel(st.waRepair || st.wa) || 'en Contacto', acc = tel(st.wa) || 'en Contacto';
     const hrs = (st.hours || []).map((h) => `${h.d}: ${h.h}`).join('; ');
-    if (/cuanto (cuesta|sale|cobran|es)|precio|costo|cotiza/.test(t)) return `El precio depende de la marca, el modelo y de lo que salga en la revisión física. En el WhatsApp de cotizaciones (${rep}) te lo dan exacto.`;
+    if (/cuanto (cuesta|sale|cobran|es)|precio|costo|cotiza/.test(t)) { if (C.g) C.g.precio = true; return `El precio depende de la marca, el modelo y de lo que salga en la revisión física. En el WhatsApp de cotizaciones (${rep}) te lo dan exacto.`; }
     if (/garantia/.test(t)) return `La garantía la confirma el taller según la reparación. Pregúntala en el WhatsApp de cotizaciones (${rep}).`;
     if (/cuanto (tiempo|tarda|se tardan)|cuando (esta|estara|queda)|para cuando|que tan rapido/.test(t)) return 'Los tiempos los confirma el taller según el modelo y si hay refacción disponible. Si ya dejaste tu equipo, en «Rastreo» ves en qué va.';
     if (/horario|a que hora|abren|cierran|abierto/.test(t)) return hrs ? `Nuestro horario: ${hrs}.` : `Pregunta el horario por WhatsApp${rep ? ' (' + rep + ')' : ''}.`;
@@ -266,7 +271,8 @@
 
   // Siguiente pregunta según lo que ya se sabe (equipo → familia → síntoma → modelo → golpe/agua → resultado)
   function nextStep() {
-    const g = C.g;
+    // si preguntó el precio, cada pregunta del diagnóstico ofrece también cotizar por WhatsApp
+    const g = C.g, bot = (t, ch, ex) => botQ(t, (ch || []).concat(g.precio && !(ch || []).some((c) => c.a === 'wa') ? [{ t: 'Cotizar por WhatsApp', a: 'wa' }] : []), ex);
     if (g.rule6) { bot('En ese caso (equipo en garantía de fábrica o que pudo ser reportado) el técnico tiene que valorarlo antes de recibirlo. Escríbele por WhatsApp y te dice qué procede.', [{ t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Empezar otra consulta', a: 'new' }]); g.step = 'done'; return; }
     if (!g.dev) { bot('¿Qué equipo es?', devChips()); g.step = 'dev'; return; }
     if (!g.fam) { bot('¿Qué tipo de falla tiene?', fams(g.dev).map((f) => ({ t: (META[f.id] || {}).t || f.t, a: 'g-fam', v: f.id })).concat([{ t: 'Otra falla', a: 'g-fam', v: 'otro' }])); g.step = 'fam'; return; }
@@ -321,9 +327,12 @@
       bot(ans, [], { products: p });
     }
     if (g.step === 'done' && !nuevo) { bot('Lo anoto para el técnico. ¿Agendamos tu revisión?', [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }]); if (C.diag) C.diag.issue = [C.diag.issue, text].filter(Boolean).join(' · ').slice(0, 300); paint(); return; }
-    if (g.step === 'fam' && !g.fam) g.fam = 'otro';
-    if (g.step === 'row' && g.row == null && !nuevo) g.row = -1;
-    if (g.step === 'hit' && !g.hit) g.hit = /no|nada|ningun/.test(nrm(text)) ? 'no' : 'no';
+    const soloModelo = !!k.model && !k.fam; // contestó con el modelo: se anota y se repite la pregunta pendiente
+    if (g.step === 'fam' && !g.fam && !soloModelo) g.fam = 'otro';
+    if (g.step === 'row' && g.row == null && !nuevo && !soloModelo) g.row = -1;
+    if (soloModelo && ['fam', 'row'].includes(g.step)) bot(`Anotado: ${g.model}.`, []);
+    // «sí» sin decir qué pasó: se vuelve a preguntar con botones; «no», «nada» u otra cosa cuentan como «no»
+    if (g.step === 'hit' && !g.hit && !/^\W*(si|sip|aja|simon|claro)\b/.test(nrm(text))) g.hit = 'no';
     nextStep(); paint();
   }
 
@@ -371,7 +380,8 @@
     if (C !== conv) return; // empezó otra plática mientras se registraba: el folio queda guardado en «Mis folios»
     C.m.forEach((m) => { if (m.form) delete m.form; });
     const again = [{ t: tx().chatAgain || 'Empezar otra consulta', a: 'new' }], sug = (C.sug || []).filter((id) => { const p = TF.findP(id); return p && p.active && p.stock > 0; });
-    bot('', sug.length ? [] : again, { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null });
+    const eqTxt = [d.type || C.g.dev, d.brand, d.model || C.g.model || ''].filter((x) => x && x !== 'Modelo por confirmar').join(' ');
+    bot('', sug.length ? [] : again, { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null, name: A.n, eq: eqTxt, issue: issue.slice(0, 160) });
     if (sug.length) bot(tx().chatSug || 'Mientras tanto, por si te sirve para tu equipo:', again, { products: sug });
     C.sug = [];
     C.ag = null; paint();
@@ -447,20 +457,23 @@
       <div class="trk-ctas">${wa}<button type="button" class="btn-soft" data-t="refresh">${ic('arrow')} Actualizar</button></div>
       <p class="trk-upd mono">Actualizado ${esc(fmt(r.updated || r.date, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</p></article>`;
   }
-  let last = null, poll = 0, pollQ = '';
-  async function track(q) {
+  let last = null, poll = 0, pollQ = '', seq = 0;
+  async function track(q, bg) {
     const out = $('#trk-out'); if (!out) return;
+    const my = ++seq; // solo cuenta la respuesta de la consulta más reciente
     if (!last || JSON.stringify(last.q) !== JSON.stringify(q)) out.innerHTML = '<div class="trk-load"><i></i></div>';
     const r = await post('/api/taller', Object.assign({ action: 'rastrear' }, q));
-    if (!$('#trk-out')) return;
-    if (!r.ok) { clearInterval(poll); out.innerHTML = `<div class="trk-err" data-r><img src="${TF.STK('duda')}" alt=""><p>${esc(r.j.error || 'No pudimos consultar tu folio.')}</p></div>`; last = null; return; }
+    if (!$('#trk-out') || my !== seq) return;
+    // refresco automático con falla pasajera (sin internet, 429, 5xx): se conserva la tarjeta y se reintenta en la siguiente vuelta
+    if (!r.ok && bg && last && r.status !== 404) return;
+    if (!r.ok) { clearInterval(poll); poll = 0; pollQ = ''; out.innerHTML = `<div class="trk-err" data-r><img src="${TF.STK('duda')}" alt=""><p>${esc(r.j.error || 'No pudimos consultar tu folio.')}</p></div>`; last = null; return; }
     last = { q, r: r.j };
     out.innerHTML = result(r.j);
     if (r.j && q.token) saveFolio({ folio: r.j.folio, token: q.token, at: new Date().toISOString() });
     // se actualiza sola cada minuto mientras la página esté a la vista
     if (!poll || pollQ !== JSON.stringify(q)) {
       clearInterval(poll); pollQ = JSON.stringify(q);
-      poll = setInterval(() => { if (!$('#trk-out')) return clearInterval(poll); if (!document.hidden && last) track(last.q); }, 90000);
+      poll = setInterval(() => { if (!$('#trk-out')) return clearInterval(poll); if (!document.hidden && last) track(last.q, true); }, 90000);
       TF.timers.push(poll);
     }
   }

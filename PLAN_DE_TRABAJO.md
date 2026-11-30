@@ -29,8 +29,8 @@ seguimiento de órdenes de reparación, envíos.
 | Cifras | 5.0 en Google (3 reseñas), reparando desde 2019 (DENUE), ~730 seguidores en Facebook |
 
 ### 2.2 Por confirmar con la dueña antes de publicar
-- ~~Horario~~ (26-nov, confirmado por Oscar): 10:00 am – 10:00 pm. Se muestra «Lunes a domingo»: confirmar si algún día cambia.
-- **Precios y fotos de la tienda**: por decisión de Oscar (26-nov) los 18 productos llevan **precios de ejemplo** y
+- ~~Horario~~ (29-nov, confirmado por Oscar): **lunes a domingo, 10:00 am – 9:30 pm** (antes 10:00 pm).
+- ~~Ejemplos~~ (29-nov, Oscar): **se quitan los productos y publicaciones de ejemplo**; la tienda muestra categorías que llevan a WhatsApp hasta cargar productos reales. Se agregan los servicios Batería, Cámara, Bocina y auricular, y Botones. Antes (histórico): por decisión de Oscar (26-nov) los 18 productos llevan **precios de ejemplo** y
   **fotos libres de Pexels** para que el carrito funcione sin consultar antes. Reemplazarlos por los reales desde el panel
   (siguen marcados `demo`; «Quitar ejemplos» los borra). Las reparaciones siguen en «Precio según modelo».
 - ¿Se usa también el WhatsApp 999 433 3042? ¿Reparan tablets? (el cliente dijo que sí; el brief solo menciona celulares y laptops).
@@ -73,6 +73,9 @@ como tarjeta, cortinilla circular naranja entre páginas. Tono cercano («Pásal
 - CSP y HSTS; sin scripts en línea; scripts diferidos; el panel se descarga solo al entrar a `#/admin`.
 - Fuentes alojadas en el sitio (sin Google Fonts); la intro ya no espera a la base (máx. 6 s de espera de datos).
 - Cuando haya dominio propio: cambiar la dirección en `index.html` (canonical, og:url, og:image, JSON-LD), `robots.txt` y `sitemap.xml`.
+
+## 5.2 Auditoría del 29-nov-2026
+Ver `docs/PLAN_AUDITORIA_2026-11-29.md` (QA independiente + cliente + diseñador web).
 
 ## 6. Calidad
 Cada cambio: prueba de uso real (`npm run prueba` con `PRECIOS=1 npm run vista`) + revisión visual en 1440 y 390 px +

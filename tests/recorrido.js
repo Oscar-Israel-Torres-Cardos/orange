@@ -10,7 +10,9 @@ async function sitio(b, nombre, vp, extra) {
   console.log(`\n${nombre} (${vp.width} px)`);
   const ctx = await b.newContext(Object.assign({ viewport: vp }, extra || {}));
   const p = await ctx.newPage(), errs = [];
-  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+  p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/^Failed to load resource/.test(m.text()) && errs.push(m.text()));
+  // respuestas fallidas: se revisan por dirección. Esperadas: 503 del asistente (IA apagada en local) y 404 del rastreo (folio equivocado a propósito)
+  p.on('response', (r) => { const u = r.url(); if (r.status() >= 400 && !/\/api\/(asistente|taller)$/.test(u)) errs.push(r.status() + ' ' + u); });
   const desborde = () => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await p.goto(URL0 + '/#/'); await p.waitForSelector('.hero-title'); await p.waitForTimeout(2600);
   ok(await p.locator('.hero-title').innerText().then((t) => /manos/i.test(t)), 'portada con título');
@@ -102,7 +104,7 @@ async function sitio(b, nombre, vp, extra) {
   await p.fill('.trk-form [name="t"]', '2233'); await p.click('.trk-form [type="submit"]'); await p.waitForTimeout(700);
   ok(await p.locator('.trk-card').count() === 1, 'rastreo con folio + 4 dígitos');
   await p.goto(URL0 + '/#/reparacion'); await p.waitForTimeout(1500);
-  ok(await p.locator('.plan').count() === 7 && (await desborde()) <= 0, 'Reparación con 7 tarjetas y sin desborde');
+  ok(await p.locator('.plan').count() === 11 && (await desborde()) <= 0, 'Reparación con 11 tarjetas y sin desborde');
 
   // novedades y nota
   await p.goto(URL0 + '/#/novedades'); await p.waitForTimeout(1200);
@@ -138,7 +140,7 @@ async function panel(b) {
   await p.fill('input[type=password]', 'admin'); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
   ok(await p.locator('.adm-side').isVisible(), 'entra al panel');
   await p.goto(URL0 + '/#/admin/planes'); await p.waitForTimeout(800);
-  ok(await p.locator('.rowi').count() === 7, 'lista de reparaciones');
+  ok(await p.locator('.rowi').count() === 11, 'lista de reparaciones');
   await p.locator('.rowi', { hasText: 'Pantalla' }).first().click(); await p.waitForTimeout(800);
   ok(await p.locator('select[data-f="icon"]').count() === 1, 'campo de icono de reparación');
   await p.fill('input[data-f="price"]', '350'); await p.fill('input[data-f="time"]', '1 a 2 horas');

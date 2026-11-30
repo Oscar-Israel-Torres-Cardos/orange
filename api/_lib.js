@@ -103,9 +103,11 @@ const rowRepair = (r) => ({
   finalDiag: r.final_diag, quote: r.quote == null ? null : Number(r.quote), quoteNote: r.quote_note, eta: iso(r.eta),
   notes: r.notes, channel: r.channel, demo: !!r.demo, date: iso(r.created_at), updated: iso(r.updated_at)
 });
+// Nombre de pila para saludos y avisos: «Don Chucho Pech» → «Don Chucho» (no solo «Don»)
+const firstName = (n) => { const w = String(n || '').trim().split(/\s+/); return (/^(don|doña|dona|sr|sra|srta|señor|señora|lic|ing|dr|dra|profe?|mtro|mtra)\.?$/i.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]) || ''; };
 // Vista pública del rastreo: sin teléfono, sin notas privadas, solo el nombre de pila
 const publicRepair = (r) => ({
-  folio: folio(r.num), name: String(r.customer || '').split(/\s+/)[0], device: r.device || {}, issue: r.issue,
+  folio: folio(r.num), name: firstName(r.customer), device: r.device || {}, issue: r.issue,
   status: stOf(r.status), history: (r.history || []).map((h) => Object.assign({}, h, { s: stOf(h.s) })).filter((h) => CLIENT_STAGES.includes(h.s)).map((h) => ({ s: h.s, at: h.at, note: h.note || '' })),
   appt: iso(r.appt), apptOk: r.appt_ok, finalDiag: r.final_diag, quote: r.quote == null ? null : Number(r.quote),
   quoteNote: r.quote_note, eta: iso(r.eta), date: iso(r.created_at), updated: iso(r.updated_at),
@@ -127,4 +129,4 @@ async function notify(text, ms) {
   }));
 }
 
-module.exports = { STAGES, CLIENT_STAGES, folio, str, rowRepair, publicRepair, notify, isJson, ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };
+module.exports = { firstName, STAGES, CLIENT_STAGES, folio, str, rowRepair, publicRepair, notify, isJson, ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };

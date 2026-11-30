@@ -7,6 +7,8 @@
 
   const localDay = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const D = () => DB.data;
+  // nombre de pila para saludos: «Don Chucho Pech» → «Don Chucho» (mismo criterio que api/_lib.js)
+  const firstName = (n) => { const w = String(n || '').trim().split(/\s+/); return (/^(don|doña|dona|sr|sra|srta|señor|señora|lic|ing|dr|dra|profe?|mtro|mtra)\.?$/i.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]) || ''; };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const pid = (k) => 'pv-' + String(k).replace(/[^A-Za-z0-9_-]/g, '_');
   // Fotos incluidas en el sitio (sugerencias del campo de imagen). También se pueden subir fotos nuevas.
@@ -431,7 +433,7 @@
     if (!r) return head('Folio no encontrado', '', `<a class="ab soft" href="#/admin/taller">${ic('chevL')} Volver</a>`);
     const cur = STG.indexOf(r.status), nx = nextSt(r.status), ai = r.ai;
     const prods = ai && (ai.products || []).map((pid) => (D().products.find((p) => p.id === pid) || {}).name).filter(Boolean);
-    const msgSt = `Hola ${r.customer.split(' ')[0]}, te escribimos de ${D().settings.name} sobre tu equipo (folio ${r.folio}): ${stLbl(r.status)}.\nSíguelo aquí: ${isNew ? '' : trackLink(r)}`;
+    const msgSt = `Hola ${firstName(r.customer)}, te escribimos de ${D().settings.name} sobre tu equipo (folio ${r.folio}): ${stLbl(r.status)}.\nSíguelo aquí: ${isNew ? '' : trackLink(r)}`;
     return head(isNew ? 'Nuevo folio de mostrador' : `${esc(r.folio)} · ${esc(r.customer)}`, isNew ? 'Para equipos que llegan directo al taller, sin pasar por el asistente.' : `${esc(devTxt(r))} · ${r.channel === 'mostrador' ? 'mostrador' : 'asistente'} · ${esc(dt(r.date))}`, `<a class="ab soft" href="#/admin/taller">${ic('chevL')} Volver</a>`) +
       (isNew ? '' : `<div class="panel"><h3>Etapa</h3><div class="stg">${STG.map((st, i) => `<button class="${i < cur ? 'done' : i === cur ? 'on' : ''}" data-a="adm-rep-stage" data-id="${r.id}" data-s="${st}" aria-pressed="${i === cur}"><i>${i < cur ? ic('check') : i + 1}</i>${esc(stLbl(st))}</button>`).join('')}</div>
         <div class="frm" style="padding-top:4px"><div class="f full"><label for="rep-note">Nota para el cliente al cambiar de etapa (opcional, la ve en su rastreo)</label><input id="rep-note" maxlength="300" placeholder="Ej. Ya llegó la pantalla, la colocamos hoy."></div>

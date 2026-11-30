@@ -98,9 +98,13 @@ module.exports = async (req, res) => {
   const auth = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
   if (!auth) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
   try {
-    const ok = await sql()`select rate_hit('asistente', ${ipHash(req)}, 40, 10) as ok`;
+    const ip = ipHash(req);
+    const ok = await sql()`select rate_hit('asistente', ${ip}, 40, 10) as ok`;
     if (!ok[0].ok) return send(res, 429, { error: 'Muchos mensajes seguidos. Espera unos minutos o escríbenos por WhatsApp.' });
     // tope global de gasto: 120 mensajes al día (~4,500 tokens c/u con la base de conocimiento; dentro del crédito gratuito de AI Gateway) entre todos; después, modo guiado (gratis)
+    // tope diario por conexión (25): una sola persona no puede gastar el tope de todos; pasado el suyo, sigue en modo guiado
+    const mine = await sql()`select rate_hit('asistente-ipdia', ${ip}, 25, 1440) as ok`;
+    if (!mine[0].ok) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
     const day = await sql()`select rate_hit('asistente-dia', 'global', 120, 1440) as ok`;
     if (!day[0].ok) return send(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
     const c = await content();

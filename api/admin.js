@@ -156,9 +156,9 @@ module.exports = async (req, res) => {
       }
 
       case 'backup': {
-        // Respaldo COMPLETO (sin límites): contenido, todos los pedidos y todas las ventas.
-        const [content, orders, sales] = await Promise.all([loadContent(true), db`select * from orders order by num`, db`select * from sales order by created_at`]);
-        return send(res, 200, Object.assign(content, { orders: orders.map(rowOrder), sales: sales.map(rowSale), fecha: new Date().toISOString(), tipo: 'respaldo-orange' }), { 'Cache-Control': 'no-store' });
+        // Respaldo COMPLETO (sin límites): contenido, todos los pedidos, todas las ventas y todos los folios del taller.
+        const [content, orders, sales, repairs] = await Promise.all([loadContent(true), db`select * from orders order by num`, db`select * from sales order by created_at`, db`select * from repairs order by num`]);
+        return send(res, 200, Object.assign(content, { orders: orders.map(rowOrder), sales: sales.map(rowSale), repairs: repairs.map(rowRepair), fecha: new Date().toISOString(), tipo: 'respaldo-orange' }), { 'Cache-Control': 'no-store' });
       }
 
       case 'restore': {

@@ -1,18 +1,21 @@
 /* Vista local SIN base de datos: sirve el sitio y simula /api/site y /api/order con js/defaults.js.
    Solo para revisar diseño y flujos en la computadora. El sitio real usa scripts/dev-server.js + Neon.
-   Uso: node tools/vista-local.js [puerto]  →  http://localhost:4180   (PRECIOS=1 pone precios de prueba) */
+   Uso: node tools/vista-local.js [puerto]  →  http://localhost:4180   (PRECIOS=1 carga productos y publicaciones de prueba) */
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), PORT = Number(process.argv[2]) || 4180;
 const DEF = JSON.parse(JSON.stringify(require('../js/defaults.js')));
-if (process.env.PRECIOS) DEF.products.forEach((p, i) => { p.price = 99 + i * 50; }); // solo para probar el carrito
+// PRECIOS=1: productos y publicaciones DE PRUEBA (tests/datos-prueba.js) para probar tienda, carrito y novedades.
+// Sin PRECIOS se ve el sitio tal como queda sin cargar nada (tienda y novedades vacías).
+if (process.env.PRECIOS) { const T = require('../tests/datos-prueba.js'); DEF.products = T.products.map((p, i) => Object.assign({}, p, { price: 99 + i * 50 })); DEF.posts = T.posts; }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain' };
 // mismos encabezados que en producción (vercel.json → «/(.*)»), para que la prueba detecte si la CSP bloquea algo
 const HDRS = Object.assign({}, ...((require('../vercel.json').headers || []).filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => ({ [h.key]: h.value }))));
 let num = 100; const ORD = [];
 // taller simulado en memoria (folios, rastreo, avisos). IA=1 simula respuestas del asistente; sin IA=1, modo guiado.
 let rnum = 41; const REP = []; let NOTIFY = [];
+const firstName = (n) => { const w = String(n || '').trim().split(/\s+/); return (/^(don|doña|dona|sr|sra|srta|señor|señora|lic|ing|dr|dra|profe?|mtro|mtra)\.?$/i.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]) || ''; };
 const folio = (n) => 'OR-' + String(n).padStart(4, '0');
-const pub = (r) => ({ folio: folio(r.num), name: r.customer.split(/\s+/)[0], device: r.device, issue: r.issue, status: r.status === 'autorizacion' ? 'diagnostico' : r.status, history: r.history.filter((h) => h.s !== 'agendado' && h.s !== 'cancelado'), appt: r.appt, apptOk: r.apptOk, finalDiag: r.finalDiag || '', quote: r.quote == null ? null : r.quote, quoteNote: r.quoteNote || '', eta: r.eta || null, date: r.date, updated: r.updated, base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null });
+const pub = (r) => ({ folio: folio(r.num), name: firstName(r.customer), device: r.device, issue: r.issue, status: r.status === 'autorizacion' ? 'diagnostico' : r.status, history: r.history.filter((h) => h.s !== 'agendado' && h.s !== 'cancelado'), appt: r.appt, apptOk: r.apptOk, finalDiag: r.finalDiag || '', quote: r.quote == null ? null : r.quote, quoteNote: r.quoteNote || '', eta: r.eta || null, date: r.date, updated: r.updated, base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null });
 const body = (req, cb) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => { let d = {}; try { d = JSON.parse(b || '{}'); } catch (e) {} cb(d); }); };
 const jsend = (res, st, o) => { res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
 http.createServer((req, res) => {
@@ -78,7 +81,7 @@ http.createServer((req, res) => {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
       let d = {}; try { d = JSON.parse(b || '{}'); } catch (e) {}
       const items = (d.items || []).map((i) => { const p = DEF.products.find((x) => x.id === i.id); return p && { id: i.id, q: i.q, name: p.name, price: p.price }; }).filter(Boolean);
-      const o = { id: 'o' + (++num), num, customer: d.customer, note: d.note, items, total: items.reduce((a, i) => a + i.price * i.q, 0), status: 'nuevo', created_at: new Date().toISOString() };
+      const o = { id: 'o' + (++num), num, customer: d.customer, note: d.note, items, total: items.reduce((a, i) => a + i.price * i.q, 0), status: 'nuevo', date: new Date().toISOString() };
       ORD.unshift(o); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o));
     }); return;
   }

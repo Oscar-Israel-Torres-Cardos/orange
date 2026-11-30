@@ -2,7 +2,7 @@
 //   {action:'crear', customer, phone, device:{type,brand,model}, issue, ai, appt}  → crea un folio (lo usa el asistente)
 //   {action:'rastrear', folio, tel}  ó  {action:'rastrear', token}                 → estatus para el cliente
 // Límites por conexión: 5 folios por hora y 20 consultas de rastreo cada 10 minutos (evita adivinar folios).
-const { sql, send, readBody, ipHash, isJson, str, folio, publicRepair, notify } = require('./_lib');
+const { sql, send, readBody, ipHash, isJson, str, folio, publicRepair, notify, firstName } = require('./_lib');
 // El aviso al técnico se manda DESPUÉS de responder al cliente (waitUntil de Vercel): el folio sale al instante
 // y CallMeBot tiene hasta ~6.5 s para contestar. Sin el paquete (vista local) se espera normal.
 let waitUntil = (p) => p; try { ({ waitUntil } = require('@vercel/functions')); } catch (e) {}
@@ -51,6 +51,9 @@ module.exports = async (req, res) => {
       }
       const ok = await db`select rate_hit('folio', ${ip}, 5, 60) as ok`;
       if (!ok[0].ok) return send(res, 429, { error: 'Ya registraste varios equipos seguidos. Escríbenos por WhatsApp y te ayudamos.' });
+      // tope global (30 folios por hora entre todos): protege el panel y los avisos por WhatsApp de un abuso desde muchas conexiones
+      const okG = await db`select rate_hit('folio-global', 'global', 30, 60) as ok`;
+      if (!okG[0].ok) return send(res, 429, { error: 'Estamos recibiendo muchos registros. Escríbenos por WhatsApp y te ayudamos.' });
       const ai = cleanAi(b.ai);
       const hist = JSON.stringify([{ s: 'agendado', at: new Date().toISOString(), note: '' }]);
       const r = await db`insert into repairs (customer, phone, device, issue, ai, appt, history, ip_hash)
@@ -61,7 +64,7 @@ module.exports = async (req, res) => {
       const when = appt ? new Date(appt).toLocaleString('es-MX', { timeZone: 'America/Merida', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'sin cita';
       const eq = [device.type, device.brand, device.model].filter(Boolean).join(' ');
       // al servicio de avisos solo va el nombre de pila (el teléfono y lo demás se ven en el panel)
-      waitUntil(notify(`🍊 Nuevo folio ${f}\n${customer.split(/\s+/)[0]}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}`).catch(() => {}));
+      waitUntil(notify(`🍊 Nuevo folio ${f}\n${firstName(customer)}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}`).catch(() => {}));
       return send(res, 200, { folio: f, token: r[0].token });
     }
 
@@ -77,10 +80,12 @@ module.exports = async (req, res) => {
         const n = Number(String(b.folio || '').replace(/\D/g, '')), tel = String(b.tel || '').replace(/\D/g, '');
         if (!n || !/^\d{4}$/.test(tel)) return send(res, 400, { error: 'Escribe tu folio y los últimos 4 dígitos de tu teléfono.' });
         // contra adivinar desde muchas conexiones: tras 8 intentos fallidos, ese folio se bloquea 1 hora (el enlace privado sigue sirviendo)
-        const bad = await db`select count(*)::int as n from rate_hits where kind = 'rastreo-f' and ip_hash = ${String(n)} and at > now() - interval '60 minutes'`;
-        if (bad[0].n >= 8) return send(res, 429, { error: 'Ese folio tuvo varios intentos con datos equivocados. Usa el enlace que te mandamos por WhatsApp o escríbenos.' });
+        // El intento se registra ANTES de buscar y con candado (rate_hit): consultas simultáneas no pueden saltarse el tope.
+        const okF = await db`select rate_hit('rastreo-f', ${String(n)}, 8, 60) as ok`;
+        if (!okF[0].ok) return send(res, 429, { error: 'Ese folio tuvo varios intentos con datos equivocados. Usa el enlace que te mandamos por WhatsApp o escríbenos.' });
         r = await db`select * from repairs where num = ${n} and right(phone, 4) = ${tel} and status <> 'cancelado'`;
-        if (!r.length) await db`insert into rate_hits (kind, ip_hash) values ('rastreo-f', ${String(n)})`;
+        // si los datos coinciden, ese intento no cuenta como fallido
+        if (r.length) await db`delete from rate_hits where ctid = (select ctid from rate_hits where kind = 'rastreo-f' and ip_hash = ${String(n)} order by at desc limit 1)`;
       }
       if (!r.length) return send(res, 404, { error: 'No encontramos ese folio con esos datos. Revisa el folio y los 4 dígitos.' });
       return send(res, 200, publicRepair(r[0]), { 'Cache-Control': 'no-store' });
