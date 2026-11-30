@@ -23,6 +23,10 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.evaluate(() => { const h = document.querySelector('.hero'); const n = h && h.nextElementSibling; return !!n && n.id === 'lo-nuevo'; }), '«Lo nuevo» debajo de la portada');
   ok(await p.locator('.hero .feats').count() === 0 && await p.locator('.tk-info, .tk-list').count() === 0, 'sin fichas: los datos breves se escriben en la cinta');
   ok(await p.locator('#diagnostico').count() === 0, 'sin cotizador en el inicio');
+  // portada dinámica: carrusel con los flyers de Novedades (lo más nuevo primero) y tarjeta de marca con los botones
+  ok(await p.locator('.hero.hc .hc-slide').count() === 4 && /cambio de pantalla/i.test(await p.locator('.hc-slide').first().getAttribute('aria-label')), 'carrusel de novedades en la portada');
+  ok(await p.locator('.hc-side .hero-ctas .btn').count() >= 1 && await p.locator('.hero .flo').count() === 0, 'tarjeta de marca con botones y sin productos flotantes');
+  ok(await p.locator('#novedades').count() === 0, 'sin carrusel de novedades repetido más abajo');
   await p.locator('#asistente-nuevo').scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
   await p.click('[data-a="asis-go"]'); await p.waitForTimeout(500);
   ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')), 'el anuncio abre el asistente');
@@ -118,7 +122,7 @@ async function sitio(b, nombre, vp, extra) {
 
   // novedades y nota
   await p.goto(URL0 + '/#/novedades'); await p.waitForTimeout(1200);
-  ok(await p.locator('.pcard').count() === 3, 'página de novedades');
+  ok(await p.locator('.pcard').count() === 4, 'página de novedades');
   await p.locator('.pcard').first().click(); await p.waitForTimeout(1500);
   ok(await p.locator('.post h1').isVisible(), 'abre nota completa');
   await p.goto(URL0 + '/#/contacto'); await p.waitForTimeout(1200);

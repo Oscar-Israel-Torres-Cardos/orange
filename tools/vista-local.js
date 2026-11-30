@@ -20,6 +20,8 @@ const body = (req, cb) => { let b = ''; req.on('data', (c) => (b += c)); req.on(
 const jsend = (res, st, o) => { res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+  // flyers de prueba como si fueran imágenes subidas desde el panel (/api/img?id=…)
+  if (u.pathname === '/api/img' && process.env.PRECIOS && /^flyer-\d$/.test(u.searchParams.get('id') || '')) { const f = path.join(ROOT, 'tests', 'flyers', u.searchParams.get('id') + '.webp'); if (!fs.existsSync(f)) { res.writeHead(404); return res.end('no'); } res.writeHead(200, { 'Content-Type': 'image/webp' }); return res.end(fs.readFileSync(f)); }
   if (u.pathname === '/api/site') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(DEF)); }
   if (u.pathname === '/api/hit') { res.writeHead(204); return res.end(); }
   // panel simulado en memoria (contraseña: admin). Solo para revisar pantallas y flujos; no valida como el servidor real.

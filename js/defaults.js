@@ -81,6 +81,7 @@
         "videoMobile": ""
       },
       "texts": {
+        "heroCar": { "label": "Novedades y avisos", "more": "Ver más" },
         "asisPromo": { "k": "Asistente de Orange", "badge": "Nuevo", "t": "Diagnóstico inteligente para tu equipo", "s": "Cuéntale a nuestro asistente qué le pasa a tu celular, tablet o laptop. Te orienta sobre la falla, te dice qué incluye la reparación y agenda tu revisión en el taller.", "points": ["Disponible a cualquier hora", "Sin descargar nada", "Agenda tu revisión en segundos"], "btn": "Probar el asistente", "btn2": "Prefiero WhatsApp", "wa": "Hola, quiero cotizar una reparación.", "chat": ["Mi celular ya no carga 😩", "Puede ser el centro de carga o el cable. ¿Qué marca y modelo es?", "Listo, te agendo la revisión ✅"] },
         "diagnostico": { "k": "Diagnóstico al instante", "t": "¿Qué le pasó a tu equipo?", "s": "Elige tu equipo y la falla, y nuestro asistente te da un diagnóstico base y agenda tu revisión." },
         "proceso": { "k": "Así trabajamos", "t": "De roto a como nuevo", "s": "", "tags": ["Cristal dañado", "Batería", "Placa", "Cristal nuevo"], "ok": "¡Como nuevo!" },
@@ -140,6 +141,7 @@
         "description": "Reparación de celulares y laptops en Acanceh, Yucatán: pantallas, centros de carga, liberaciones y más. Fundas, micas, audífonos, bocinas, power banks y gadgets. Cotiza por WhatsApp."
       },
       "pageBg": "",
+      "bgs": { "pageReparacion": "", "pageTienda": "", "pageNovedades": "", "pageContacto": "", "pageRastreo": "", "nuevos": "", "asistente": "", "proceso": "", "diagnostico": "", "planes": "", "instalaciones": "", "ubicacion": "", "cta": "" },
       "artBg": { "planes": "", "tienda": "", "instalaciones": "", "contacto": "" },
       "art": {
         "asistente": "assets/mascota/s-celular.webp",

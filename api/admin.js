@@ -31,7 +31,7 @@ function cleanSettings(input) {
   // video de portada: solo archivos del sitio o de nuestro almacén Blob
   for (const k of ['video', 'videoMobile']) if (out.hero && out.hero[k] && !urlOk(out.hero[k])) out.hero[k] = '';
   // figuras y fondos de sección: solo archivos del sitio, fotos guardadas o nuestro Blob
-  for (const g of ['art', 'artBg']) for (const k of Object.keys(out[g] || {})) if (out[g][k] && !urlOk(out[g][k])) out[g][k] = '';
+  for (const g of ['art', 'artBg', 'bgs']) for (const k of Object.keys(out[g] || {})) if (out[g][k] && !urlOk(out[g][k])) out[g][k] = '';
   // productos flotando en la portada: solo archivos del sitio, fotos guardadas o nuestro Blob; máximo 5
   if (out.hero && Array.isArray(out.hero.floats)) out.hero.floats = out.hero.floats.filter((u) => u && urlOk(u)).slice(0, 5);
   // Fotos del local: solo fotos del sitio, guardadas o de nuestro Blob; máximo 40
@@ -239,7 +239,7 @@ module.exports = async (req, res) => {
         if (P.has('apariencia')) {
           const cur = (await db`select data from settings where id = 1`)[0];
           const s = Object.assign({}, cur ? cur.data : {});
-          for (const k of ['name', 'tagline', 'logo', 'theme', 'hero', 'steps', 'catArt', 'announce', 'texts', 'cta', 'footer', 'seo', 'sections', 'pageBg', 'art', 'artBg', 'marquee', 'stats', 'fx']) s[k] = JSON.parse(JSON.stringify(DEF.settings[k]));
+          for (const k of ['name', 'tagline', 'logo', 'theme', 'hero', 'steps', 'catArt', 'announce', 'texts', 'cta', 'footer', 'seo', 'sections', 'pageBg', 'art', 'artBg', 'bgs', 'marquee', 'stats', 'fx']) s[k] = JSON.parse(JSON.stringify(DEF.settings[k]));
           q.push(db`update settings set data = ${JSON.stringify(s)}::jsonb, updated_at = now() where id = 1`);
         }
         await db.transaction(q);

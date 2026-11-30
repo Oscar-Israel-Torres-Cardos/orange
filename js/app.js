@@ -384,6 +384,9 @@
     const checks = (h.checks || []).filter(Boolean).slice(0, 4);
     const art = okImg(h.image) || okImg((s.art || {}).inicio);
     const bg = okImg(h.bgImage);
+    // con publicaciones activas, la portada es compacta y dinámica: carrusel de flyers + tarjeta de marca
+    const posts = activePosts().slice(0, 6);
+    if (posts.length) return heroCar(s, h, st, art, posts);
     return `<section class="hero"><div class="hero-bg"${bg ? ` style="background-image:linear-gradient(rgba(11,11,13,.7),rgba(11,11,13,.85)),url('${esc(bg)}');background-size:cover;background-position:center"` : ''}><div class="hero-grid"></div></div><div class="hero-blob" aria-hidden="true"></div>
       <div class="wrap hero-in"><div class="hero-copy">
         ${st && !s.hoursPending ? `<div class="live-w" data-h><div class="live ${st.open ? 'on' : ''}"><i></i>${esc(st.label)}</div>${!st.open && (s.texts || {}).closedNote ? `<p class="live-note">${esc(s.texts.closedNote)}</p>` : ''}</div>` : ''}
@@ -398,6 +401,26 @@
         <div class="tiles" data-tiles>${(h.floats || []).map(okImg).filter(Boolean).slice(0, 5).map((u, i) => `<span class="flo f${i + 1}"><img class="flo-in" src="${esc(u)}" alt="" decoding="async"></span>`).join('')}</div></div>` : ''}
       </div>
     </section>`;
+  }
+  /* Portada dinámica: el carrusel muestra los flyers de Novedades (lo más nuevo siempre al frente) y la tarjeta de marca
+     conserva lo esencial de la portada clásica (estado, título, botones y la mascota en pequeño). Reutiliza el carrusel
+     de Novedades (#car, initCarousel: avance solo, flechas y puntos) y las animaciones de entrada de la portada. */
+  function heroCar(s, h, st, art, posts) {
+    const n = posts.length, k = (s.texts || {}).heroCar || {};
+    return `<section class="hero hc"><div class="hero-bg"><div class="hero-grid"></div></div><div class="hero-blob" aria-hidden="true"></div>
+      <div class="wrap hc-in">
+        <div class="hc-car car" id="car" role="region" aria-roledescription="carrusel" aria-label="${esc(k.label || 'Novedades y avisos')}" data-h>
+          <div class="car-track" id="car-track">${posts.map((p, i) => `<a class="hc-slide${p.bare ? ' bare' : ''}" href="#/noticia/${esc(p.id)}" aria-label="${esc((p.tag ? p.tag + ': ' : '') + p.title)} (${i + 1} de ${n})"><img src="${img(p.cover)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"><span class="hc-cap"><span class="chip hot">${esc(p.tag || 'Novedad')}</span><b>${esc(p.title)}</b><span class="more">${esc(k.more || 'Ver más')} ${ic('arrow')}</span></span></a>`).join('')}</div>
+          ${n > 1 ? `<div class="car-nav"><button type="button" data-a="car" data-d="-1" aria-label="Anterior">${ic('chevL')}</button><button type="button" data-a="car" data-d="1" aria-label="Siguiente">${ic('chevR')}</button></div>
+          <div class="dots hc-dots" id="dots">${posts.map((_, i) => `<button type="button" data-a="car-go" data-i="${i}" class="${i ? '' : 'on'}" aria-current="${i ? 'false' : 'true'}" aria-label="Aviso ${i + 1} de ${n}"></button>`).join('')}</div>` : ''}
+        </div>
+        <div class="hc-side${art ? ' has-m' : ''}" data-h>
+          ${art ? `<div class="hc-m" aria-hidden="true"><div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '200px')} alt="" decoding="async"></div></div></div>` : ''}
+          <div class="hc-meta">${st && !s.hoursPending ? `<div class="live ${st.open ? 'on' : ''}"><i></i>${esc(st.label)}</div>` : ''}${h.kicker ? `<span class="kicker"><i class="kdot"></i>${esc(h.kicker)}</span>` : ''}</div>
+          <h1 class="display hero-title hc-title">${esc(h.title1)}${h.title2 ? ' ' + esc(h.title2) : ''}${h.title3 ? ` <span class="big">${esc(h.title3)}</span>` : ''}</h1>
+          <div class="hero-ctas">${h.btn1 ? `<a class="btn" href="#/reparacion" data-a="go-diag">${esc(h.btn1)} ${ic('arrow', 'ico-go')}</a>` : ''}${h.btn2 ? `<a class="btn-soft" href="#/tienda">${esc(h.btn2)}</a>` : ''}</div>
+        </div>
+      </div></section>`;
   }
   // Cinta en movimiento con palabras de marca (editable). Se duplica para que el ciclo no tenga cortes.
   // Cinta en movimiento con palabras y datos breves de marca (editable en Apariencia › Cinta y cifras).
@@ -825,12 +848,16 @@
     return `<section class="cta">${ticker(true)}<div class="wrap"><div class="cta-card" data-r><div><h2 class="display split">${esc(c.title)}</h2>${S().texts.cta2 ? `<p class="cta-sub">${esc(S().texts.cta2)}</p>` : ''}${c.btn ? `<a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, necesito ayuda con mi equipo.', true))}">${ic('wa')} ${esc(c.btn)}</a>` : ''}</div><div class="cta-m${isStk(m) ? ' is-stk' : ''}" aria-hidden="true"><img src="${esc(m)}"${mSrcset(m, '(max-width: 700px) 45vw, 270px')} alt="" loading="lazy"></div></div></div></section>`;
   };
   const ART_KEY = { pagePlanes: 'planes', pageTienda: 'tienda', pageInst: 'instalaciones', pageContacto: 'contacto' };
-  const pageHead = (key, fk, ft, fs) => { const k = ART_KEY[key], x = T(key), a = k && okImg((S().art || {})[k]); return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k || fk || '')}</span><h1 class="display split">${esc(x.t || ft || '')}</h1>${x.s || fs ? `<p data-h>${esc(x.s || fs)}</p>` : ''}</div>${a ? `<span class="page-art${isStk(a) ? ' is-stk' : ''}"><img src="${esc(a)}"${mSrcset(a, '(max-width:960px) 150px, 230px')} alt="" decoding="async"></span>` : ''}</div></div>`; };
+  /* Encabezado compacto de páginas internas: el contenido es lo primero que se ve. Título moderado y la mascota en
+     pequeño con un globo que da la indicación de uso (la descripción editable de la página). */
+  const pageHead = (key, fk, ft, fs) => { const k = ART_KEY[key], x = T(key), a = (k && okImg((S().art || {})[k])) || STK('celular'); return phCompact(x.k || fk || '', x.t || ft || '', x.s || fs || '', a); };
+  const phCompact = (k, t, tip, a) => `<div class="page-h ph-c"><div class="wrap"><div class="ph-t">${k ? `<span class="kicker" data-h><i class="kdot"></i>${esc(k)}</span>` : ''}<h1 class="display split">${esc(t)}</h1></div>${tip || a ? `<div class="ph-help" data-h>${tip ? `<p class="ph-bub">${esc(tip)}</p>` : ''}${a ? `<img class="ph-m" src="${esc(a)}" alt="" decoding="async">` : ''}</div>` : ''}</div></div>`;
+  TF.phCompact = phCompact;
 
   function pHome() {
     const sc = S().sections;
     // portada → «Lo nuevo» (venta) → anuncio del asistente → cinta con datos breves → proceso; confianza y ubicación antes del llamado final
-    return hero() + (sc.nuevos !== false ? secNuevos() : '') + (sc.asisPromo !== false ? secAsisPromo() : '') + ticker() + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + (sc.novedades ? secNovedades() : '') + cta();
+    return hero() + (sc.nuevos !== false ? secNuevos() : '') + (sc.asisPromo !== false ? secAsisPromo() : '') + ticker() + (sc.proceso ? secProceso() : '') + (sc.tienda ? secTienda(false) : '') + secStats() + (sc.instalaciones ? secInstalaciones() : '') + (sc.team ? secTeam() : '') + (sc.entrenadores ? secEntrenadores() : '') + (sc.ubicacion ? secUbicacion() : '') + (sc.novedades && !activePosts().length ? secNovedades() : '') + cta();
   }
   const pReparacion = () => pageHead('pagePlanes') + secDiag() + secProceso() + secPlanes(true) + secInstalaciones() + secEntrenadores() + cta();
   const pTienda = () => pageHead('pageTienda') + secTienda(true) + cta();
@@ -906,19 +933,36 @@
     ${asistente()}`;
   }
 
+  /* Fondos de secciones (Apariencia › Fondos de secciones): una imagen o flyer detrás del encabezado de cada página
+     y de las secciones principales. Se oscurece del lado del texto y se funde con la página para que todo se lea. */
+  const BG_PAGE = { reparacion: 'pageReparacion', tienda: 'pageTienda', novedades: 'pageNovedades', contacto: 'pageContacto', rastreo: 'pageRastreo' };
+  const BG_SEC = { nuevos: '#lo-nuevo', asistente: '#asistente-nuevo', proceso: '#proceso', diagnostico: '#diagnostico', planes: '#planes', instalaciones: '#instalaciones', ubicacion: '#contacto', cta: '.cta' };
+  function applyBgs(route) {
+    const b = S().bgs || {};
+    const put = (el, u) => { const url = okImg(u); if (!el || !url) return; el.classList.add('has-bg'); const d = document.createElement('div'); d.className = 'sec-bgimg'; d.setAttribute('aria-hidden', 'true'); d.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`; el.prepend(d); };
+    if (BG_PAGE[route]) put($('main .page-h'), b[BG_PAGE[route]]);
+    Object.keys(BG_SEC).forEach((k) => put($('main ' + BG_SEC[k]), b[k]));
+  }
+
   /* ---------- carrusel ---------- */
   function initCarousel() {
     const tr = $('#car-track'); if (!tr) return;
     const dots = $$('#dots button');
     const idx = () => Math.round(tr.scrollLeft / (tr.clientWidth + 16));
-    tr.addEventListener('scroll', () => { const i = idx(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+    tr.addEventListener('scroll', () => { const i = idx(); dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); }); }, { passive: true });
     const go = (i) => tr.scrollTo({ left: i * (tr.clientWidth + 16), behavior: 'smooth' });
     TF._go = go; TF._n = Math.max(1, dots.length);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // el avance automático se detiene para siempre en cuanto la persona toca, arrastra o enfoca el carrusel (QA-19)
-    let manual = false; ['pointerdown', 'focusin', 'wheel'].forEach((ev) => tr.addEventListener(ev, () => { manual = true; }, { passive: true }));
-    const car = $('#car'); if (car) car.addEventListener('click', () => { manual = true; });
-    if (dots.length > 1 && !reduce && !quieto()) TF.timers.push(setInterval(() => { if (!manual && !document.hidden && !tr.matches(':hover') && !tr.contains(document.activeElement)) go((idx() + 1) % dots.length); }, 6500));
+    const car = $('#car');
+    let manual = false; const stop = () => { manual = true; if (car) car.classList.add('stopped'); };
+    ['pointerdown', 'focusin', 'wheel'].forEach((ev) => tr.addEventListener(ev, stop, { passive: true }));
+    if (car) car.addEventListener('click', stop);
+    // sin avance automático en pantallas táctiles: se podría tocar el aviso equivocado justo cuando cambia (guías de UX móvil)
+    const fine = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
+    const nofx = document.documentElement.classList.contains('no-fx');
+    if (dots.length > 1 && !reduce && !quieto() && !nofx && fine) TF.timers.push(setInterval(() => { if (!manual && !document.hidden && !(car || tr).matches(':hover') && !(car || tr).contains(document.activeElement)) go((idx() + 1) % dots.length); }, 6500));
+    else if (car) car.classList.add('stopped');
   }
 
   /* ---------- router ---------- */
@@ -958,6 +1002,7 @@
     const post = key === 'noticia' && DB.data.posts.find((x) => x.id === arg);
     applySeo(post ? post.title : TITLES[key]);
     if (key === 'rastreo' && TF.taller) TF.taller.after(arg);
+    applyBgs(key);
     updateCartBadge(); initCarousel(); initRails(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
     if (TF._focusSearch) { TF._focusSearch = false; const q = $('#s-q'); if (q) setTimeout(() => q.focus({ preventScroll: true }), 650); }
     // estadística: una vista por página dibujada (no cuenta panel ni vista previa)
@@ -1161,7 +1206,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=6'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=8'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }

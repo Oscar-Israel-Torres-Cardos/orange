@@ -430,8 +430,7 @@
   function page(arg) {
     const x = Object.assign({ k: 'Rastrea tu equipo', t: '¿Cómo va mi reparación?', s: '' }, tx().rastreo || {});
     const mine = myFolios();
-    return `<div class="page-h"><div class="wrap"><div><span class="kicker" data-h><i class="kdot"></i>${esc(x.k)}</span><h1 class="display split">${esc(x.t)}</h1>${x.s ? `<p data-h>${esc(x.s)}</p>` : ''}</div>
-      <span class="page-art is-stk"><img src="${TF.STK('lentes')}" alt="" decoding="async"></span></div></div>
+    return `${TF.phCompact(x.k, x.t, x.s, TF.STK('lentes'))}
       <section class="sec trk"><div class="wrap">
         <form class="trk-form" data-t="track" data-r novalidate>
           <label><span>Folio</span><div class="trk-f"><i>OR-</i><input name="f" inputmode="numeric" maxlength="8" placeholder="0042" autocomplete="off" required></div></label>

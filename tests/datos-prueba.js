@@ -257,6 +257,18 @@ module.exports = {
  ],
  "posts": [
   {
+   "id": "p0",
+   "title": "Cambio de pantalla",
+   "tag": "Taller",
+   "cover": "/api/img?id=flyer-2",
+   "bare": true,
+   "excerpt": "Te cotizamos por WhatsApp antes de reparar.",
+   "body": "Flyer de ejemplo para probar el carrusel de la portada.",
+   "date": "2026-11-29",
+   "active": true,
+   "demo": true
+  },
+  {
    "id": "p1",
    "title": "Orange ya está en línea",
    "tag": "Novedad",
@@ -282,10 +294,10 @@ module.exports = {
    "id": "p3",
    "title": "Fundas para iPhone y Samsung",
    "tag": "Accesorios",
-   "cover": "assets/prod/funda.svg",
+   "cover": "/api/img?id=flyer-1",
    "excerpt": "De silicón, MagSafe, con glitter y de personajes. Pregunta por tu modelo.",
    "body": "Tenemos fundas de silicón para iPhone 11, 12, 13 y 14 y para Samsung S24, S25 y S26 Ultra, además de MagSafe, con glitter y de personajes.\n\nLas de uso rudo son bajo consulta. Escríbenos con tu modelo exacto y te decimos qué hay.",
-   "date": "2026-11-12",
+   "date": "2026-11-28",
    "active": true,
    "demo": true
   }
