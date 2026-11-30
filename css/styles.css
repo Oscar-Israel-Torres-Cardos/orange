@@ -983,7 +983,7 @@ html.is-vista #intro{display:none}
 .dg-ctas{display:grid;gap:10px}
 
 /* D-03 títulos de página: tamaño que cabe sin partir palabras */
-.sw{white-space:nowrap}
+.split-w{white-space:nowrap}
 @media (max-width:960px){
   .page-h h1{max-width:none;font-size:clamp(40px,11.5vw,56px)}
 }

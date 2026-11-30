@@ -98,7 +98,7 @@
     if (!Split) return;
     $$('.split').forEach((h) => {
       if (h.closest('.hero')) return;
-      const sp = new Split(h, { type: 'words,chars', wordsClass: 'sw' }); // .sw: una palabra nunca se parte entre renglones
+      const sp = new Split(h, { type: 'words,chars', wordsClass: 'split-w' }); // .split-w (no .sw, que es el interruptor del panel): una palabra nunca se parte entre renglones
       G.from(sp.chars, { yPercent: 105, opacity: 0, duration: 0.6, ease: EO, stagger: 0.014, scrollTrigger: { trigger: h, start: 'top 90%', once: true } });
     });
   }
