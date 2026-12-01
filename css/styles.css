@@ -1194,9 +1194,10 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 .hc-slide::after{content:"";position:absolute;left:0;right:0;bottom:48px;height:calc(var(--hh) * .18);background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 75%,transparent) 65%,var(--bg));pointer-events:none}
 /* «Ver más»: en la franja de abajo, a la izquierda, alineado con el contenido */
 .hc-cap{position:absolute;z-index:1;left:var(--gx);bottom:6px;display:flex}
-.hc-cap .more{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 14px;border-radius:999px;background:rgba(10,10,12,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-size:14px;color:#fff;transition:background-color 200ms ease,color 200ms ease}
+.hc-cap .more{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 14px;border-radius:999px;background:rgba(10,10,12,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-size:14px;color:#fff;transition:color 200ms ease}
 .hc-cap .more .ico{width:16px;height:16px;color:var(--glow)}
-@media (hover:hover) and (pointer:fine){.hc-slide:hover .hc-cap .more{background:var(--accent);color:var(--accent-ink)}.hc-slide:hover .hc-cap .more .ico{color:var(--accent-ink)}}
+/* al pasar el puntero: cambio de color discreto (texto y flecha en naranja), sin rellenar el óvalo */
+@media (hover:hover) and (pointer:fine){.hc-slide:hover .hc-cap .more{color:var(--glow)}}
 .hc-slide:focus-visible{outline:none}
 .hc-slide:focus-visible::before{content:"";position:absolute;inset:0 0 48px;z-index:3;box-shadow:inset 0 0 0 4px var(--accent);pointer-events:none}
 /* flechas pegadas a las orillas de la pantalla (como Mercado Libre): con mouse aparecen al pasar por el carrusel; con
