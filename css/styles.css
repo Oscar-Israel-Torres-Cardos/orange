@@ -1214,7 +1214,12 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 }
 /* puntos al centro, debajo de la imagen; el activo es una barra con el avance del tiempo */
 .hc-dots{position:absolute;left:0;right:0;bottom:10px;margin:0;z-index:2;gap:16px}
-.hc-dots button{background:rgba(255,255,255,.42);overflow:hidden;transition:background-color 200ms ease}
+/* la barra de puntos ocupa todo el ancho y pisaba la orilla de abajo de «Ver más»: al pasar el puntero por esa franja
+   el flyer perdía el :hover y el botón parpadeaba. La barra deja pasar el puntero; solo los puntos lo reciben */
+.hc-dots{pointer-events:none}.hc-dots button{pointer-events:auto}
+/* sin overflow:hidden el ::after (área táctil de 28×44) recibe el clic; la barra de progreso conserva su forma */
+.hc-dots button.on::before{border-radius:inherit}
+.hc-dots button{background:rgba(255,255,255,.42);overflow:visible;transition:background-color 200ms ease}
 .hc-dots button.on{width:34px;background:rgba(255,255,255,.42)}
 .hc-dots button::after{width:28px;height:44px}
 .hc-dots button.on::before{content:"";position:absolute;inset:0;background:var(--accent);transform-origin:left;animation:hc-prog 6.5s linear both}
