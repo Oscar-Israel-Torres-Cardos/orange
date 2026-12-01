@@ -1295,3 +1295,121 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 #diagnostico .sec-h{margin-bottom:clamp(16px,2.4vw,26px)}
 #diagnostico .sec-h h2{font-size:clamp(26px,3vw,40px);line-height:1.05}
 #diagnostico .sec-h p{font-size:16px}
+
+/* ===================== Botones flotantes que no tapan contenido ===================== */
+.wa-fab,.asis{transition:opacity 220ms var(--ease-out),transform 260ms var(--ease-out),visibility 0s}
+html.fab-off .wa-fab,html.ftr-in .wa-fab{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
+html.fab-off .asis:not(.open),html.ftr-in .asis:not(.open){opacity:0;transform:translateY(16px);visibility:hidden;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
+html.fab-off .asis:not(.open) *,html.ftr-in .asis:not(.open) *{pointer-events:none}
+/* espacio al final para que lo último de la página nunca quede debajo de los botones */
+#app > main{padding-bottom:max(84px,calc(72px + env(safe-area-inset-bottom)))}
+
+/* ===================== Reparaciones: lista de precios compacta (filas con flecha) ===================== */
+.rep-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rep-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:18px;background:var(--s2);transition:background-color 200ms ease,transform 160ms var(--ease-out)}
+.rep-row:active{transform:scale(.99)}
+.rep-row:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.rr-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--glow)}
+.rr-ic .ico{width:22px;height:22px}
+.rr-tx{min-width:0;display:grid;gap:3px}
+.rr-tx b{font-family:var(--f-display);font-weight:800;font-size:17px;line-height:1.2;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rr-tx small{color:var(--muted);font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.rr-hot{font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700}
+.rr-pr{text-align:right;font-weight:800;color:var(--glow);font-size:15px;white-space:nowrap;display:grid;gap:2px}
+.rr-pr.ask{color:var(--muted);font-weight:600;font-size:14px}
+.rr-pr small{font-weight:500;font-size:12px;color:var(--muted)}
+.rr-go{width:18px;height:18px;color:var(--muted)}
+@media (hover:hover) and (pointer:fine){.rep-row:hover{background:color-mix(in srgb,var(--accent) 10%,var(--s2))}.rep-row:hover .rr-go{color:var(--glow)}}
+@media (max-width:900px){.rep-list{grid-template-columns:1fr}}
+@media (max-width:420px){.rep-row{gap:10px;padding:12px}.rr-ic{width:38px;height:38px}.rr-tx b{font-size:16px}.rr-tx small{-webkit-line-clamp:2}}
+
+/* ===================== Carrusel de portada v2: texto siempre debajo del flyer, controles en su propia fila ===================== */
+@media (min-width:961px){.hc-car{width:min(calc(100% - 400px),calc((100svh - var(--top,var(--hdr)) - 300px) * 16 / 9))}}
+.hc-car .car-track{box-shadow:none;border-radius:var(--r-lg);background:var(--s1)}
+.hc-slide{aspect-ratio:auto;display:flex;flex-direction:column;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line)}
+.hc-slide img{position:relative;inset:auto;aspect-ratio:16/9;height:auto;object-fit:contain;background:radial-gradient(80% 90% at 50% 40%,#22222a,#121216)}
+.hc-cap,.hc-slide.bare .hc-cap{position:relative;padding:14px 18px;background:none;flex-wrap:nowrap}
+.hc-slide.bare .hc-cap .chip{display:none}
+.hc-slide.bare .hc-cap b{display:block}
+.hc-slide.bare .hc-cap .more{padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.hc-cap b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-cap .more{flex:none}
+.hc-ctl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:10px}
+.hc-dots{position:static;margin:0}
+.hc-dots button::after{width:44px;height:44px}
+.hc-arr{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--s2);color:var(--text);transition:background-color 200ms ease,transform 160ms var(--ease-out)}
+.hc-arr .ico{width:20px;height:20px}
+.hc-arr:active{transform:scale(.92)}
+@media (hover:hover) and (pointer:fine){.hc-arr:hover{background:var(--accent);color:var(--accent-ink)}.hc-slide:hover img{transform:none}}
+@media (max-width:640px){
+  .hc-cap,.hc-slide.bare .hc-cap{padding:12px 14px;flex-wrap:wrap}
+  .hc-cap b{white-space:normal}
+  .hc-car .car-nav{display:none}
+  .hc-arr{display:none}
+  .hc-ctl{margin-top:8px}
+}
+
+/* ===================== Fase 2: avisos, tienda en celular, asistente, rastreo, pie ===================== */
+/* avisos abajo, encima de la barra «Ver pedido» (snackbar), no arriba tapando el contenido */
+.toast{top:auto;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);max-width:calc(100vw - 32px);text-align:center}
+.toast.on{transform:translateX(-50%) translateY(0)}
+@media (max-width:960px){.toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
+/* tienda en celular: categorías como chips compactos para que los productos se vean en la primera pantalla */
+@media (max-width:640px){
+  #tabs .cat-t{grid-auto-flow:column;align-items:center;justify-items:start;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;min-height:44px;font-size:13px;white-space:nowrap}
+  #tabs .cat-t img,#tabs .cat-t .all{width:32px;height:32px}
+  #tabs .cat-t .all .ico{width:16px;height:16px}
+  #tabs .cat-t br{display:none}
+  .page-h.ph-c:has(+ #tienda) .ph-help{display:none}
+}
+.ch-err{display:block;color:#c62828;font-size:13px;font-weight:600;margin:-2px 0 8px}
+.ch-tags .ch-price{background:var(--accent);color:var(--accent-ink)}
+.trk-err .btn-soft{margin-top:12px}
+.nowrap{white-space:nowrap}
+/* todos los avisos con la misma altura y sin fondo detrás (no se ve «tarjeta dentro de tarjeta») */
+.hc-car .car-track{background:none;align-items:stretch}
+@media (max-width:640px){
+  /* pie del aviso en un solo renglón: todos miden igual y no queda espacio vacío */
+  .hc-cap,.hc-slide.bare .hc-cap{flex-wrap:nowrap}
+  .hc-cap .chip{display:none}
+  .hc-cap b{white-space:nowrap;font-size:16px}
+}
+
+/* ===================== Fase 3: detalles ===================== */
+/* saltar al contenido (solo se ve al llegar con el teclado) */
+.skip-link{position:fixed;left:12px;top:12px;z-index:300;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;transform:translateY(-200%);transition:transform 160ms var(--ease-out)}
+.skip-link:focus-visible{transform:none;outline:3px solid #fff;outline-offset:2px}
+#main:focus{outline:none}
+/* texto bajo el logo en un solo renglón en tabletas horizontales y laptops chicas */
+@media (min-width:961px) and (max-width:1280px){.logo small{white-space:nowrap;font-size:11px}}
+/* enlaces del pie con área cómoda para el dedo */
+/* área cómoda sin romper el texto en línea (número de teléfono incluido) */
+.ftr-top a{padding:8px 0;margin-bottom:0}
+@media (pointer:coarse){.ftr-top a{padding:11px 0}.ftr-bot a,.ftr-bot .lnk{display:inline-flex;align-items:center;min-height:44px}}
+/* flyers de novedades y notas a tamaño completo (16:9, sin relleno) */
+.pcard .pi{aspect-ratio:16/9}
+.pcard .pi img,.post-img img{padding:0}
+/* siguiente nota al final de cada noticia */
+.post-next{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin-top:36px;padding:12px 16px 12px 12px;border-radius:18px;background:var(--s2);transition:background-color 200ms ease}
+.post-next .pn-img{width:96px;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--s1)}
+.post-next .pn-img img{width:100%;height:100%;object-fit:cover}
+.post-next small{display:block;font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.post-next b{font-family:var(--f-display);font-weight:800;font-size:17px;line-height:1.2}
+.post-next>.ico{width:20px;height:20px;color:var(--muted)}
+@media (hover:hover) and (pointer:fine){.post-next:hover{background:color-mix(in srgb,var(--accent) 10%,var(--s2))}}
+
+/* rastreo: el aviso de folio no encontrado se acomoda en columna en pantallas angostas */
+.trk-err{flex-wrap:wrap}
+.trk-err p{flex:1 1 200px;min-width:0;margin:0}
+.trk-err .btn-soft{flex:1 1 100%;white-space:normal;text-align:center;margin-top:4px}
+.trk-form{min-width:0}
+/* la «×» para limpiar la búsqueda en gris, no azul del navegador */
+input[type="search"]::-webkit-search-cancel-button{filter:grayscale(1) brightness(.7)}
+.drawer .done .tot{max-width:min(300px,100%)}
+.hrs>div>span:last-child{white-space:nowrap}
+
+/* el aviso no tapa la barra de guardar del panel ni el pie del carrito */
+body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){.toast,.toast.on{transform:translateX(-50%)}}
+.no-fx .wa-fab,.no-fx .asis{transition-property:opacity,visibility;transform:none!important}
+.rr-pr .tbc{display:block;margin-top:2px}

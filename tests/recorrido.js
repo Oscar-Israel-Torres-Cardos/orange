@@ -56,6 +56,8 @@ async function sitio(b, nombre, vp, extra) {
   ok(cats.length >= 1 && cats.every((c) => /fundas/i.test(c)), 'filtro por categoría (' + cats.length + ')');
   await p.click('.cat-t[data-c="Todos"]'); await p.fill('#s-q', 'hidrogel'); await p.waitForTimeout(300);
   ok(await p.locator('#grid .card').count() === 1, 'búsqueda «hidrogel»');
+  await p.fill('#s-q', 'funda iphone'); await p.waitForTimeout(300);
+  ok(await p.locator('#grid .card').count() >= 1, 'búsqueda por palabras «funda iphone»');
   await p.fill('#s-q', ''); await p.waitForTimeout(300);
   await p.locator('#grid .card [data-a="add"]').first().click();
   await p.locator('#grid .card [data-a="add"]').nth(1).click();
@@ -118,7 +120,9 @@ async function sitio(b, nombre, vp, extra) {
   await p.fill('.trk-form [name="t"]', '2233'); await p.click('.trk-form [type="submit"]'); await p.waitForTimeout(700);
   ok(await p.locator('.trk-card').count() === 1, 'rastreo con folio + 4 dígitos');
   await p.goto(URL0 + '/#/reparacion'); await p.waitForTimeout(1500);
-  ok(await p.locator('.plan').count() === 11 && (await desborde()) <= 0, 'Reparación con 11 tarjetas y sin desborde');
+  ok(await p.locator('.rep-row').count() === 11 && (await desborde()) <= 0, 'Reparación con 11 filas y sin desborde');
+  await p.click('.rep-row[data-id="r2"]'); await p.waitForTimeout(900);
+  ok(/centro de carga/i.test(await p.locator('#dg-out').innerText()), 'una fila de la lista abre el cotizador con esa falla');
 
   // novedades y nota
   await p.goto(URL0 + '/#/novedades'); await p.waitForTimeout(1200);
@@ -160,7 +164,7 @@ async function panel(b) {
   await p.fill('input[data-f="price"]', '350'); await p.fill('input[data-f="time"]', '1 a 2 horas');
   await p.click('[data-a="adm-save"]'); await p.waitForTimeout(1200);
   await p.goto(URL0 + '/#/reparacion'); await p.waitForTimeout(1800);
-  ok(/Desde \$350/.test(await p.locator('.plan', { hasText: 'Pantalla' }).innerText()), 'precio guardado se ve en la página');
+  ok(/Desde \$350/.test(await p.locator('.rep-row', { hasText: 'Pantalla' }).innerText()), 'precio guardado se ve en la página');
   await p.goto(URL0 + '/#/admin/apariencia'); await p.waitForTimeout(1000);
   await p.goto(URL0 + '/#/admin/ajustes'); await p.waitForTimeout(800);
   ok(await p.locator('[data-f="waRepair"]').count() === 1 && await p.locator('[data-f="coords"]').count() === 1, 'ajustes con segundo WhatsApp y mapa');

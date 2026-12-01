@@ -216,9 +216,15 @@
         <a class="btn block" data-a="send-order" href="${esc(waUrl('Hola, quiero hacer un pedido en ' + (S().name || 'Orange') + '.'))}" target="_blank" rel="noopener">${ic('wa')} Enviar pedido por WhatsApp</a>
         <small style="color:var(--muted)">${esc(S().texts.orderNote || '')}</small></footer>` : ''}`;
   }
-  function openCart() { TF._from = document.activeElement; renderCart(); $('#ov-cart').classList.add('on'); setInert(true); setTimeout(() => { const b = $('#drawer header button'); if (b) b.focus({ preventScroll: true }); }, 30); }
+  // Atrás (gesto o botón) cierra la ficha o el carrito en lugar de salir de la página: al abrir se guarda un paso en el historial
+  // el paso se recuerda en memoria (no en history.state, que sobrevive a recargas y a «Adelante»)
+  let ovPushed = false, ovBacking = false;
+  try { if (history.state && history.state.ov) history.replaceState(null, '', location.href); } catch (e) {}
+  function ovPush() { if (ovPushed) return; try { history.pushState({ ov: 1 }, '', location.href); ovPushed = true; } catch (e) {} }
+  window.addEventListener('popstate', () => { if (ovBacking) { ovBacking = false; return; } if ($('#ov-modal.on') || $('#ov-cart.on')) closeOv(true); else ovPushed = false; });
+  function openCart() { ovPush(); TF._from = document.activeElement; renderCart(); $('#ov-cart').classList.add('on'); setInert(true); setTimeout(() => { const b = $('#drawer header button'); if (b) b.focus({ preventScroll: true }); }, 30); }
   // cierra modal y carrito y regresa el foco a donde estaba
-  function closeOv() { $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); setInert(false); const f = TF._privFrom || TF._from; TF._privFrom = TF._from = null; if (f && f.focus && document.contains(f)) f.focus({ preventScroll: true }); }
+  function closeOv(fromPop) { const back = fromPop !== true && ovPushed; ovPushed = false; if (back) { ovBacking = true; try { history.back(); } catch (e) { ovBacking = false; } } $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); setInert(false); const f = TF._privFrom || TF._from; TF._privFrom = TF._from = null; if (f && f.focus && document.contains(f)) f.focus({ preventScroll: true }); }
   // Mensaje del pedido con los precios del catálogo (el servidor los vuelve a calcular al registrarlo).
   function orderMsg(name, note, num) {
     const lines = TF.cart.map((i) => { const p = findP(i.id); return p ? `• ${i.q} x ${p.name} (${money(p.price)})` : ''; }).filter(Boolean).join('\n');
@@ -290,7 +296,7 @@
           <button class="btn" data-a="add-modal" data-id="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>${ic('cart')} Agregar al pedido</button></div>` : ''}
         <a class="${p.price > 0 ? 'btn-soft' : 'btn'} m-wa" target="_blank" rel="noopener" href="${p.price > 0 ? waUrl('Hola, quiero información de: ' + p.name + ' (' + money(p.price) + ')') : askPriceUrl(p)}">${ic('wa')} ${p.price > 0 ? 'Pedir información' : 'Consultar precio'} por WhatsApp</a>
       </div>`;
-    TF._from = document.activeElement; $('#ov-modal').classList.add('on'); setInert(true); setTimeout(() => { const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true }); }, 30);
+    ovPush(); TF._from = document.activeElement; $('#ov-modal').classList.add('on'); setInert(true); setTimeout(() => { const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true }); }, 30);
   }
 
   // Aviso de privacidad (texto editable en Apariencia → Pie de página). {nombre} y {direccion} se llenan solos.
@@ -299,7 +305,7 @@
     $('#modal').setAttribute('aria-label', 'Aviso de privacidad');
     $('#modal').innerHTML = `<button class="xbtn" data-a="close-modal" aria-label="Cerrar">${ic('x')}</button>
       <div class="bd priv"><h3>Aviso de privacidad</h3>${t.split(/\n{2,}/).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
-    TF._privFrom = document.activeElement; $('#ov-modal').classList.add('on'); setInert(true); const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true });
+    ovPush(); TF._privFrom = document.activeElement; $('#ov-modal').classList.add('on'); setInert(true); const x = $('#modal .xbtn'); if (x) x.focus({ preventScroll: true });
   }
 
   /* ---------- secciones públicas ---------- */
@@ -410,9 +416,10 @@
     return `<section class="hero hc"><div class="hero-bg"><div class="hero-grid"></div></div><div class="hero-blob" aria-hidden="true"></div>
       <div class="wrap hc-in">
         <div class="hc-car car" id="car" role="region" aria-roledescription="carrusel" aria-label="${esc(k.label || 'Novedades y avisos')}" data-h>
-          <div class="car-track" id="car-track">${posts.map((p, i) => `<a class="hc-slide${p.bare ? ' bare' : ''}" href="#/noticia/${esc(p.id)}" aria-label="${esc((p.tag ? p.tag + ': ' : '') + p.title)} (${i + 1} de ${n})"><img src="${img(p.cover)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"><span class="hc-cap"><span class="chip hot">${esc(p.tag || 'Novedad')}</span><b>${esc(p.title)}</b><span class="more">${esc(k.more || 'Ver más')} ${ic('arrow')}</span></span></a>`).join('')}</div>
-          ${n > 1 ? `<div class="car-nav"><button type="button" data-a="car" data-d="-1" aria-label="Anterior">${ic('chevL')}</button><button type="button" data-a="car" data-d="1" aria-label="Siguiente">${ic('chevR')}</button></div>
-          <div class="dots hc-dots" id="dots">${posts.map((_, i) => `<button type="button" data-a="car-go" data-i="${i}" class="${i ? '' : 'on'}" aria-current="${i ? 'false' : 'true'}" aria-label="Aviso ${i + 1} de ${n}"></button>`).join('')}</div>` : ''}
+          <div class="car-track" id="car-track">${posts.map((p, i) => `<a class="hc-slide${p.bare ? ' bare' : ''}" href="#/noticia/${esc(p.id)}" aria-label="${esc((p.tag ? p.tag + ': ' : '') + p.title)} (${i + 1} de ${n})"><img src="${img(p.cover)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"><span class="hc-cap">${p.bare ? '' : `<span class="chip hot">${esc(p.tag || 'Novedad')}</span>`}<b>${esc(p.title)}</b><span class="more">${esc(k.more || 'Ver más')} ${ic('arrow')}</span></span></a>`).join('')}</div>
+          ${n > 1 ? `<div class="hc-ctl"><button type="button" class="hc-arr" data-a="car" data-d="-1" aria-label="Anterior">${ic('chevL')}</button>
+          <div class="dots hc-dots" id="dots">${posts.map((_, i) => `<button type="button" data-a="car-go" data-i="${i}" class="${i ? '' : 'on'}" aria-current="${i ? 'false' : 'true'}" aria-label="Aviso ${i + 1} de ${n}"></button>`).join('')}</div>
+          <button type="button" class="hc-arr" data-a="car" data-d="1" aria-label="Siguiente">${ic('chevR')}</button></div>` : ''}
         </div>
         <div class="hc-side${art ? ' has-m' : ''}" data-h>
           ${art ? `<div class="hc-m" aria-hidden="true"><div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '200px')} alt="" decoding="async"></div></div></div>` : ''}
@@ -456,7 +463,9 @@
   // «celular», «Celulares», «CELULAR» cuentan igual (por si se capturó a mano)
   const forDev = (dev) => repairs().filter((p) => !Array.isArray(p.devices) || !p.devices.length || p.devices.some((d) => norm(d).slice(0, 5) === norm(dev).slice(0, 5)));
   const REP = { candado: ['lock', 'celular'], chip: ['chip', 'refacciones'], pantalla: ['crack', 'pantalla'], bateria: ['battery', 'bateria'], carga: ['plug', 'cable'], agua: ['drop', 'celular'], camara: ['camera', 'celular'], audio: ['speaker', 'bocina'], sistema: ['chip', 'refacciones'], teclado: ['keyboard', 'laptop'] };
-  const repIc = (p) => (REP[p.icon] || ['wrench'])[0];
+  // ícono distinto por falla aunque compartan tipo (micrófono ≠ bocina, flasheo ≠ placa, botones)
+  const REP_NAME = [[/micro/, 'headset'], [/bocina|auricular/, 'speaker'], [/flash|software|sistema/, 'gear'], [/boton/, 'dash']];
+  const repIc = (p) => { const n = norm(p.name); const m = REP_NAME.find(([r]) => r.test(n)); return m ? m[1] : (REP[p.icon] || ['wrench'])[0]; };
   const artOf = (p) => okImg(p.img) || `assets/prod/${(REP[p.icon] || [0, 'refacciones'])[1]}.svg`;
   const priceLbl = (p) => (p.price > 0 ? `Desde ${money(p.price)}${p.per ? ' ' + p.per : ''}` : 'Precio según modelo');
   function diagIssues() {
@@ -525,19 +534,17 @@
   TF.setStep = (n) => { const pp = $('#pp'); if (pp) pp.dataset.step = n; $$('#steps .step').forEach((s) => s.classList.toggle('on', +s.dataset.s <= n)); const st = $('#steps'); if (st) st.style.setProperty('--rail', Math.max(0, (n - 1) / Math.max(1, $$('#steps .step').length - 1))); };
 
   /* reparaciones en tarjetas (página Reparación) */
+  // Lista de precios compacta (filas con flecha): cada falla abre el cotizador de arriba con esa falla ya elegida.
   function repairCard(p, i) {
-    const msg = `Hola, quiero cotizar: ${p.name}. Mi equipo es…`;
-    return `<div class="plan ${p.featured ? 'feat' : ''}" data-r style="--i:${i}">${p.featured ? `<span class="ribbon">${esc(S().texts.featuredRibbon || 'Lo más pedido')}</span>` : ''}
-      <img class="art" src="${esc(artOf(p))}" alt="" loading="lazy">
-      <h3>${esc(p.name)}${p.pending ? '<span class="tbc" title="Precio por confirmar con la tienda">por confirmar</span>' : ''}</h3><div class="sub">${esc(p.sub)}</div>
-      <div class="price">${esc(priceLbl(p))}${p.time ? `<small>${esc(p.time)}</small>` : ''}</div>
-      <ul>${(p.perks || []).map((x) => `<li>${ic('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
-      <a class="${p.featured ? 'btn' : 'btn-soft'} block" target="_blank" rel="noopener" href="${esc(waUrl(msg, true))}">${ic('wa')} Cotizar</a></div>`;
+    const priced = p.price > 0;
+    return `<button type="button" class="rep-row${p.featured ? ' feat' : ''}" data-a="nw-rep" data-id="${esc(p.id)}" data-r style="--i:${i}"><span class="rr-ic">${ic(repIc(p))}</span>
+      <span class="rr-tx"><b>${esc(p.name)}${p.featured ? `<span class="rr-hot">${esc(S().texts.featuredRibbon || 'Lo más pedido')}</span>` : ''}</b>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</span>
+      <span class="rr-pr${priced ? '' : ' ask'}">${esc(priced ? priceLbl(p) : 'Según modelo')}${p.pending ? '<span class="tbc" title="Precio por confirmar con la tienda">por confirmar</span>' : ''}${p.time ? `<small>${esc(p.time)}</small>` : ''}</span>${ic('chevR', 'rr-go')}</button>`;
   }
   function secPlanes(full) {
     const pls = repairs();
     if (!pls.length) return full ? emptyBox('Pronto publicaremos nuestros servicios de reparación.', 'Hola, quiero cotizar una reparación.') : '';
-    return `<section class="sec alt sec-planes" id="planes"><div class="wrap">${secHead('planes')}<div class="plans">${pls.map(repairCard).join('')}</div></div></section>`;
+    return `<section class="sec alt sec-planes" id="planes"><div class="wrap">${secHead('planes')}<div class="rep-list">${pls.map(repairCard).join('')}</div></div></section>`;
   }
 
   /* tienda */
@@ -552,7 +559,18 @@
     let list = DB.data.products.filter((p) => p.active);
     if (full) {
       if (TF.cat !== 'Todos') list = list.filter((p) => p.cat === TF.cat);
-      const q = norm(TF.q || '').trim(); if (q) list = list.filter((p) => norm(p.name + ' ' + p.cat + ' ' + p.desc).includes(q));
+      // por palabras: «funda iphone» encuentra la funda que dice «para iPhone»; sin acentos y sin importar plural/singular
+      const words = norm(TF.q || '').split(/[^a-z0-9ñ]+/).filter((w) => w.length > 1 && !['de', 'la', 'el', 'para', 'con', 'y', 'los', 'las', 'un', 'una'].includes(w)).map((w) => (w.length > 4 ? w.replace(/(es|s)$/, '') : w));
+      const SYN = { protector: 'mica', auricular: 'audifono', cargador: 'cable', bocinita: 'bocina', bateria: 'power', carcasa: 'funda', cubierta: 'funda' };
+      const hit = (p, ws) => { const hay = norm(p.name + ' ' + p.cat + ' ' + p.desc); return ws.every((w) => hay.includes(w) || (SYN[w] && hay.includes(SYN[w]))); };
+      if (words.length) {
+        let r = list.filter((p) => hit(p, words));
+        // «funda iphone 13»: si no hay nada exacto, se busca sin los números de modelo (resultado cercano)
+        const sinNum = words.filter((w) => !/\d/.test(w)), sinPant = sinNum.filter((w) => w !== 'pantalla');
+        if (!r.length && sinNum.length && sinNum.length < words.length) r = list.filter((p) => hit(p, sinNum));
+        if (!r.length && sinPant.length && sinPant.length < sinNum.length) r = list.filter((p) => hit(p, sinPant));
+        list = r;
+      }
       // los de «Consultar precio» (0) van al final en ambos órdenes
       const key = (p) => (p.price > 0 ? p.price : null);
       if (TF.sort === 'menor' || TF.sort === 'mayor') list.sort((a, b) => { const x = key(a), y = key(b); if (x === null || y === null) return (x === null) - (y === null); return TF.sort === 'menor' ? x - y : y - x; });
@@ -727,7 +745,7 @@
     if (!sec) { try { sessionStorage.setItem('tf_dgscroll', '1'); } catch (e) {} location.hash = '#/reparacion'; return; }
     sec.outerHTML = secDiag();
     const o = $('#dg-out') || $('#diagnostico');
-    if (o) (TF.fx ? TF.fx.scrollTo(o) : o.scrollIntoView({ block: 'start' }));
+    if (o) { (TF.fx ? TF.fx.scrollTo(o) : o.scrollIntoView({ block: 'start' })); o.tabIndex = -1; o.focus({ preventScroll: true }); } // el foco va al resultado, no se queda en la lista
   }
 
   /* novedades */
@@ -813,9 +831,9 @@
   const waRows = () => { const s = S(); return [[fmtTel(s.wa), 'Fundas y accesorios', false, 'Hola, quiero información de un accesorio.']].concat(s.waRepair && s.waRepair !== s.wa ? [[fmtTel(s.waRepair), 'Cotizaciones y reparaciones', true, 'Hola, quiero cotizar una reparación.']] : []); };
   // Mapa embebido de Google con las coordenadas guardadas (solo números: nunca una URL capturada a mano).
   const mapSrc = () => { const m = String(S().coords || '').match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/); return m ? `https://www.google.com/maps?q=${m[1]},${m[2]}&z=17&output=embed` : ''; };
-  function secUbicacion() {
+  function secUbicacion(noHead) {
     const s = S(), st = openStatus();
-    return `<section class="sec alt" id="contacto"><div class="wrap">${secHead('ubicacion')}
+    return `<section class="sec alt" id="contacto"><div class="wrap">${noHead ? '' : secHead('ubicacion')}
       <div class="loc"><div class="box" data-r><h3>Horarios${s.hoursPending ? '<span class="tbc" title="Horario de ejemplo, por confirmar con la tienda">ejemplo</span>' : ''}</h3>
         ${st && !s.hoursPending ? `<div class="live ${st.open ? 'on' : ''}"><i></i>${esc(st.label)}</div>` : ''}
         <div class="hrs">${s.hours.map((h, i) => `<div class="${st && st.today === i ? 'today' : ''}"><span>${esc(h.d)}</span><span>${esc(h.h)}</span></div>`).join('')}</div>
@@ -862,13 +880,13 @@
   const pReparacion = () => pageHead('pagePlanes') + secDiag() + secProceso() + secPlanes(true) + secInstalaciones() + secEntrenadores() + cta();
   const pTienda = () => pageHead('pageTienda') + secTienda(true) + cta();
   const pNovedades = () => pageHead('novedades', 'Lo nuevo en Orange', 'Novedades') + postsGrid() + cta();
-  const pContacto = () => pageHead('pageContacto') + secUbicacion() + secTeam();
+  const pContacto = () => pageHead('pageContacto') + secUbicacion(true) + secTeam(); // un solo encabezado: el de la página
   function pNoticia(id) {
     const p = DB.data.posts.find((x) => x.id === id && x.active);
     if (!p) return pageHead('_', 'Ups', 'No encontrada') + `<div class="wrap" style="padding:40px 24px"><a class="btn-soft" href="#/">Volver al inicio</a></div>`;
     return `<article class="post"><a class="back" href="#/novedades">${ic('chevL')} Novedades</a><div class="post-meta"><span class="post-tag">${esc(p.tag || 'Novedad')}</span><time>${fmtDate(p.date)}</time></div><h1 class="display split">${esc(p.title)}</h1>
       <div class="post-img" data-r><img src="${img(p.cover)}" alt=""></div>${String(p.body || p.excerpt || '').split(/\n\n+/).map((x) => `<p data-r>${esc(x)}</p>`).join('')}
-      <div class="btns" style="margin-top:24px"><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, vi la nota «' + p.title + '» y quiero más información.'))}">${ic('wa')} Pedir información</a><a class="btn-soft" href="#/tienda">Ir a la tienda</a></div></article>`;
+      ${(() => { const rep = /taller|repar|servicio/i.test(norm((p.tag || '') + ' ' + p.title)); return `<div class="btns" style="margin-top:24px"><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, vi la nota «' + p.title + '» y quiero más información.', rep))}">${ic('wa')} ${rep ? 'Cotizar por WhatsApp' : 'Pedir información'}</a>${rep ? '<a class="btn-soft" href="#/reparacion">Ver reparaciones</a>' : '<a class="btn-soft" href="#/tienda">Ir a la tienda</a>'}</div>`; })()}${(() => { const all = activePosts(), k = all.findIndex((x) => x.id === p.id), nx = all.length > 1 ? all[(k + 1) % all.length] : null; return nx ? `<a class="post-next" href="#/noticia/${esc(nx.id)}"><span class="pn-img"><img src="${img(nx.cover)}" alt="" loading="lazy"></span><span class="pn-tx"><small>Siguiente nota</small><b>${esc(nx.title)}</b></span>${ic('chevR')}</a>` : ''; })()}</article>`;
   }
 
   /* asistente: la mascota abre atajos (reparar, tienda, precios, otra duda) */
@@ -882,7 +900,7 @@
   function asisToggle(force) {
     const a = $('#asis'); if (!a) return;
     const open = force === undefined ? !a.classList.contains('open') : force;
-    a.classList.toggle('open', open); a.classList.remove('peek');
+    a.classList.toggle('open', open); a.classList.remove('peek'); if (!open) document.documentElement.classList.remove('fab-off', 'ftr-in');
     const b = $('.asis-btn', a); if (b) b.setAttribute('aria-expanded', open);
     document.documentElement.classList.toggle('asis-on', open); // en celular el chat ocupa la pantalla: no se desplaza la página de atrás
     asisInert(open);
@@ -902,6 +920,14 @@
     const busy = () => ['#diagnostico', '#proceso'].some((s) => { const el = $(s); if (!el) return false; const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
     TF.timers.push(setTimeout(() => { const a = $('#asis'); if (a && !a.classList.contains('open') && !busy() && !document.documentElement.classList.contains('ov-on')) { a.classList.add('peek'); TF.timers.push(setTimeout(() => a.classList.remove('peek'), 5000)); } }, 12000));
   }
+  // Botones flotantes (WhatsApp y asistente): se apartan al bajar leyendo y cuando el pie está a la vista, y vuelven al subir
+  // (patrón de Material: el botón flotante no debe tapar el contenido que se está leyendo)
+  (() => {
+    let ly = 0, tk = false, ftrIn = false;
+    const set = () => { const y = window.scrollY; const down = y > ly + 4 && y > 320, up = y < ly - 4; const h = document.documentElement; if (down) h.classList.add('fab-off'); else if (up || y < 320) h.classList.remove('fab-off'); h.classList.toggle('ftr-in', ftrIn && y > 320); ly = y; tk = false; };
+    window.addEventListener('scroll', () => { if (!tk) { tk = true; requestAnimationFrame(set); } }, { passive: true });
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { es.forEach((e) => { ftrIn = e.isIntersecting; }); set(); }, { threshold: 0.05 }); TF.watchFtr = () => { io.disconnect(); const f = $('.ftr'); if (f) io.observe(f); }; }
+  })();
   // Pausar animaciones (WCAG 2.2.2): cinta, mascota flotando, carrusel y scroll suave. Se guarda en este navegador.
   const quieto = () => { try { return localStorage.getItem('tf_quieto') === '1'; } catch (e) { return false; } };
   TF.quieto = quieto;
@@ -911,7 +937,7 @@
     const nav = [['#/', 'Inicio', 'home'], ['#/reparacion', 'Reparación', 'reparacion'], ['#/tienda', 'Tienda', 'tienda'], ['#/rastreo', 'Rastreo', 'rastreo'], ['#/novedades', 'Novedades', 'novedades'], ['#/contacto', 'Contacto', 'contacto']];
     const on = (k) => (route === k || (k === 'novedades' && route === 'noticia') ? 'on' : '');
     const an = s.announce || {};
-    return `<div class="progress" aria-hidden="true"><i id="prog"></i></div>
+    return `<button type="button" class="skip-link" data-a="skip">Saltar al contenido</button><div class="progress" aria-hidden="true"><i id="prog"></i></div>
     <header class="hdr over">${DB.offline ? '<div class="announce off">No pudimos cargar la información actualizada. Revisa tu conexión o escríbenos por WhatsApp.</div>' : an.on && an.text ? `<div class="announce">${esc(an.text)}</div>` : ''}<div class="wrap"><a href="#/" class="logo" aria-label="${esc(s.name)} — inicio">${logoHtml()}</a>
       <nav class="nav" id="nav">${nav.map((n, i) => `<a href="${n[0]}" class="${on(n[2])}" style="--i:${i}"${on(n[2]) ? ' aria-current="page"' : ''}>${n[1]}</a>`).join('')}
         <div class="nav-wa" style="--i:${nav.length}">${waRows().map(([n, l, rep, msg]) => `<a class="nav-wr" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}"><span class="wi">${ic('wa')}</span><span><b>${esc(l)}</b><small>${esc(n)}</small></span>${ic('chevR')}</a>`).join('')}</div></nav>
@@ -919,15 +945,15 @@
         <button class="ibtn" data-a="open-cart" aria-label="Ver pedido">${ic('cart')}<span class="n" id="cart-n" style="display:none">0</span></button>` : ''}
         ${tx.join ? `<a class="btn sm join" href="#/reparacion" data-a="go-diag">${esc(tx.join)} ${ic('arrow', 'ico-go')}</a>` : ''}
         <button class="burger" data-a="burger" aria-label="Menú" aria-expanded="false" aria-controls="nav"><span></span><span></span></button></div></div></header>
-    <main>${inner}</main>
+    <main id="main" tabindex="-1">${inner}</main>
     <footer class="ftr"><div class="wrap"><div class="ftr-top"><div><div class="logo">${logoHtml()}</div><p class="ftr-slogan">${esc((s.footer || {}).slogan)}</p></div>
       <div><h5 class="mono">Explora</h5>${nav.map((n) => `<a href="${n[0]}">${n[1]}</a>`).join('')}</div>
       <div><h5 class="mono">Horario</h5>${(s.hours || []).map((h) => `<p>${esc(h.d)}<br><span>${esc(h.h)}</span></p>`).join('')}</div>
-      <div><h5 class="mono">Visítanos</h5><p>${esc(s.address)}${s.addressRef ? `<br><span>${esc(s.addressRef)}</span>` : ''}</p>${waRows().map(([n, l, rep, msg]) => `<a class="y" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}">WhatsApp ${esc(l.toLowerCase())} · ${esc(n)}</a>`).join('')}${s.waOnly ? `<p><span>${esc(s.waOnly)}</span></p>` : ''}${s.payments ? `<p><span>${esc(s.payments)}</span></p>` : ''}${safeUrl(s.facebook) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.facebook))}">Facebook</a>` : ''}${safeUrl(s.instagram) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.instagram))}">Instagram</a>` : ''}</div></div>
+      <div><h5 class="mono">Visítanos</h5><p>${esc(s.address)}${s.addressRef ? `<br><span>${esc(s.addressRef)}</span>` : ''}</p>${waRows().map(([n, l, rep, msg]) => `<a class="y" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}">WhatsApp ${esc(l.toLowerCase())} · <span class="nowrap">${esc(n)}</span></a>`).join('')}${s.waOnly ? `<p><span>${esc(s.waOnly)}</span></p>` : ''}${s.payments ? `<p><span>${esc(s.payments)}</span></p>` : ''}${safeUrl(s.facebook) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.facebook))}">Facebook</a>` : ''}${safeUrl(s.instagram) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.instagram))}">Instagram</a>` : ''}</div></div>
       <div class="ftr-word" aria-hidden="true">${esc(s.name || 'Orange')}</div>
       <div class="ftr-bot"><span>© ${new Date().getFullYear()} ${esc(s.name)}</span>${String((s.footer || {}).privacy || '').trim() ? '<button type="button" class="lnk" data-a="privacidad">Aviso de privacidad</button>' : ''}<button type="button" class="lnk" data-a="quieto" aria-pressed="${quieto()}">${quieto() ? 'Activar animaciones' : 'Pausar animaciones'}</button><a href="#/admin">Acceso administrador</a></div></div></footer>
     ${shop && (route === 'home' || route === 'tienda') ? `<button type="button" class="cart-bar" id="cart-bar" data-a="open-cart" aria-hidden="true" tabindex="-1">${ic('cart')}<span class="cb-t">Ver pedido</span>${ic('arrow')}</button>` : ''}
-    <a class="wa-fab" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" href="${esc(route === 'tienda'
+    <a class="wa-fab" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" href="${esc(route === 'rastreo' ? waUrl(`Hola, quiero saber cómo va mi reparación.`, true) : route === 'tienda'
       ? waUrl(`Hola, vengo de la página de ${S().name || 'Orange'}. Busco un accesorio.`)
       : waUrl(`Hola, vengo de la página de ${S().name || 'Orange'}. Quiero cotizar una reparación.`, true))}">${ic('wa')}</a>
     ${asistente()}`;
@@ -949,7 +975,11 @@
     const tr = $('#car-track'); if (!tr) return;
     const dots = $$('#dots button');
     const idx = () => Math.round(tr.scrollLeft / (tr.clientWidth + 16));
-    tr.addEventListener('scroll', () => { const i = idx(); dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); }); }, { passive: true });
+    // solo el aviso a la vista se enfoca con Tab; los demás se alcanzan con las flechas o los puntos
+    const slides = [...tr.children];
+    const vis = (i) => slides.forEach((el, k) => { const on = k === i || el === document.activeElement; el.tabIndex = k === i ? 0 : -1; el.setAttribute('aria-hidden', on ? 'false' : 'true'); });
+    vis(0);
+    tr.addEventListener('scroll', () => { const i = idx(); dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); }); vis(i); }, { passive: true });
     const go = (i) => tr.scrollTo({ left: i * (tr.clientWidth + 16), behavior: 'smooth' });
     TF._go = go; TF._n = Math.max(1, dots.length);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -991,7 +1021,7 @@
     let page, key = r || 'home';
     switch (r) {
       case 'reparacion': page = pReparacion(); break;
-      case 'tienda': if (arg) { try { TF.cat = decodeURIComponent(arg); } catch (_) { TF.cat = 'Todos'; } } page = pTienda(); break;
+      case 'tienda': if (arg) { try { TF.cat = decodeURIComponent(arg); } catch (_) { TF.cat = 'Todos'; } } else TF.cat = 'Todos'; page = pTienda(); break;
       case 'novedades': page = pNovedades(); break;
       case 'contacto': page = pContacto(); break;
       case 'noticia': page = pNoticia(arg); key = 'noticia'; break;
@@ -1002,7 +1032,7 @@
     const post = key === 'noticia' && DB.data.posts.find((x) => x.id === arg);
     applySeo(post ? post.title : TITLES[key]);
     if (key === 'rastreo' && TF.taller) TF.taller.after(arg);
-    applyBgs(key);
+    applyBgs(key); if (TF.watchFtr) TF.watchFtr(); document.documentElement.classList.remove('fab-off');
     updateCartBadge(); initCarousel(); initRails(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
     if (TF._focusSearch) { TF._focusSearch = false; const q = $('#s-q'); if (q) setTimeout(() => q.focus({ preventScroll: true }), 650); }
     // estadística: una vista por página dibujada (no cuenta panel ni vista previa)
@@ -1036,7 +1066,8 @@
     switch (a) {
       case 'burger': { const o = $('#nav').classList.toggle('open'); el.setAttribute('aria-expanded', o); document.documentElement.classList.toggle('menu-open', o); if (TF.fx && TF.fx.lock) TF.fx.lock(o); break; }
       case 'open-cart': openCart(); break;
-      case 'close-cart': closeOv(); break;
+      // «Ir a la tienda» dentro del carrito: se cierra sin regresar en el historial y se va a la tienda
+      case 'close-cart': { const h = el.getAttribute('href'); if (el.tagName === 'A' && h && h.startsWith('#/')) { e.preventDefault(); ovPushed = false; closeOv(true); if (location.hash !== h) location.replace(h); } else closeOv(); break; }
       case 'close-modal': closeOv(); break;
       case 'privacidad': openPrivacy(); break;
       case 'open-product': openProduct(id); break;
@@ -1076,13 +1107,14 @@
       }
       case 'asis': asisToggle(); break;
       case 'asis-go': asisToggle(true); break;
+      case 'skip': { const m = $('#main'); if (m) { m.focus({ preventScroll: true }); m.scrollIntoView({ block: 'start' }); } break; }
       case 'gal': { const f = DB.data.facilities.find((x) => x.id === el.dataset.id); if (f) lbOpen(f); break; }
       case 'team-lb': { const ph = (S().teamPhotos || []).filter((p) => p && okImg(p.u)); lbOpen({ name: T('team').t || 'Fotos' }, ph.map((p) => p.u), Number(el.dataset.i) || 0); break; }
       case 'lb-close': { const d = $('#lb'); if (d) d.close(); break; }
       case 'lb-prev': lbGo(-1); break;
       case 'lb-next': lbGo(1); break;
       case 'send-order': sendOrder(e, el); break;
-      case 'cat': { if (el.getAttribute('aria-pressed') === 'true') break; TF.cat = el.dataset.c; const tb = $('#tabs'); $$('.cat-t', tb).forEach((b) => { const on = b.dataset.c === TF.cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#grid').innerHTML = gridHtml(true); if (TF.fx && TF.fx.grid) TF.fx.grid(); break; }
+      case 'cat': { if (el.getAttribute('aria-pressed') === 'true') break; TF.cat = el.dataset.c; try { history.replaceState(null, '', '#/tienda' + (TF.cat === 'Todos' ? '' : '/' + encodeURIComponent(TF.cat))); } catch (e) {} const tb = $('#tabs'); $$('.cat-t', tb).forEach((b) => { const on = b.dataset.c === TF.cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#grid').innerHTML = gridHtml(true); if (TF.fx && TF.fx.grid) TF.fx.grid(); break; }
       case 'car': { const tr = $('#car-track'); if (!tr || !TF._n) break; const i = Math.round(tr.scrollLeft / (tr.clientWidth + 16)); TF._go((i + Number(el.dataset.d) + TF._n) % TF._n); break; }
       case 'nw': { const tr = $('#nw-track'), c = tr && tr.firstElementChild; if (!c) break; const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (S().fx || {}).motion === false; tr.scrollBy({ left: Number(el.dataset.d) * (c.offsetWidth + 14) * (innerWidth > 900 ? 2 : 1), behavior: still ? 'auto' : 'smooth' }); break; }
       case 'nw-rep': nwRep(id); break;

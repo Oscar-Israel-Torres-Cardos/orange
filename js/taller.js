@@ -84,7 +84,7 @@
       ${d.summary ? `<p>${esc(d.summary)}</p>` : ''}
       ${(d.probable || []).length ? `<p class="ch-sub">Causas probables</p><ul>${d.probable.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
       ${(d.checks || []).length ? `<p class="ch-sub">En el taller se revisa</p><ul>${d.checks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <div class="ch-tags">${urg ? `<span class="u-${esc(d.urgency)}">${esc(urg)}</span>` : ''}${d.est ? `<span>${ic('clock')} ${esc(d.est)}</span>` : ''}</div>
+      <div class="ch-tags">${d.price ? `<span class="ch-price">${ic('tag')} ${esc(d.price)}</span>` : ''}${urg ? `<span class="u-${esc(d.urgency)}">${esc(urg)}</span>` : ''}${d.est ? `<span>${ic('clock')} ${esc(d.est)}</span>` : ''}</div>
       <small>${esc(tx().asisDisclaimer || '')}</small>
       <button type="button" class="btn sm block" data-t="agenda">${ic('arrow')} Agendar revisión en el taller</button></div>`;
   }
@@ -305,18 +305,18 @@
   function gResult() {
     const g = C.g, f = famById(g.fam), r = f && g.row != null && g.row >= 0 ? f.rows[g.row] : null, meta = META[g.fam] || {};
     const plan = meta.plan ? TF.DB.data.plans.find((p) => p.active && meta.plan.test(nrm(p.name + ' ' + (p.icon || '')))) : null;
-    const [brand, ...rest] = g.model === 'Modelo por confirmar' ? ['', 'por confirmar'] : String(g.model || '').trim().split(/\s+/);
+    const [brand, ...rest] = g.model === 'Modelo por confirmar' ? [''] : String(g.model || '').trim().split(/\s+/);
     const causes = r ? r.c.slice() : [];
     if (g.hit === 'agua' && g.fam !== 'agua') causes.unshift('Humedad o corrosión por el líquido');
     if (g.hit === 'golpe' && g.fam !== 'fisico') causes.unshift('Daño interno por el golpe');
     const d = { type: g.dev || 'Otro', brand: brand || '', model: rest.join(' '), issue: [r ? r.s : (meta.t || 'Otra falla'), g.note].filter(Boolean).join(' · '),
       summary: r ? `${r.s}.${g.hit === 'agua' && g.fam !== 'agua' ? ' Se mojó.' : g.hit === 'golpe' ? ' Tuvo un golpe.' : ''}` : 'Revisión general del equipo en el taller.',
       probable: causes.slice(0, 3), checks: r ? r.r.slice(0, 4) : [], urgency: g.hit === 'agua' || g.fam === 'agua' || g.safety ? 'alta' : g.fam === '6.1' ? 'media' : 'baja',
-      est: (plan && plan.time) || '', service: plan ? plan.id : '' };
+      est: (plan && plan.time) || '', service: plan ? plan.id : '', price: plan ? (plan.price > 0 ? `Desde ${money(plan.price)}${plan.pending ? ' (por confirmar)' : ''}` : 'Precio según modelo') : '' };
     C.diag = d;
     const tips = [g.hit === 'agua' && g.fam !== 'agua' ? 'En daño por agua no se garantiza que quede al 100 %.' : '', meta.tip, g.fam === '6.7' && r && /cuenta|google|icloud/i.test(r.s) ? 'El taller no quita cuentas de otra persona: solo el dueño con sus datos.' : ''].filter(Boolean).join(' ');
     const prods = prodsFor(meta.cats, g.note);
-    bot(`Listo, este es tu diagnóstico base. El diagnóstico definitivo te lo da el técnico al revisarlo en físico.${tips ? ' ' + tips : ''}`, [{ t: 'Agendar revisión', a: 'agenda' }, { t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Tengo otra pregunta', a: 'g-ask' }], { diag: d });
+    bot(`Listo, este es tu diagnóstico base. El diagnóstico definitivo te lo da el técnico al revisarlo en físico.${tips ? ' ' + tips : ''}`, [{ t: 'Hablar por WhatsApp', a: 'wa' }, { t: 'Tengo otra pregunta', a: 'g-ask' }], { diag: d }); // «Agendar» ya va como botón en la tarjeta
     keep(prods);
     g.step = 'done';
   }
@@ -330,8 +330,10 @@
     if (k.rule6) { g.rule6 = true; nextStep(); paint(); return; }
     // 3) lo que se reconoce: equipo, modelo, golpe/agua, síntoma
     if (!g.dev && k.dev) g.dev = k.dev;
-    if (g.step === 'model' && !k.fam && !ans) g.model = String(text).trim().slice(0, 60);
-    else if (k.model && !g.model) g.model = k.model;
+    // «Es un iPhone 13» → «iPhone 13»: se quitan palabras de relleno antes de separar marca y modelo
+    const limpio = (t) => String(t || '').trim().replace(/^((es|un|una|mi (?=celular|cel|telefono|teléfono|equipo|modelo)|tengo|el|la|de|del|celular|cel|telefono|teléfono|equipo|modelo|marca)\b[\s,:]*)+/i, '').trim().slice(0, 60);
+    if (g.step === 'model' && !k.fam && !ans) g.model = limpio(text) || String(text).trim().slice(0, 60);
+    else if (k.model && !g.model) g.model = limpio(k.model) || k.model;
     if (!g.hit && k.hit) g.hit = k.hit;
     const nuevo = k.fam && (!g.fam || ['dev', 'fam', 'row', 'done'].includes(g.step));
     if (nuevo) { g.fam = g.dev === 'Laptop' && k.fam !== '8.3' ? '8.3' : k.fam; g.row = g.fam === k.fam ? k.row : null; }
@@ -347,7 +349,7 @@
     const soloModelo = !!k.model && !k.fam; // contestó con el modelo: se anota y se repite la pregunta pendiente
     if (g.step === 'fam' && !g.fam && !soloModelo) g.fam = 'otro';
     if (g.step === 'row' && g.row == null && !nuevo && !soloModelo) g.row = -1;
-    if (soloModelo && ['fam', 'row'].includes(g.step)) bot(`Anotado: ${g.model}.`, []);
+    if (soloModelo && ['fam', 'row'].includes(g.step)) bot(`Anotado: ${g.model}. Ahora dime qué le pasa (elige la opción más parecida):`, []);
     // «sí» sin decir qué pasó: se vuelve a preguntar con botones; «no», «nada» u otra cosa cuentan como «no»
     if (g.step === 'hit' && !g.hit && !/^\W*(si|sip|aja|simon|claro)\b/.test(nrm(text))) g.hit = 'no';
     nextStep(); paint();
@@ -382,14 +384,17 @@
   async function submitAgenda(form) {
     const A = C.ag || (C.ag = {});
     A.n = form.n.value.trim(); A.p = form.p.value.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
-    if (!A.n) { TF.toast('Escribe tu nombre'); form.n.focus(); return; }
-    if (!/^\d{10}$/.test(A.p)) { TF.toast('Escribe tu WhatsApp a 10 dígitos'); form.p.focus(); return; }
+    // el error se muestra junto al campo (como en el carrito), no en un aviso lejos
+    const err = (el, msg) => { form.querySelectorAll('.ch-err').forEach((x) => x.remove()); form.querySelectorAll('[aria-invalid]').forEach((x) => { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); }); if (!el) return; el.setAttribute('aria-invalid', 'true'); const e = document.createElement('small'); e.className = 'ch-err'; e.id = 'ch-err-' + el.name; e.setAttribute('role', 'alert'); e.textContent = msg; el.setAttribute('aria-describedby', e.id); el.closest('label').after(e); el.focus(); };
+    if (!A.n) { err(form.n, 'Escribe tu nombre'); return; }
+    if (!/^\d{10}$/.test(A.p)) { err(form.p, 'Escribe tu WhatsApp a 10 dígitos'); return; }
+    err(null);
     const d = C.diag || {};
     const issue = d.issue || C.m.filter((m) => m.r === 'u').map((m) => m.t).slice(-3).join(' · ') || 'Revisión general';
     const btn = form.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Registrando…';
     const conv = C;
     const r = await post('/api/taller', { action: 'crear', website: form.website.value, customer: A.n, phone: A.p, issue,
-      device: { type: d.type || C.g.dev || 'Otro', brand: d.brand || '', model: d.model || C.g.model || '' },
+      device: { type: d.type || C.g.dev || 'Otro', brand: d.brand || '', model: d.model || (C.g.model && C.g.model !== 'Modelo por confirmar' ? C.g.model : '') },
       appt: A.t && A.t !== 'libre' ? A.t : null,
       ai: C.diag ? Object.assign({}, C.diag, { mode: C.mode, products: (C.sug && C.sug.length ? C.sug : (C.m.slice().reverse().find((m) => m.products && m.products.length) || {}).products) || [] }) : null });
     if (!r.ok) { btn.disabled = false; btn.textContent = 'Registrar mi folio'; TF.toast(r.j.error || 'No pudimos registrar tu folio. Inténtalo de nuevo.'); return; }
@@ -482,7 +487,7 @@
     if (!$('#trk-out') || my !== seq) return;
     // refresco automático con falla pasajera (sin internet, 429, 5xx): se conserva la tarjeta y se reintenta en la siguiente vuelta
     if (!r.ok && bg && last && r.status !== 404) return;
-    if (!r.ok) { clearInterval(poll); poll = 0; pollQ = ''; out.innerHTML = `<div class="trk-err" data-r><img src="${TF.STK('duda')}" alt=""><p>${esc(r.j.error || 'No pudimos consultar tu folio.')}</p></div>`; last = null; return; }
+    if (!r.ok) { clearInterval(poll); poll = 0; pollQ = ''; out.innerHTML = `<div class="trk-err" data-r><img src="${TF.STK('duda')}" alt=""><p>${esc(r.j.error || 'No pudimos consultar tu folio.')}</p><a class="btn-soft sm" target="_blank" rel="noopener" href="${esc(TF.waUrl('Hola, quiero saber cómo va mi reparación pero no encuentro mi folio.', true))}">${ic('wa')} ¿Perdiste tu folio? Pregúntanos por WhatsApp</a></div>`; last = null; return; }
     last = { q, r: r.j };
     out.innerHTML = result(r.j);
     if (r.j && q.token) saveFolio({ folio: r.j.folio, token: q.token, at: new Date().toISOString() });
@@ -514,6 +519,8 @@
       case 'ch-more': { const box = $('#ch-list'); if (box) box.scrollTo({ top: box.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' }); if (document.activeElement === el) { const i = $('#ch-in'); if (i) i.focus({ preventScroll: true }); } break; } // el botón se oculta: el foco pasa a escribir
     }
   });
+  // folio: el «OR-» ya está fijo a la izquierda; si lo escriben o lo pegan completo («OR-0045») se quita para que no salga doble
+  document.addEventListener('input', (e) => { const el = e.target; if (!el || el.name !== 'f' || !el.closest('.trk-form')) return; const v = el.value.replace(/\D/g, ''); if (v !== el.value) el.value = v; });
   // grupos de día y hora: flechas eligen la opción anterior/siguiente (patrón de radiogroup) y el foco la sigue
   document.addEventListener('keydown', (e) => {
     const el = e.target.closest && e.target.closest('.ch-days [role="radio"], .ch-times [role="radio"]'); if (!el) return;
