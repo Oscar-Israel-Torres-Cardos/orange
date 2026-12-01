@@ -69,14 +69,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* logotipo: naranja grande a la izquierda; a la derecha el nombre (Orbitron) y la frase debajo, alineados a la izquierda.
    --lg es el tamaño del nombre; la naranja se mide con él para que su cuerpo cubra el alto de las dos líneas.
-   La frase se justifica para ocupar el mismo ancho que el nombre (como un logotipo) */
+   La frase (30 % del tamaño del nombre) mide un poco menos que ORANGE y se justifica para quedar exactamente
+   del mismo ancho que la palabra (como un logotipo). Ojo: la frase sale de settings.tagline; si en el panel se
+   escribe una frase más larga, no se parte en dos renglones y rebasará el ancho de ORANGE */
 .logo .lt{display:flex;align-items:center;gap:calc(var(--lg)*.3);min-width:0;max-width:100%}
 .logo .fruit{width:auto;height:calc(var(--lg)*2.1);object-fit:contain;flex:none;margin-top:calc(var(--lg)*-.22);filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 45%,transparent));transition:transform 400ms var(--ease-out)}
 .lt-txt{display:inline-grid;min-width:0}
 /* sin frase, el nombre baja un poco para quedar centrado con el cuerpo de la naranja (la hoja sobresale arriba) */
 .lt-txt:not(:has(small)){margin-top:calc(var(--lg)*.2)}
 .wm{font-family:'Orbitron',var(--f-display);font-weight:800;font-size:var(--lg,30px);letter-spacing:.06em;text-transform:uppercase;line-height:1;color:#fff;white-space:nowrap;margin-right:-.06em}
-.logo small{font-size:calc(var(--lg)*.4);color:#d9d6d2;margin-top:calc(var(--lg)*.22);font-weight:600;line-height:1.1;white-space:nowrap;text-align:justify;text-align-last:justify}
+.logo small{font-size:calc(var(--lg)*.30);color:#d9d6d2;margin-top:calc(var(--lg)*.22);font-weight:600;line-height:1.1;white-space:nowrap;text-align:justify;text-align-last:justify}
 .logo-img{display:block;height:44px;width:auto;max-width:200px;object-fit:contain}
 @media (hover:hover) and (pointer:fine){.hdr .logo:hover .fruit{transform:rotate(-12deg)}}
 
@@ -1349,9 +1351,10 @@ html.fab-off .asis:not(.open) *,html.ftr-in .asis:not(.open) *{pointer-events:no
 .skip-link{position:fixed;left:12px;top:12px;z-index:300;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;transform:translateY(-200%);transition:transform 160ms var(--ease-out)}
 .skip-link:focus-visible{transform:none;outline:3px solid #fff;outline-offset:2px}
 #main:focus{outline:none}
-/* tamaño del logo del encabezado según el espacio que deja el menú (tabletas horizontales, laptops y escritorio) */
-@media (min-width:961px) and (max-width:1280px){.hdr .logo{--lg:20px}}
-@media (min-width:1281px){.hdr .logo{--lg:26px}}
+/* tamaño del logo del encabezado según el espacio que deja el menú. En laptops chicas la frase quedaría ilegible
+   junto al menú: ahí va solo naranja + ORANGE (como en celular) */
+@media (min-width:961px) and (max-width:1280px){.hdr .logo{--lg:20px}.hdr .logo small{display:none}.hdr .logo .fruit{height:calc(var(--lg)*1.5);margin-top:calc(var(--lg)*-.12)}}
+@media (min-width:1281px){.hdr .logo{--lg:30px}}
 /* enlaces del pie con área cómoda para el dedo */
 /* área cómoda sin romper el texto en línea (número de teléfono incluido) */
 .ftr-top a{padding:8px 0;margin-bottom:0}
