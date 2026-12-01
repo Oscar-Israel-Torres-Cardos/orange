@@ -1107,7 +1107,7 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 .x-bat b{font-family:var(--f-mono);font-size:4cqw;letter-spacing:.08em;text-transform:uppercase}
 .x-disp .pp-wall{opacity:1}
 .x-disp{inset:4cqw;border-radius:11cqw;overflow:hidden;background:radial-gradient(100% 70% at 50% 0%,#3a1f10,#0c0c12 70%)}
-.x-disp::after{content:"";position:absolute;inset:0;background:#000;opacity:.5;transition:opacity 600ms ease}
+.x-disp::after{content:"";position:absolute;inset:0;background:#000;opacity:.5;transition:opacity 600ms var(--ease-out)}
 .x-ok{position:absolute;left:0;right:0;top:36%;z-index:2;text-align:center;opacity:0;transform:scale(.9);transition:opacity 400ms var(--ease-out) 700ms,transform 600ms var(--ease-out) 700ms}
 .x-glass{inset:4cqw;border-radius:11cqw;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.02) 42%,rgba(255,255,255,.08));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .x-new{opacity:0}
@@ -1447,3 +1447,14 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 /* Categorías con foto real: círculo recortado, sin deformar */
 .cat-t img.ph{object-fit:cover;border-radius:50%;background:#eee}
 @media (hover:hover) and (pointer:fine){.cat-t:hover img.ph{transform:scale(1.08)}}
+/* Proceso · paso 1 (cotización): chat de WhatsApp en la pantalla, bajo el cristal estrellado */
+.x-chat{position:absolute;inset:16cqw 5cqw auto;z-index:2;display:grid;gap:3.4cqw;font-size:6.3cqw;line-height:1.25;opacity:0;transition:opacity 400ms var(--ease-out)}
+.xc-h{display:flex;align-items:center;gap:2.4cqw;padding:0 1cqw 1cqw;color:#fff;font-weight:700;font-size:6cqw}
+.xc-h .ico{width:7.5cqw;height:7.5cqw;color:#25d366}
+.xb{margin:0;max-width:88%;overflow-wrap:anywhere;padding:2.8cqw 3.8cqw;border-radius:4.4cqw;color:#fff;opacity:0;transform:translateY(3cqw) scale(.96);transition:opacity 350ms var(--ease-out),transform 500ms var(--ease-out)}
+.xb.me{justify-self:end;background:#005c4b;border-bottom-right-radius:1.2cqw}
+.xb.them{justify-self:start;background:#202c33;border-bottom-left-radius:1.2cqw}
+.pp.v2[data-step="0"] .x-chat,.pp.v2[data-step="1"] .x-chat{opacity:1}
+.pp.v2[data-step="1"] .xb{opacity:1;transform:none}
+.pp.v2[data-step="1"] .xb.me{transition-delay:200ms}.pp.v2[data-step="1"] .xb.them{transition-delay:900ms}
+.pp.v2[data-step="0"] .x-disp::after,.pp.v2[data-step="1"] .x-disp::after{opacity:.25}

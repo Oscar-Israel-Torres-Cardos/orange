@@ -521,12 +521,15 @@
   function ppCapas(crk) {
     // «-» en una línea deja esa etiqueta vacía sin recorrer las demás
     const x = T('proceso'), tg = [0, 1, 2, 3].map((i) => { const v = String(((x.tags || [])[i]) || '').trim(); return v === '-' ? '' : v; });
+    // paso 1 (cotización): conversación de WhatsApp en la pantalla; editable en Apariencia › Textos de secciones
+    const cm = (x.chat || []).map((v) => String(v || '').trim()).filter(Boolean).slice(0, 2);
+    const chat = cm.length ? `<div class="x-chat"><div class="xc-h">${ic('wa')}<b>${esc(S().name || 'Orange')}</b></div>${cm.map((m, i) => `<p class="xb ${i ? 'them' : 'me'}">${esc(m)}</p>`).join('')}</div>` : '';
     const board = `<svg viewBox="0 0 90 185" preserveAspectRatio="none"><g fill="none" stroke="currentColor" stroke-width=".8" opacity=".75"><path d="M10 20 H40 V50 H70"/><path d="M15 70 H55 V95"/><path d="M20 120 H65 V150 H30"/><path d="M75 30 V120"/></g><rect x="22" y="38" width="26" height="26" rx="3"/><rect x="52" y="78" width="18" height="14" rx="2"/><rect x="14" y="132" width="20" height="20" rx="2"/><rect x="55" y="140" width="14" height="22" rx="2"/></svg>`;
     return `<div class="pp v2" id="pp" data-step="0" data-v="2"><div class="x-stage">
       <div class="x-l x-back"><span class="x-cam"></span></div>
       <div class="x-l x-board">${board}</div>
       <div class="x-l x-bat"><div>${ic('battery')}<b>${esc(tg[1])}</b></div></div>
-      <div class="x-l x-disp"><div class="pp-wall"></div><div class="x-ok"><div class="okc">${ic('check')}</div><b>${esc(x.ok || '¡Como nuevo!')}</b><div class="pp-bat">${ic('battery')} 100%</div></div></div>
+      <div class="x-l x-disp"><div class="pp-wall"></div>${chat}<div class="x-ok"><div class="okc">${ic('check')}</div><b>${esc(x.ok || '¡Como nuevo!')}</b><div class="pp-bat">${ic('battery')} 100%</div></div></div>
       <div class="x-l x-glass x-old">${crk}</div>
       <div class="x-l x-glass x-new"></div>
       <span class="x-l x-notch"></span>
@@ -1251,7 +1254,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=10'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=11'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }
