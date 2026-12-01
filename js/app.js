@@ -84,18 +84,17 @@
   const two = (x) => { const i = String(x).indexOf('|'); return i < 0 ? [String(x).trim(), ''] : [String(x).slice(0, i).trim(), String(x).slice(i + 1).trim()]; };
   // Símbolo del logo de Orange Acanceh (naranja con circuito) + nombre, cuando no hay logo completo subido.
   const fruit = () => `<img class="fruit" src="assets/logo-mark-96.webp?v=2" srcset="assets/logo-mark-96.webp?v=2 1x, assets/logo-mark-256.webp?v=2 2x" alt="" width="38" height="46">`;
-  // logotipo: la naranja va como ícono antes del nombre completo (ORANGE) en Orbitron (mayúsculas), a pedido del cliente.
-  // Para lectores de pantalla se lee el nombre una sola vez.
-  const wordmark = (name) => { const n = String(name || 'Orange');
-    return `<b class="wm"><span class="sr">${esc(n)}</span>${fruit()}<span aria-hidden="true">${esc(n)}</span></b>`; };
-  const logoHtml = (sub) => { const s = S(); return okImg(s.logo) ? `<img class="logo-img" src="${img(s.logo)}" alt="${esc(s.name || 'Orange')}">` : `<span class="lt">${wordmark(s.name)}<small>${esc(sub || s.tagline || '')}</small></span>`; };
+  // logotipo (como en el diseño del cliente): naranja grande a la izquierda y, a su derecha, el nombre en Orbitron
+  // con la frase debajo, alineados a la izquierda y del mismo ancho. La naranja es decorativa (alt vacío).
+  const wordmark = (name) => `<b class="wm">${esc(String(name || 'Orange'))}</b>`;
+  const logoHtml = (sub) => { const s = S(), t = sub || s.tagline || ''; return okImg(s.logo) ? `<img class="logo-img" src="${img(s.logo)}" alt="${esc(s.name || 'Orange')}">` : `<span class="lt">${fruit()}<span class="lt-txt">${wordmark(s.name)}${t ? `<small>${esc(t)}</small>` : ''}</span></span>`; };
   const findP = (id) => DB.data.products.find((x) => x.id === id);
   // Precio 0 = «Consultar precio»: se muestra, pero no se agrega al pedido hasta que la tienda capture el precio.
   const sellable = (p) => !DB.offline && !!p && p.active && p.price > 0 && p.stock > 0;
   // ¿Hay catálogo en línea? Sin productos, la tienda pregunta por WhatsApp por categoría (no se ve rota).
   const hasShop = () => DB.data.products.some((p) => p.active);
   const askPriceUrl = (p) => waUrl('Hola, ¿qué precio tiene ' + p.name + '?');
-  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, fresh, img, okImg, logoHtml, wordmark, T: (k) => T(k), STK: (n) => STK(n), findP: (id) => findP(id), forDev: (d) => forDev(d), repIc: (p) => repIc(p), facLink: (f) => facLink(f) });
+  Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, fresh, img, okImg, logoHtml, T: (k) => T(k), STK: (n) => STK(n), findP: (id) => findP(id), forDev: (d) => forDev(d), repIc: (p) => repIc(p), facLink: (f) => facLink(f) });
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');
@@ -1262,7 +1261,7 @@
     return adminP || (adminP = new Promise((ok, bad) => {
       let css = Promise.resolve();
       if (!document.querySelector('link[data-admin-css]')) {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=4'; l.setAttribute('data-admin-css', '');
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=5'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
       const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=16'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });

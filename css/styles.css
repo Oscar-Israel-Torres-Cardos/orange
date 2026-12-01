@@ -63,19 +63,20 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 @media (hover:hover) and (pointer:fine){.on-paper .btn-soft:hover{background:rgba(20,20,23,.13)}}
 
 /* ---------- logo ---------- */
-.logo{display:inline-flex;align-items:center;gap:10px;line-height:1;position:relative;z-index:3}
+.logo{--lg:30px;display:inline-flex;align-items:center;gap:10px;line-height:1;position:relative;z-index:3}
+/* el logo no se encoge: si su caja se encogiera, el nombre y la frase (sin salto de línea) se encimarían con el menú */
+.hdr .logo{flex:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-/* logotipo: naranja como ícono + nombre completo ORANGE (Orbitron) */
-.wm{display:inline-flex;align-items:center;gap:.22em;font-family:'Orbitron',var(--f-display);font-weight:800;font-size:30px;letter-spacing:.06em;text-transform:uppercase;line-height:1;color:#fff;white-space:nowrap}
-/* la naranja mide 1.4em de alto para que su cuerpo (72 % de la imagen) quede un poco más alto que las mayúsculas;
-   top:-.06em compensa la hoja que sobresale arriba para que el cuerpo quede centrado con las letras */
-.wm .fruit{width:auto;height:1.4em;object-fit:contain;flex:none;position:relative;top:-.06em}
-.logo .fruit{filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 45%,transparent));transition:transform 400ms var(--ease-out)}
-.logo .lt{display:flex;flex-direction:column;align-items:center;text-align:center}
-.logo .wm{margin-right:-.06em}
-.wm .sr{text-transform:none}
-.logo .lt{min-width:0;max-width:100%}
-.logo small{font-size:12px;color:#d9d6d2;margin-top:7px;font-weight:500}
+/* logotipo: naranja grande a la izquierda; a la derecha el nombre (Orbitron) y la frase debajo, alineados a la izquierda.
+   --lg es el tamaño del nombre; la naranja se mide con él para que su cuerpo cubra el alto de las dos líneas.
+   La frase se justifica para ocupar el mismo ancho que el nombre (como un logotipo) */
+.logo .lt{display:flex;align-items:center;gap:calc(var(--lg)*.3);min-width:0;max-width:100%}
+.logo .fruit{width:auto;height:calc(var(--lg)*2.1);object-fit:contain;flex:none;margin-top:calc(var(--lg)*-.22);filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 45%,transparent));transition:transform 400ms var(--ease-out)}
+.lt-txt{display:inline-grid;min-width:0}
+/* sin frase, el nombre baja un poco para quedar centrado con el cuerpo de la naranja (la hoja sobresale arriba) */
+.lt-txt:not(:has(small)){margin-top:calc(var(--lg)*.2)}
+.wm{font-family:'Orbitron',var(--f-display);font-weight:800;font-size:var(--lg,30px);letter-spacing:.06em;text-transform:uppercase;line-height:1;color:#fff;white-space:nowrap;margin-right:-.06em}
+.logo small{font-size:calc(var(--lg)*.4);color:#d9d6d2;margin-top:calc(var(--lg)*.22);font-weight:600;line-height:1.1;white-space:nowrap;text-align:justify;text-align-last:justify}
 .logo-img{display:block;height:44px;width:auto;max-width:200px;object-fit:contain}
 @media (hover:hover) and (pointer:fine){.hdr .logo:hover .fruit{transform:rotate(-12deg)}}
 
@@ -862,8 +863,8 @@ html.is-vista #intro{display:none}
   .ticker-track{animation:none}
 }
 
-/* celular: el texto bajo el logo en un solo renglón */
-@media (max-width:420px){.logo small{white-space:nowrap;font-size:11px}.logo .wm{font-size:min(26px,6.6vw)}}
+/* celular: en el encabezado va la naranja con ORANGE (la frase no cabe legible junto a los botones); el pie la conserva */
+@media (max-width:420px){.hdr .logo{--lg:min(26px,6.6vw)}.hdr .logo small{display:none}.hdr .logo .fruit{height:calc(var(--lg)*1.5);margin-top:calc(var(--lg)*-.12)}.hdr .lt-txt{margin-top:0}}
 
 /* ===== Tanda C · diseño (29-nov-2026) ===== */
 /* Rieles horizontales (categorías, «Lo nuevo», novedades): en celular se deslizan con el dedo; en computadora
@@ -1348,8 +1349,9 @@ html.fab-off .asis:not(.open) *,html.ftr-in .asis:not(.open) *{pointer-events:no
 .skip-link{position:fixed;left:12px;top:12px;z-index:300;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;transform:translateY(-200%);transition:transform 160ms var(--ease-out)}
 .skip-link:focus-visible{transform:none;outline:3px solid #fff;outline-offset:2px}
 #main:focus{outline:none}
-/* texto bajo el logo en un solo renglón en tabletas horizontales y laptops chicas */
-@media (min-width:961px) and (max-width:1280px){.logo small{white-space:nowrap;font-size:11px}}
+/* tamaño del logo del encabezado según el espacio que deja el menú (tabletas horizontales, laptops y escritorio) */
+@media (min-width:961px) and (max-width:1280px){.hdr .logo{--lg:20px}}
+@media (min-width:1281px){.hdr .logo{--lg:26px}}
 /* enlaces del pie con área cómoda para el dedo */
 /* área cómoda sin romper el texto en línea (número de teléfono incluido) */
 .ftr-top a{padding:8px 0;margin-bottom:0}
