@@ -15,7 +15,7 @@ async function sitio(b, nombre, vp, extra) {
   p.on('response', (r) => { const u = r.url(); if (r.status() >= 400 && !(/\/api\/(asistente|taller)$/.test(u) && [400, 404, 429, 503].includes(r.status()))) errs.push(r.status() + ' ' + u); });
   const desborde = () => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   await p.goto(URL0 + '/#/'); await p.waitForSelector('.hero-title'); await p.waitForTimeout(2600);
-  ok(await p.locator('.hero-title').innerText().then((t) => /manos/i.test(t)), 'portada con título');
+  ok(await p.locator('.hero-title').evaluate((e) => /manos/i.test(e.textContent)), 'portada con título');
   ok(await p.locator('.hero-mascot').isVisible(), 'mascota visible');
   ok((await desborde()) <= 0, 'sin desborde horizontal en inicio');
 
@@ -25,8 +25,24 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('#diagnostico').count() === 0, 'sin cotizador en el inicio');
   // portada dinámica: carrusel con los flyers de Novedades (lo más nuevo primero) y tarjeta de marca con los botones
   ok(await p.locator('.hero.hc .hc-slide').count() === 4 && /cambio de pantalla/i.test(await p.locator('.hc-slide').first().getAttribute('aria-label')), 'carrusel de novedades en la portada');
-  ok(await p.locator('.hc-side .hero-ctas .btn').count() >= 1 && await p.locator('.hero .flo').count() === 0, 'tarjeta de marca con botones y sin productos flotantes');
+  // 1-dic: el carrusel ocupa todo el ancho (sin tarjeta lateral) y la mascota se sienta en su esquina sin tapar controles
+  ok(await p.locator('.hc-side, .hero.hc .hero-ctas').count() === 0 && await p.locator('.hero .flo').count() === 0, 'portada sin tarjeta lateral ni productos flotantes');
+  ok(await p.evaluate(() => document.querySelector('.hc-car').getBoundingClientRect().width >= window.innerWidth * 0.95), 'carrusel a todo lo ancho');
+  ok(await p.evaluate(() => { const m = document.querySelector('.hc-m'); if (!m) return false; const a = m.getBoundingClientRect(); const hit = (e) => { if (!e) return false; const b = e.getBoundingClientRect(); return b.width && !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom); };
+    return document.querySelector('.hc-car').contains(m) && ![...document.querySelectorAll('.hc-dots button, .hc-arr')].some(hit) && !hit(document.querySelector('.hc-slide .more')); }), 'mascota en el carrusel sin tapar flechas, puntos ni «Ver más»');
   ok(await p.locator('#novedades').count() === 0, 'sin carrusel de novedades repetido más abajo');
+  // carrusel: los puntos y las flechas cambian de aviso (el paso se mide en la página, no con un hueco fijo)
+  await p.click('.hc-dots button:nth-child(3)'); await p.waitForTimeout(900);
+  ok(await p.locator('.hc-dots button:nth-child(3)').getAttribute('aria-current') === 'true', 'el punto 3 lleva al aviso 3');
+  if (vp.width > 700) {
+    await p.hover('#car', { position: { x: 30, y: 60 } }); await p.click('.hc-arr.next'); await p.waitForTimeout(900);
+    ok(await p.locator('.hc-dots button:nth-child(4)').getAttribute('aria-current') === 'true', 'la flecha «siguiente» avanza');
+    await p.focus('.hc-arr.prev');
+    ok(await p.locator('.hc-arr.prev').evaluate((e) => getComputedStyle(e).opacity === '1'), 'la flecha se ve al llegar con el teclado');
+  } else ok(await p.locator('.hc-arr').first().isHidden(), 'en celular sin flechas (se desliza)');
+  // Facebook con su logotipo: encabezado (si cabe), pie y contacto
+  ok(await p.locator('.ftr .fb-btn svg').count() === 1 && await p.locator('#contacto .fb-btn svg').count() === 1, 'Facebook con logotipo en contacto y pie');
+  ok(vp.width < 384 || await p.locator('.hdr .fb-h').isVisible(), 'Facebook en el encabezado');
   await p.locator('#asistente-nuevo').scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
   await p.click('[data-a="asis-go"]'); await p.waitForTimeout(500);
   ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')), 'el anuncio abre el asistente');

@@ -104,6 +104,8 @@
         "orderWa": "Te llevamos a WhatsApp con tu pedido ya escrito: solo toca enviar para que te lo confirmemos.",
         "orderRetry": "¿No se abrió? Abrir WhatsApp",
         "join": "Cotiza tu reparación",
+        "fbFollow": "Síguenos en Facebook",
+        "fbNote": "Avisos, ofertas y novedades",
         "featuredRibbon": "Lo más pedido",
         "nwProd": "Nuevo",
         "nwRep": "Nuevo servicio",

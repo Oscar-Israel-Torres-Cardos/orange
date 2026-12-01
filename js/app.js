@@ -55,7 +55,9 @@
     star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L2.2 9.4l6.1-.8z',
     pause: 'M8 5v14M16 5v14', play: 'M7 5l12 7-12 7z'
   };
-  const ic = (n, c) => n === 'wa'
+  // logotipo de Facebook (círculo con la «f», versión monocroma permitida por Meta; trazo de Simple Icons, CC0)
+  const FB_D = 'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z';
+  const ic = (n, c) => n === 'fb' ? `<svg class="ico ${c || ''}" viewBox="0 0 24 24" style="fill:currentColor;stroke:none" aria-hidden="true"><path d="${FB_D}"/></svg>` : n === 'wa'
     ? `<svg class="ico ${c || ''}" viewBox="0 0 24 24" style="fill:currentColor;stroke:none" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.2 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8 0-1.4.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.2.3 0 .6.2.3.8 1.3 1.8 2.1 1.2 1 2.2 1.4 2.5 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>`
     : `<svg class="ico ${c || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n] || ''}"/></svg>`;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -183,7 +185,7 @@
     // el encabezado se oculta al bajar: al agregar algo vuelve a mostrarse para que se vea el carrito
     const hd = $('.hdr'); if (hd) hd.classList.remove('hide');
     const bn = $('#cart-n'); if (bn) { bn.classList.remove('bump'); void bn.offsetWidth; bn.classList.add('bump'); }
-    toast(qty < want ? `Solo hay ${p.stock} disponibles de ${p.name}` : `${p.name} agregado al pedido`);
+    toast(qty < want ? `Solo hay ${p.stock} disponibles de ${p.name}` : `Listo: ${p.name} en tu pedido`);
   }
   function updateCartBadge() {
     const c = cartCount(), n = $('#cart-n'); if (n) { n.textContent = c; n.style.display = c ? 'grid' : 'none'; }
@@ -268,7 +270,7 @@
         if (r.ok && j.num) {
           const m = orderMsg(name, note, j.num, ref);
           TF.cart = []; TF._cname = ''; TF._cnote = ''; saveCart(); updateCartBadge();
-          $('#drawer').innerHTML = `<header><h3>Pedido #${esc(j.num)}</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
+          $('#drawer').innerHTML = `<header><h3>Pedido #${esc(j.num)} <small class="ord-ref">Ref. ${esc(ref)}</small></h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
             <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || '¡Listo! Tu pedido va por WhatsApp.')}</b></p><p style="color:var(--muted)">${esc(S().texts.orderWa || '')}</p>
             <div class="tot"><span>Total</span><span>${money(j.total)}</span></div></div>
             <footer><a class="btn-soft block" id="wa-send" target="_blank" rel="noopener" href="${esc(waUrl(m))}">${ic('wa')} ${esc(S().texts.orderRetry || '¿No se abrió? Abrir WhatsApp')}</a>
@@ -411,25 +413,21 @@
       </div>
     </section>`;
   }
-  /* Portada dinámica: el carrusel muestra los flyers de Novedades (lo más nuevo siempre al frente) y la tarjeta de marca
-     conserva lo esencial de la portada clásica (estado, título, botones y la mascota en pequeño). Reutiliza el carrusel
-     de Novedades (#car, initCarousel: avance solo, flechas y puntos) y las animaciones de entrada de la portada. */
+  /* Portada dinámica (1-dic, estilo del carrusel principal de Mercado Libre): los flyers de Novedades llenan todo el
+     ancho de la pantalla, sin ficha ni marco (flyer completo al centro y la misma imagen desenfocada a los lados), y se
+     difuminan abajo. Flechas en las orillas, puntos al centro, estado del local y mascota; sobre el flyer solo «Ver más»
+     (sin etiquetas: el flyer ya trae su texto). Las acciones (cotizar, tienda, WhatsApp) ya están en el encabezado, el botón fijo y las secciones de abajo;
+     el título queda para buscadores y lectores de pantalla. Reutiliza #car / initCarousel. */
   function heroCar(s, h, st, art, posts) {
     const n = posts.length, k = (s.texts || {}).heroCar || {};
-    return `<section class="hero hc"><div class="hero-bg"><div class="hero-grid"></div></div><div class="hero-blob" aria-hidden="true"></div>
-      <div class="wrap hc-in">
-        <div class="hc-car car" id="car" role="region" aria-roledescription="carrusel" aria-label="${esc(k.label || 'Novedades y avisos')}" data-h>
-          <div class="car-track" id="car-track">${posts.map((p, i) => `<a class="hc-slide${p.bare ? ' bare' : ''}" href="#/noticia/${esc(p.id)}" aria-label="${esc((p.tag ? p.tag + ': ' : '') + p.title)} (${i + 1} de ${n})"><img src="${img(p.cover)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"><span class="hc-cap">${p.bare ? '' : `<span class="chip hot">${esc(p.tag || 'Novedad')}</span>`}<b>${esc(p.title)}</b><span class="more">${esc(k.more || 'Ver más')} ${ic('arrow')}</span></span></a>`).join('')}</div>
-          ${n > 1 ? `<div class="hc-ctl"><button type="button" class="hc-arr" data-a="car" data-d="-1" aria-label="Anterior">${ic('chevL')}</button>
-          <div class="dots hc-dots" id="dots">${posts.map((_, i) => `<button type="button" data-a="car-go" data-i="${i}" class="${i ? '' : 'on'}" aria-current="${i ? 'false' : 'true'}" aria-label="Aviso ${i + 1} de ${n}"></button>`).join('')}</div>
-          <button type="button" class="hc-arr" data-a="car" data-d="1" aria-label="Siguiente">${ic('chevR')}</button></div>` : ''}
-        </div>
-        <div class="hc-side${art ? ' has-m' : ''}" data-h>
-          ${art ? `<div class="hc-m" aria-hidden="true"><div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '200px')} alt="" decoding="async"></div></div></div>` : ''}
-          <div class="hc-meta">${st && !s.hoursPending ? `<div class="live ${st.open ? 'on' : ''}"><i></i>${esc(st.label)}</div>` : ''}${h.kicker ? `<span class="kicker"><i class="kdot"></i>${esc(h.kicker)}</span>` : ''}</div>
-          <h1 class="display hero-title hc-title">${esc(h.title1)}${h.title2 ? ' ' + esc(h.title2) : ''}${h.title3 ? ` <span class="big">${esc(h.title3)}</span>` : ''}</h1>
-          <div class="hero-ctas">${h.btn1 ? `<a class="btn" href="#/reparacion" data-a="go-diag">${esc(h.btn1)} ${ic('arrow', 'ico-go')}</a>` : ''}${h.btn2 ? `<a class="btn-soft" href="#/tienda">${esc(h.btn2)}</a>` : ''}</div>
-        </div>
+    const title = [h.title1, h.title2, h.title3].filter(Boolean).join(' ');
+    return `<section class="hero hc">${title ? `<h1 class="sr-only hero-title">${esc(title)}</h1>` : ''}
+      <div class="hc-car car" id="car" role="region" aria-roledescription="carrusel" aria-label="${esc(k.label || 'Novedades y avisos')}" data-h>
+        <div class="car-track" id="car-track">${posts.map((p, i) => `<a class="hc-slide" href="#/noticia/${esc(p.id)}" aria-label="${esc((p.tag ? p.tag + ': ' : '') + p.title)} (${i + 1} de ${n})"><img class="hc-amb" src="${img(p.cover)}" alt="" loading="lazy" decoding="async"><img class="hc-img" src="${img(p.cover)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"><span class="hc-cap"><span class="more">${esc(k.more || 'Ver más')} ${ic('arrow')}</span></span></a>`).join('')}</div>
+        ${n > 1 ? `<button type="button" class="hc-arr prev" data-a="car" data-d="-1" aria-label="Aviso anterior">${ic('chevL')}</button><button type="button" class="hc-arr next" data-a="car" data-d="1" aria-label="Aviso siguiente">${ic('chevR')}</button>
+        <div class="dots hc-dots" id="dots">${posts.map((_, i) => `<button type="button" data-a="car-go" data-i="${i}" class="${i ? '' : 'on'}" aria-current="${i ? 'false' : 'true'}" aria-label="Aviso ${i + 1} de ${n}"></button>`).join('')}</div>` : ''}
+        ${st && !s.hoursPending ? `<div class="live hc-live ${st.open ? 'on' : ''}"><i></i>${esc(st.label)}</div>` : ''}
+        ${art ? `<div class="hc-m" aria-hidden="true"><div class="mascot-wrap" data-mascot><div class="mascot-in"><span class="wink"><i></i><i></i><i></i></span><img class="hero-mascot" src="${esc(art)}"${mSrcset(art, '(max-width: 900px) 116px, 180px')} alt="" decoding="async"></div></div></div>` : ''}
       </div></section>`;
   }
   // Cinta en movimiento con palabras de marca (editable). Se duplica para que el ciclo no tenga cortes.
@@ -777,9 +775,9 @@
       // estado vacío digno: qué habrá aquí y a dónde ir mientras tanto (Facebook, WhatsApp, tienda)
       const x = Object.assign({ t: 'Pronto, novedades', s: 'Aquí publicaremos lo que va llegando a la tienda y consejos para cuidar tu equipo. Mientras tanto, síguenos en Facebook o pregúntanos por WhatsApp.' }, (S().texts || {}).newsEmpty), fb = safeUrl(S().facebook);
       return `<section class="sec news-empty"><div class="wrap"><div class="empty-box" data-r><img src="${STK('lentes')}" alt=""><h2 class="display">${esc(x.t)}</h2><p>${esc(x.s)}</p>
-        <div class="btns">${fb ? `<a class="btn" target="_blank" rel="noopener" href="${esc(fb)}">Síguenos en Facebook ${ic('arrow', 'ico-go')}</a>` : ''}<a class="${fb ? 'btn-soft' : 'btn'}" target="_blank" rel="noopener" href="${esc(waUrl('Hola, ¿qué novedades tienen?'))}">${ic('wa')} Pregúntanos por WhatsApp</a><a class="btn-soft" href="#/tienda">Ver la tienda</a></div></div></div></section>`;
+        <div class="btns">${fb ? `<a class="btn" target="_blank" rel="noopener" href="${esc(fb)}">${ic('fb')} ${esc(fbTx())}</a>` : ''}<a class="${fb ? 'btn-soft' : 'btn'}" target="_blank" rel="noopener" href="${esc(waUrl('Hola, ¿qué novedades tienen?'))}">${ic('wa')} Pregúntanos por WhatsApp</a><a class="btn-soft" href="#/tienda">Ver la tienda</a></div></div></div></section>`;
     }
-    return `<section class="sec"><div class="wrap"><div class="posts">${posts.map((p) => `<a class="pcard" data-r href="#/noticia/${esc(p.id)}"><div class="pi"><img src="${img(p.cover)}" alt="" loading="lazy"></div><div class="pb"><div class="pt"><span class="post-tag">${esc(p.tag || 'Novedad')}</span><time>${fmtDate(p.date)}</time></div><h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p></div></a>`).join('')}</div></div></section>`;
+    return `<section class="sec"><div class="wrap"><div class="posts">${posts.map((p) => `<a class="pcard" data-r href="#/noticia/${esc(p.id)}"><div class="pi"><img src="${img(p.cover)}" alt="" loading="lazy"></div><div class="pb"><div class="pt"><span class="post-tag">${esc(p.tag || 'Novedad')}</span><time>${fmtDate(p.date)}</time></div><h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p></div></a>`).join('')}</div>${fbUrl() ? `<div class="news-fb" data-r><p>${esc(fbNote())}</p><a class="fb-btn" target="_blank" rel="noopener" href="${esc(fbUrl())}">${ic('fb')} ${esc(fbTx())}</a></div>` : ''}</div></section>`;
   }
 
   // Taller en mosaico (bento): la primera ocupa el doble. Solo aparece si el administrador agrega fotos.
@@ -841,6 +839,10 @@
   // Dos WhatsApp: tienda (settings.wa) y reparaciones (settings.waRepair). Número legible a partir del guardado.
   const fmtTel = (n) => { const d = String(n || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : d; };
   const waRows = () => { const s = S(); return [[fmtTel(s.wa), 'Fundas y accesorios', false, 'Hola, quiero información de un accesorio.']].concat(s.waRepair && s.waRepair !== s.wa ? [[fmtTel(s.waRepair), 'Cotizaciones y reparaciones', true, 'Hola, quiero cotizar una reparación.']] : []); };
+  // Facebook (la única red del negocio): enlace y texto editables desde el panel; si no hay dirección válida no se muestra
+  const fbUrl = () => safeUrl(S().facebook);
+  const fbTx = () => String((S().texts || {}).fbFollow || '').trim() || 'Síguenos en Facebook';
+  const fbNote = () => String((S().texts || {}).fbNote || '').trim() || 'Avisos, ofertas y novedades';
   // Mapa embebido de Google con las coordenadas guardadas (solo números: nunca una URL capturada a mano).
   const mapSrc = () => { const m = String(S().coords || '').match(/^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/); return m ? `https://www.google.com/maps?q=${m[1]},${m[2]}&z=17&output=embed` : ''; };
   function secUbicacion(noHead) {
@@ -854,7 +856,7 @@
         ${s.email ? `<p style="margin-bottom:14px"><a class="y" href="mailto:${esc(s.email)}">${esc(s.email)}</a></p>` : ''}
         <div class="wa-list">${waRows().map(([n, l, rep, msg]) => `<a class="wa-row" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}"><span class="wi">${ic('wa')}</span><span><b>${esc(l)}</b><small>${esc(n)}</small></span>${ic('chevR')}</a>`).join('')}</div>
         ${s.waOnly ? `<p class="wa-only">${ic('info')} ${esc(s.waOnly)}</p>` : ''}
-        <div class="btns">${safeUrl(s.facebook) ? `<a class="btn-soft sm" target="_blank" rel="noopener" href="${esc(safeUrl(s.facebook))}">Facebook</a>` : ''}
+        <div class="btns">${fbUrl() ? `<a class="fb-btn" target="_blank" rel="noopener" href="${esc(fbUrl())}">${ic('fb')} ${esc(fbTx())}</a>` : ''}
         ${safeUrl(s.instagram) ? `<a class="btn-soft sm" target="_blank" rel="noopener" href="${esc(safeUrl(s.instagram))}">Instagram</a>` : ''}</div>
         ${s.payments ? `<p class="pay">${ic('coin')} ${esc(s.payments)}</p>` : ''}</div>
         <div class="map${mapSrc() ? ' has-embed' : ''}" data-r>${mapSrc() ? `<iframe class="map-embed" src="${esc(mapSrc())}" title="Mapa: ${esc(s.name)} en ${esc(s.city || '')}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>` : ''}<div class="map-in"><span class="map-pin">${ic('pin')}</span><h3 class="display">${esc(s.city || '')}</h3><p>${esc(s.address)}</p>${safeUrl(s.mapsUrl) ? `<a class="btn sm" target="_blank" rel="noopener" href="${esc(safeUrl(s.mapsUrl))}">Cómo llegar ${ic('arrow', 'ico-go')}</a>` : ''}</div></div></div></div></section>`;
@@ -867,7 +869,8 @@
     if (!rows.length) return '';
     const x = T('stats'), trust = String((S().texts || {}).trust || '').trim(), maps = safeUrl(S().mapsUrl);
     return `<section class="stats"><div class="wrap">${x.k || x.t ? `<div class="stats-h" data-r><span class="kicker"><i class="kdot"></i>${esc(x.k)}</span><h2 class="display split">${esc(x.t)}</h2></div>` : ''}
-      <div class="stats-g">${rows.map(([v, l]) => { const m = String(v).match(/^(\D*)(\d+)(.*)$/); const cnt = m && !(+m[2] >= 1900 && +m[2] <= 2100 && !m[1] && !m[3]); return `<div class="stat" data-r><b class="display"${cnt ? ` data-count="${m[2]}" data-pre="${esc(m[1])}" data-suf="${esc(m[3])}"` : ''}>${esc(v)}</b><span>${esc(l)}</span></div>`; }).join('')}</div>
+      <div class="stats-g">${rows.map(([v, l]) => { const m = String(v).match(/^(\D*)(\d+)(.*)$/); const cnt = m && !(+m[2] >= 1900 && +m[2] <= 2100 && !m[1] && !m[3]); const fbl = /facebook/i.test(l) && fbUrl(), lb = l, tg = fbl ? 'a' : 'div'; // la cifra de seguidores lleva a la página
+        return `<${tg} class="stat${fbl ? ' stat-fb' : ''}" data-r${fbl ? ` href="${esc(fbl)}" target="_blank" rel="noopener"` : ''}><b class="display"${cnt ? ` data-count="${m[2]}" data-pre="${esc(m[1])}" data-suf="${esc(m[3])}"` : ''}>${esc(v)}</b><span>${esc(lb)}</span></${tg}>`; }).join('')}</div>
       ${trust && maps ? `<a class="trust" data-r target="_blank" rel="noopener" href="${esc(maps)}"><span class="stars" aria-hidden="true">${ic('star').repeat(5)}</span><b>${esc(trust)}</b><span class="tg">Ver en Google ${ic('arrow', 'ico-go')}</span></a>` : ''}</div></section>`;
   }
 
@@ -898,7 +901,7 @@
     if (!p) return pageHead('_', 'Ups', 'No encontrada') + `<div class="wrap" style="padding:40px 24px"><a class="btn-soft" href="#/">Volver al inicio</a></div>`;
     return `<article class="post"><a class="back" href="#/novedades">${ic('chevL')} Novedades</a><div class="post-meta"><span class="post-tag">${esc(p.tag || 'Novedad')}</span><time>${fmtDate(p.date)}</time></div><h1 class="display split">${esc(p.title)}</h1>
       <div class="post-img" data-r><img src="${img(p.cover)}" alt=""></div>${String(p.body || p.excerpt || '').split(/\n\n+/).map((x) => `<p data-r>${esc(x)}</p>`).join('')}
-      ${(() => { const rep = /taller|repar|servicio/i.test(norm((p.tag || '') + ' ' + p.title)); return `<div class="btns" style="margin-top:24px"><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, vi la nota «' + p.title + '» y quiero más información.', rep))}">${ic('wa')} ${rep ? 'Cotizar por WhatsApp' : 'Pedir información'}</a>${rep ? '<a class="btn-soft" href="#/reparacion">Ver reparaciones</a>' : '<a class="btn-soft" href="#/tienda">Ir a la tienda</a>'}</div>`; })()}${(() => { const all = activePosts(), k = all.findIndex((x) => x.id === p.id), nx = all.length > 1 ? all[(k + 1) % all.length] : null; return nx ? `<a class="post-next" href="#/noticia/${esc(nx.id)}"><span class="pn-img"><img src="${img(nx.cover)}" alt="" loading="lazy"></span><span class="pn-tx"><small>Siguiente nota</small><b>${esc(nx.title)}</b></span>${ic('chevR')}</a>` : ''; })()}</article>`;
+      ${(() => { const rep = /taller|repar|servicio/i.test(norm((p.tag || '') + ' ' + p.title)); return `<div class="btns" style="margin-top:24px"><a class="btn" target="_blank" rel="noopener" href="${esc(waUrl('Hola, vi la nota «' + p.title + '» y quiero más información.', rep))}">${ic('wa')} ${rep ? 'Cotizar por WhatsApp' : 'Pedir información'}</a>${rep ? '<a class="btn-soft" href="#/reparacion">Ver reparaciones</a>' : '<a class="btn-soft" href="#/tienda">Ir a la tienda</a>'}${fbUrl() ? `<a class="fb-btn" target="_blank" rel="noopener" href="${esc(fbUrl())}">${ic('fb')} ${esc(fbTx())}</a>` : ''}</div>`; })()}${(() => { const all = activePosts(), k = all.findIndex((x) => x.id === p.id), nx = all.length > 1 ? all[(k + 1) % all.length] : null; return nx ? `<a class="post-next" href="#/noticia/${esc(nx.id)}"><span class="pn-img"><img src="${img(nx.cover)}" alt="" loading="lazy"></span><span class="pn-tx"><small>Siguiente nota</small><b>${esc(nx.title)}</b></span>${ic('chevR')}</a>` : ''; })()}</article>`;
   }
 
   /* asistente: la mascota abre atajos (reparar, tienda, precios, otra duda) */
@@ -952,16 +955,16 @@
     return `<button type="button" class="skip-link" data-a="skip">Saltar al contenido</button><div class="progress" aria-hidden="true"><i id="prog"></i></div>
     <header class="hdr over">${DB.offline ? '<div class="announce off">No pudimos cargar la información actualizada. Revisa tu conexión o escríbenos por WhatsApp.</div>' : an.on && an.text ? `<div class="announce">${esc(an.text)}</div>` : ''}<div class="wrap"><a href="#/" class="logo" aria-label="${esc(s.name)} — inicio">${logoHtml()}</a>
       <nav class="nav" id="nav">${nav.map((n, i) => `<a href="${n[0]}" class="${on(n[2])}" style="--i:${i}"${on(n[2]) ? ' aria-current="page"' : ''}>${n[1]}</a>`).join('')}
-        <div class="nav-wa" style="--i:${nav.length}">${waRows().map(([n, l, rep, msg]) => `<a class="nav-wr" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}"><span class="wi">${ic('wa')}</span><span><b>${esc(l)}</b><small>${esc(n)}</small></span>${ic('chevR')}</a>`).join('')}</div></nav>
-      <div class="hdr-actions">${shop || cartCount() ? `<a class="ibtn" href="#/tienda" data-a="go-search" aria-label="Buscar en la tienda">${ic('search')}</a>
+        <div class="nav-wa" style="--i:${nav.length}">${waRows().map(([n, l, rep, msg]) => `<a class="nav-wr" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}"><span class="wi">${ic('wa')}</span><span><b>${esc(l)}</b><small>${esc(n)}</small></span>${ic('chevR')}</a>`).join('')}${fbUrl() ? `<a class="nav-wr fb" target="_blank" rel="noopener" href="${esc(fbUrl())}"><span class="wi">${ic('fb')}</span><span><b>${esc(fbTx())}</b><small>${esc(fbNote())}</small></span>${ic('chevR')}</a>` : ''}</div></nav>
+      <div class="hdr-actions">${fbUrl() ? `<a class="ibtn fb-h" target="_blank" rel="noopener" href="${esc(fbUrl())}" aria-label="${esc(fbTx())} (se abre en otra pestaña)">${ic('fb')}</a>` : ''}${shop || cartCount() ? `<a class="ibtn" href="#/tienda" data-a="go-search" aria-label="Buscar en la tienda">${ic('search')}</a>
         <button class="ibtn" data-a="open-cart" aria-label="Ver pedido">${ic('cart')}<span class="n" id="cart-n" style="display:none">0</span></button>` : ''}
         ${tx.join ? `<a class="btn sm join" href="#/reparacion" data-a="go-diag">${esc(tx.join)} ${ic('arrow', 'ico-go')}</a>` : ''}
         <button class="burger" data-a="burger" aria-label="Menú" aria-expanded="false" aria-controls="nav"><span></span><span></span></button></div></div></header>
     <main id="main" tabindex="-1">${inner}</main>
-    <footer class="ftr"><div class="wrap"><div class="ftr-top"><div><div class="logo">${logoHtml()}</div><p class="ftr-slogan">${esc((s.footer || {}).slogan)}</p></div>
+    <footer class="ftr"><div class="wrap"><div class="ftr-top"><div><div class="logo">${logoHtml()}</div><p class="ftr-slogan">${esc((s.footer || {}).slogan)}</p>${fbUrl() ? `<a class="fb-btn" target="_blank" rel="noopener" href="${esc(fbUrl())}">${ic('fb')} ${esc(fbTx())}</a>` : ''}</div>
       <div><h5 class="mono">Explora</h5>${nav.map((n) => `<a href="${n[0]}">${n[1]}</a>`).join('')}</div>
       <div><h5 class="mono">Horario</h5>${(s.hours || []).map((h) => `<p>${esc(h.d)}<br><span>${esc(h.h)}</span></p>`).join('')}</div>
-      <div><h5 class="mono">Visítanos</h5><p>${esc(s.address)}${s.addressRef ? `<br><span>${esc(s.addressRef)}</span>` : ''}</p>${waRows().map(([n, l, rep, msg]) => `<a class="y" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}">WhatsApp ${esc(l.toLowerCase())} · <span class="nowrap">${esc(n)}</span></a>`).join('')}${s.waOnly ? `<p><span>${esc(s.waOnly)}</span></p>` : ''}${s.payments ? `<p><span>${esc(s.payments)}</span></p>` : ''}${safeUrl(s.facebook) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.facebook))}">Facebook</a>` : ''}${safeUrl(s.instagram) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.instagram))}">Instagram</a>` : ''}</div></div>
+      <div><h5 class="mono">Visítanos</h5><p>${esc(s.address)}${s.addressRef ? `<br><span>${esc(s.addressRef)}</span>` : ''}</p>${waRows().map(([n, l, rep, msg]) => `<a class="y" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}">WhatsApp ${esc(l.toLowerCase())} · <span class="nowrap">${esc(n)}</span></a>`).join('')}${s.waOnly ? `<p><span>${esc(s.waOnly)}</span></p>` : ''}${s.payments ? `<p><span>${esc(s.payments)}</span></p>` : ''}${safeUrl(s.instagram) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.instagram))}">Instagram</a>` : ''}</div></div>
       <div class="ftr-word" aria-hidden="true">${esc(s.name || 'Orange')}</div>
       <div class="ftr-bot"><span>© ${new Date().getFullYear()} ${esc(s.name)}</span>${String((s.footer || {}).privacy || '').trim() ? '<button type="button" class="lnk" data-a="privacidad">Aviso de privacidad</button>' : ''}<button type="button" class="lnk" data-a="quieto" aria-pressed="${quieto()}">${quieto() ? 'Activar animaciones' : 'Pausar animaciones'}</button><a href="#/admin">Acceso administrador</a></div></div></footer>
     ${shop && (route === 'home' || route === 'tienda') ? `<button type="button" class="cart-bar" id="cart-bar" data-a="open-cart" aria-hidden="true" tabindex="-1">${ic('cart')}<span class="cb-t">Ver pedido</span>${ic('arrow')}</button>` : ''}
@@ -986,13 +989,21 @@
   function initCarousel() {
     const tr = $('#car-track'); if (!tr) return;
     const dots = $$('#dots button');
-    const idx = () => Math.round(tr.scrollLeft / (tr.clientWidth + 16));
-    // solo el aviso a la vista se enfoca con Tab; los demás se alcanzan con las flechas o los puntos
+    // paso real entre avisos (ancho + hueco), medido en la página: no depende de un hueco fijo en el CSS
     const slides = [...tr.children];
+    const step = () => (slides[1] ? slides[1].offsetLeft - slides[0].offsetLeft : tr.clientWidth) || tr.clientWidth || 1;
+    const idx = () => Math.max(0, Math.min(slides.length - 1, Math.round(tr.scrollLeft / step())));
+    TF._idx = idx;
+    // solo el aviso a la vista se enfoca con Tab; los demás se alcanzan con las flechas o los puntos
     const vis = (i) => slides.forEach((el, k) => { const on = k === i || el === document.activeElement; el.tabIndex = k === i ? 0 : -1; el.setAttribute('aria-hidden', on ? 'false' : 'true'); });
     vis(0);
     tr.addEventListener('scroll', () => { const i = idx(); dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); }); vis(i); }, { passive: true });
-    const go = (i) => tr.scrollTo({ left: i * (tr.clientWidth + 16), behavior: 'smooth' });
+    const calm = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || quieto() || document.documentElement.classList.contains('no-fx');
+    const go = (i) => tr.scrollTo({ left: i * step(), behavior: calm() ? 'auto' : 'smooth' });
+    // QA-F07: al cambiar el tamaño de la ventana (o girar la tablet) el aviso actual queda completo
+    let cur = 0; tr.addEventListener('scroll', () => { cur = idx(); }, { passive: true });
+    const onRs = () => { if (!tr.isConnected) { window.removeEventListener('resize', onRs); return; } tr.scrollTo({ left: cur * step(), behavior: 'auto' }); };
+    window.addEventListener('resize', onRs, { passive: true });
     TF._go = go; TF._n = Math.max(1, dots.length);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     // el avance automático se detiene para siempre en cuanto la persona toca, arrastra o enfoca el carrusel (QA-19)
@@ -1128,7 +1139,7 @@
       case 'lb-next': lbGo(1); break;
       case 'send-order': sendOrder(e, el); break;
       case 'cat': { if (el.getAttribute('aria-pressed') === 'true') break; TF.cat = el.dataset.c; try { history.replaceState(null, '', '#/tienda' + (TF.cat === 'Todos' ? '' : '/' + encodeURIComponent(TF.cat))); } catch (e) {} const tb = $('#tabs'); $$('.cat-t', tb).forEach((b) => { const on = b.dataset.c === TF.cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $('#grid').innerHTML = gridHtml(true); if (TF.fx && TF.fx.grid) TF.fx.grid(); break; }
-      case 'car': { const tr = $('#car-track'); if (!tr || !TF._n) break; const i = Math.round(tr.scrollLeft / (tr.clientWidth + 16)); TF._go((i + Number(el.dataset.d) + TF._n) % TF._n); break; }
+      case 'car': { const tr = $('#car-track'); if (!tr || !TF._n || !TF._idx) break; const i = TF._idx(); TF._go((i + Number(el.dataset.d) + TF._n) % TF._n); break; }
       case 'nw': { const tr = $('#nw-track'), c = tr && tr.firstElementChild; if (!c) break; const still = matchMedia('(prefers-reduced-motion: reduce)').matches || (S().fx || {}).motion === false; tr.scrollBy({ left: Number(el.dataset.d) * (c.offsetWidth + 14) * (innerWidth > 900 ? 2 : 1), behavior: still ? 'auto' : 'smooth' }); break; }
       case 'nw-rep': nwRep(id); break;
       case 'car-go': if (TF._go) TF._go(Number(el.dataset.i)); break;
@@ -1251,7 +1262,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=10'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=11'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }
