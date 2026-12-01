@@ -206,3 +206,4 @@ body.busy .ab{pointer-events:none;opacity:.7}
 
 /* encabezados de pantalla del panel: en pantallas angostas el título va arriba y los botones abajo */
 @media (max-width:760px){.toolbar>.grow{flex-basis:100%}.toolbar>.ab{flex:1 1 auto;justify-content:center}}
+.adm-side .wm{font-size:28px}

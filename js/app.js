@@ -84,10 +84,10 @@
   const two = (x) => { const i = String(x).indexOf('|'); return i < 0 ? [String(x).trim(), ''] : [String(x).slice(0, i).trim(), String(x).slice(i + 1).trim()]; };
   // Símbolo del logo de Orange Acanceh (naranja con circuito) + nombre, cuando no hay logo completo subido.
   const fruit = () => `<img class="fruit" src="assets/logo-mark-96.webp?v=2" srcset="assets/logo-mark-96.webp?v=2 1x, assets/logo-mark-256.webp?v=2 2x" alt="" width="38" height="46">`;
-  // logotipo: la naranja hace de «O» y el resto del nombre va en Orbitron (mayúsculas). Si el nombre no empieza con O,
-  // la naranja queda como ícono antes del nombre. Para lectores de pantalla se lee el nombre completo.
-  const wordmark = (name) => { const n = String(name || 'Orange'), rest = /^o/i.test(n) ? n.slice(1) : n;
-    return `<b class="wm"><span class="sr">${esc(n)}</span>${fruit()}<span aria-hidden="true">${esc(rest)}</span></b>`; };
+  // logotipo: la naranja va como ícono antes del nombre completo (ORANGE) en Orbitron (mayúsculas), a pedido del cliente.
+  // Para lectores de pantalla se lee el nombre una sola vez.
+  const wordmark = (name) => { const n = String(name || 'Orange');
+    return `<b class="wm"><span class="sr">${esc(n)}</span>${fruit()}<span aria-hidden="true">${esc(n)}</span></b>`; };
   const logoHtml = (sub) => { const s = S(); return okImg(s.logo) ? `<img class="logo-img" src="${img(s.logo)}" alt="${esc(s.name || 'Orange')}">` : `<span class="lt">${wordmark(s.name)}<small>${esc(sub || s.tagline || '')}</small></span>`; };
   const findP = (id) => DB.data.products.find((x) => x.id === id);
   // Precio 0 = «Consultar precio»: se muestra, pero no se agrega al pedido hasta que la tienda capture el precio.
