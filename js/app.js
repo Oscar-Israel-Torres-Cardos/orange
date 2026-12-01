@@ -669,6 +669,11 @@
     const gap = () => parseFloat(getComputedStyle(tr).columnGap) || 12;
     const pad = () => parseFloat(getComputedStyle(tr).scrollPaddingLeft) || 0;
     const items = () => Array.from(tr.children);
+    // el elemento con foco (teclado) queda completo, lejos de las flechas y del desvanecido de las orillas
+    const inView = (c, m) => { const a = c.getBoundingClientRect(), b = tr.getBoundingClientRect(); if (a.left < b.left + m) tr.scrollLeft -= b.left + m - a.left; else if (a.right > b.right - m) tr.scrollLeft += a.right - (b.right - m); };
+    tr.addEventListener('focusin', (e) => { const c = [...tr.children].find((x) => x.contains(e.target)); if (c) inView(c, 56); });
+    // al llegar por un enlace a una categoría, su chip activo se ve desde el inicio
+    requestAnimationFrame(() => { const on = tr.querySelector(':scope > .on'); if (on) inView(on, 16); });
     const upd = () => {
       if (!document.body.contains(tr)) { window.removeEventListener('resize', upd); return; }
       const max = tr.scrollWidth - tr.clientWidth, x = tr.scrollLeft, over = max > 2;

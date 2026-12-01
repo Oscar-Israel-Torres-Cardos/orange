@@ -1438,3 +1438,8 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 .rep-list.short>.rep-row:nth-child(n+7){display:none}
 .rep-all{margin:18px auto 0;display:flex}
 .rep-all .rot90{transform:rotate(90deg)}
+/* categorías en celular: cada chip mide lo que su nombre (con letra grande del teléfono tampoco se cortan) */
+@media (max-width:640px){
+  #tabs{grid-auto-columns:max-content;gap:8px}
+  #tabs .cat-t{width:auto;max-width:none;overflow:visible}
+}
