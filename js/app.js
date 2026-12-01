@@ -1262,7 +1262,7 @@
     return adminP || (adminP = new Promise((ok, bad) => {
       let css = Promise.resolve();
       if (!document.querySelector('link[data-admin-css]')) {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=4'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
       const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=16'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
