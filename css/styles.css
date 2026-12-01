@@ -1443,3 +1443,7 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
   #tabs{grid-auto-columns:max-content;gap:8px}
   #tabs .cat-t{width:auto;max-width:none;overflow:visible}
 }
+
+/* Categorías con foto real: círculo recortado, sin deformar */
+.cat-t img.ph{object-fit:cover;border-radius:50%;background:#eee}
+@media (hover:hover) and (pointer:fine){.cat-t:hover img.ph{transform:scale(1.08)}}

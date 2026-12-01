@@ -593,8 +593,12 @@
   const lc = (c) => { const s = String(c || ''); return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; };
   // Categorías como mosaicos con ilustración (en el inicio enlazan a la tienda; en la tienda filtran).
   const catArt = (c) => okImg((S().catArt || {})[c]) || 'assets/prod/accesorios.svg';
+  // Si la foto externa no carga, se cambia por la ilustración local (nunca un icono roto).
+  document.addEventListener('error', (e) => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('ph')) { t.classList.remove('ph'); t.src = 'assets/prod/accesorios.svg'; } }, true);
+  // Foto real (no ilustración .svg): se recorta en círculo para que todas se vean parejas.
+  const catImg = (c) => { const u = catArt(c); return `<img src="${esc(u)}" alt="" loading="lazy" draggable="false"${/\.svg(\?|$)/i.test(u) ? '' : ' class="ph"'}>`; };
   const catsHtml = (full) => (full ? ['Todos'] : []).concat(DB.data.categories).map((c) => {
-    const inner = c === 'Todos' ? `<span class="all">${ic('grid')}</span>${esc(c)}` : `<img src="${esc(catArt(c))}" alt="" loading="lazy" draggable="false">${esc(c)}`;
+    const inner = c === 'Todos' ? `<span class="all">${ic('grid')}</span>${esc(c)}` : `${catImg(c)}${esc(c)}`;
     return full ? `<button type="button" class="cat-t ${TF.cat === c ? 'on' : ''}" data-a="cat" data-c="${esc(c)}" aria-pressed="${TF.cat === c}">${inner}</button>` : `<a class="cat-t" href="#/tienda/${encodeURIComponent(c)}" draggable="false">${inner}</a>`;
   }).join('');
   // Riel horizontal con flechas (computadora) y desvanecido en las orillas; ver initRail.
@@ -608,7 +612,7 @@
     const t = m ? (x.shopAskMsg || 'Hola, ¿tienen {categoria} para mi {modelo}?') : (x.shopAskMsgNoModel || 'Hola, ¿tienen {categoria}? ¿Qué opciones y precios manejan?');
     return t.replace(/\{categoria\}/gi, () => lc(c)).replace(/\{modelo\}/gi, () => m); // función: el texto del cliente no se interpreta ($&, $1…)
   }
-  const askCat = (c) => `<a class="cat-t ask" target="_blank" rel="noopener" draggable="false" data-ask="${esc(c)}" href="${esc(waUrl(askMsg(c)))}"><img src="${esc(catArt(c))}" alt="" loading="lazy" draggable="false"><span class="ask-n">${esc(c)}</span><span class="ask-go">${ic('wa')} Preguntar</span></a>`;
+  const askCat = (c) => `<a class="cat-t ask" target="_blank" rel="noopener" draggable="false" data-ask="${esc(c)}" href="${esc(waUrl(askMsg(c)))}">${catImg(c)}<span class="ask-n">${esc(c)}</span><span class="ask-go">${ic('wa')} Preguntar</span></a>`;
   function shopAsk(full) {
     const x = Object.assign({ k: 'Modelo de tu celular (opcional)', t: 'Pregúntanos por WhatsApp', s: 'Estamos subiendo el catálogo. Elige una categoría y te decimos qué tenemos para tu equipo, con precio y disponibilidad.' }, (S().texts || {}).shopAsk);
     const cats = DB.data.categories.map(askCat).join('');
@@ -1247,7 +1251,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=9'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=10'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }

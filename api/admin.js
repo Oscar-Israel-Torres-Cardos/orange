@@ -59,7 +59,8 @@ function cleanSettings(input) {
 }
 
 // URLs aceptadas para fotos/videos subidos: carpeta del sitio, imágenes guardadas o Vercel Blob (https).
-const urlOk = (u) => /^(assets\/[\w\-./]+|\/api\/img\?id=[\w-]+|https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[^\s"'<>]+)$/i.test(String(u));
+// Bancos de fotos libres (Unsplash, Pexels) también se aceptan: así el panel no borra las fotos de categorías al guardar.
+const urlOk = (u) => /^(assets\/[\w\-./]+|\/api\/img\?id=[\w-]+|https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/[^\s"'<>]+|https:\/\/images\.(unsplash|pexels)\.com\/[\w\-./]+(\?[\w=&%.\-]*)?)$/i.test(String(u));
 
 // Limpia un elemento editable: solo tipos simples, textos acotados, números válidos.
 function clean(col, item) {
