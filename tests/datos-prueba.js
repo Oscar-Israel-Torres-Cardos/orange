@@ -260,7 +260,7 @@ module.exports = {
    "id": "p0",
    "title": "Cambio de pantalla",
    "tag": "Taller",
-   "cover": "/api/img?id=flyer-2",
+   "cover": "/api/img?id=flyer-2", "wide": "/api/img?id=flyer-3",
    "bare": true,
    "excerpt": "Te cotizamos por WhatsApp antes de reparar.",
    "body": "Flyer de ejemplo para probar el carrusel de la portada.",

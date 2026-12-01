@@ -423,7 +423,7 @@
     const title = [h.title1, h.title2, h.title3].filter(Boolean).join(' ');
     return `<section class="hero hc">${title ? `<h1 class="sr-only hero-title">${esc(title)}</h1>` : ''}
       <div class="hc-car car" id="car" role="region" aria-roledescription="carrusel" aria-label="${esc(k.label || 'Novedades y avisos')}" data-h>
-        <div class="car-track" id="car-track">${posts.map((p, i) => `<a class="hc-slide" href="#/noticia/${esc(p.id)}" aria-label="${esc((p.tag ? p.tag + ': ' : '') + p.title)} (${i + 1} de ${n})"><img class="hc-amb" src="${img(p.cover)}" alt="" loading="lazy" decoding="async"><img class="hc-img" src="${img(p.cover)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"><span class="hc-cap"><span class="more">${esc(k.more || 'Ver más')} ${ic('arrow')}</span></span></a>`).join('')}</div>
+        <div class="car-track" id="car-track">${posts.map((p, i) => `<a class="hc-slide${okImg(p.wide) ? ' has-wide' : ''}" href="#/noticia/${esc(p.id)}" aria-label="${esc((p.tag ? p.tag + ': ' : '') + p.title)} (${i + 1} de ${n})"><img class="hc-amb" src="${img(p.cover)}" alt="" loading="lazy" decoding="async"><picture>${okImg(p.wide) ? `<source media="(min-width: 1101px), (min-width: 901px) and (orientation: landscape)" srcset="${esc(okImg(p.wide))}">` : ''}<img class="hc-img" src="${img(p.cover)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async"></picture><span class="hc-cap"><span class="more">${esc(k.more || 'Ver más')} ${ic('arrow')}</span></span></a>`).join('')}</div>
         ${n > 1 ? `<button type="button" class="hc-arr prev" data-a="car" data-d="-1" aria-label="Aviso anterior">${ic('chevL')}</button><button type="button" class="hc-arr next" data-a="car" data-d="1" aria-label="Aviso siguiente">${ic('chevR')}</button>
         <div class="dots hc-dots" id="dots">${posts.map((_, i) => `<button type="button" data-a="car-go" data-i="${i}" class="${i ? '' : 'on'}" aria-current="${i ? 'false' : 'true'}" aria-label="Aviso ${i + 1} de ${n}"></button>`).join('')}</div>` : ''}
         ${st && !s.hoursPending ? `<div class="live hc-live ${st.open ? 'on' : ''}"><i></i>${esc(st.label)}</div>` : ''}
@@ -1265,7 +1265,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=14'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=16'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }

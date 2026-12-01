@@ -1477,3 +1477,9 @@ a.stat-fb span::after{content:" ↗";color:var(--accent)}
   .ftr-mid:has(.ftr-m) .ftr-word{font-size:11vw}
   .ftr-m{height:min(calc(11vw * 2),110px);opacity:.9}
 }
+/* Carrusel · banner ancho opcional (solo computadora y pantallas amplias): ocupa todo el ancho, sin relleno difuminado */
+.hc-slide picture{display:contents}
+@media (min-width:1101px),(min-width:901px) and (orientation:landscape){
+  .hc-slide.has-wide .hc-amb{display:none}
+  .hc-slide.has-wide .hc-img{width:100%;max-width:none;aspect-ratio:auto;object-fit:cover;object-position:center;-webkit-mask-image:none;mask-image:none}
+}
