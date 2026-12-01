@@ -166,6 +166,14 @@ async function sitio(b, nombre, vp, extra) {
     await p.click('#nav a:has-text("Tienda")'); await p.waitForTimeout(1500);
     ok(/#\/tienda/.test(p.url()) && !(await p.locator('#nav').evaluate((e) => e.classList.contains('open'))), 'menú navega y se cierra');
   }
+  // pie de página: la mascota no tapa la palabra grande ni los textos de las columnas
+  {
+    const f = await p.evaluate(() => { const m = document.querySelector('.ftr-m'), w = document.querySelector('.ftr-word'), top = document.querySelector('.ftr-top'); if (!m) return null;
+      const r = m.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(w); const tw = rg.getBoundingClientRect(), tt = top.getBoundingClientRect();
+      const cruza = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      return { palabra: cruza(r, tw), columnas: r.top < tt.bottom - 1 }; });
+    if (f) ok(!f.palabra && !f.columnas, 'mascota del pie sin tapar textos' + (f.palabra ? ' (tapa la palabra)' : '') + (f.columnas ? ' (tapa columnas)' : ''));
+  }
   ok(!errs.length, 'sin errores de JavaScript' + (errs.length ? ': ' + errs.join(' | ') : ''));
   await ctx.close();
 }

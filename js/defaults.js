@@ -147,6 +147,7 @@
       "bgs": { "pageReparacion": "", "pageTienda": "", "pageNovedades": "", "pageContacto": "", "pageRastreo": "", "nuevos": "", "asistente": "", "proceso": "", "diagnostico": "", "planes": "", "instalaciones": "", "ubicacion": "", "cta": "" },
       "artBg": { "planes": "", "tienda": "", "instalaciones": "", "contacto": "" },
       "art": {
+        "footer": "assets/mascota/mascota-celular.webp",
         "asistente": "assets/mascota/s-celular.webp",
         "inicio": "assets/mascota/mascota-pulgar-760.webp",
         "planes": "assets/mascota/mascota-pulgar-760.webp",

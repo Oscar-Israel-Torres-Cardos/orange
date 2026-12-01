@@ -65,7 +65,6 @@
     if (has('.stage-floor')) tl.from('.stage-floor', { scaleX: 0.6, opacity: 0, duration: 0.7 }, 0.2);
     if (has('.flo')) tl.from('.flo', { y: 24, scale: 0.85, opacity: 0, duration: 0.6, stagger: 0.06 }, 0.35);
     tl.from('.mascot-in', { y: 50, scale: 0.94, opacity: 0, duration: 0.9 }, 0.1)
-      .from('.wink i', { scaleY: 0.4, opacity: 0, duration: 0.4, stagger: 0.05 }, 0.6)
       .from($$('[data-h]', hero), { y: 16, opacity: 0, duration: 0.6, stagger: 0.05, clearProps: 'transform,opacity', onStart: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.add('rv-wait')), onComplete: () => hero.querySelectorAll('[data-h]').forEach((e) => e.classList.remove('rv-wait')) }, 0.25);
     heroTl = tl;
     if (!introActive) tl.play();
