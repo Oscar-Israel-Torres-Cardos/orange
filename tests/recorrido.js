@@ -73,11 +73,13 @@ async function sitio(b, nombre, vp, extra) {
   const [pop] = await Promise.all([p.context().waitForEvent('page', { timeout: 8000 }).catch(() => null), p.click('[data-a="send-order"]')]);
   await p.waitForSelector('#wa-send');
   if (pop) await pop.waitForURL(/wa\.me|whatsapp/, { timeout: 8000 }).catch(() => {});
-  ok(!!pop && /wa\.me\/529994469278/.test(decodeURIComponent(pop.url())) && /Nombre: Prueba/.test(decodeURIComponent(pop.url())), 'un toque abre WhatsApp con el pedido');
+  ok(!!pop && /wa\.me\/529994469278/.test(decodeURIComponent(pop.url())) && /Nombre: Prueba/.test(decodeURIComponent(pop.url())) && /Ref\. [A-Z0-9]{4}/.test(decodeURIComponent(pop.url())), 'un toque abre WhatsApp con el pedido y su referencia');
+  const popUrl = pop ? pop.url() : '';
   if (pop) await pop.close().catch(() => {});
   const wa = decodeURIComponent(await p.getAttribute('#wa-send', 'href'));
   ok(/wa\.me\/529994469278/.test(wa), 'pedido va al WhatsApp de accesorios');
   ok(/Pedido #\d+/.test(wa) && /Nombre: Prueba/.test(wa) && /iPhone 13/.test(wa), 'pedido registrado con mensaje de WhatsApp');
+  { const r1 = (decodeURIComponent(popUrl).match(/Ref\. ([A-Z0-9]{4})/) || [])[1], r2 = (wa.match(/Ref\. ([A-Z0-9]{4})/) || [])[1]; ok(!!r1 && r1 === r2, 'la misma referencia en el primer WhatsApp y en «¿No se abrió?»'); }
   await p.keyboard.press('Escape');
 
   // producto sin precio: modal con «Consultar precio»
@@ -123,6 +125,9 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('.rep-row').count() === 11 && (await desborde()) <= 0, 'Reparación con 11 filas y sin desborde');
   await p.click('.rep-row[data-id="r2"]'); await p.waitForTimeout(900);
   ok(/centro de carga/i.test(await p.locator('#dg-out').innerText()), 'una fila de la lista abre el cotizador con esa falla');
+  ok(await p.locator('.rep-row:visible').count() === 6, 'lista de precios corta (6 a la vista)');
+  await p.click('[data-a="rep-all"]'); await p.waitForTimeout(300);
+  ok(await p.locator('.rep-row:visible').count() === 11 && await p.locator('[data-a="rep-all"]').count() === 0, '«Ver los precios» muestra todas');
 
   // novedades y nota
   await p.goto(URL0 + '/#/novedades'); await p.waitForTimeout(1200);

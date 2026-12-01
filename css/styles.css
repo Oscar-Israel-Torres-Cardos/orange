@@ -1434,3 +1434,7 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 .rep-list{gap:0 40px}
 .rep-row{background:none;border-radius:0;padding:16px 6px;border-bottom:1px solid var(--line)}
 @media (hover:hover) and (pointer:fine){.rep-row:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}}
+/* lista de precios: se ven 6 y el resto con «Ver los N precios» (la página de Reparación no se alarga) */
+.rep-list.short>.rep-row:nth-child(n+7){display:none}
+.rep-all{margin:18px auto 0;display:flex}
+.rep-all .rot90{transform:rotate(90deg)}

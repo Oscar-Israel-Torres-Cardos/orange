@@ -226,9 +226,9 @@
   // cierra modal y carrito y regresa el foco a donde estaba
   function closeOv(fromPop) { const back = fromPop !== true && ovPushed; ovPushed = false; if (back) { ovBacking = true; try { history.back(); } catch (e) { ovBacking = false; } } $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); setInert(false); const f = TF._privFrom || TF._from; TF._privFrom = TF._from = null; if (f && f.focus && document.contains(f)) f.focus({ preventScroll: true }); }
   // Mensaje del pedido con los precios del catálogo (el servidor los vuelve a calcular al registrarlo).
-  function orderMsg(name, note, num) {
+  function orderMsg(name, note, num, ref) {
     const lines = TF.cart.map((i) => { const p = findP(i.id); return p ? `• ${i.q} x ${p.name} (${money(p.price)})` : ''; }).filter(Boolean).join('\n');
-    return `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.${num ? `\n*Pedido #${num}*` : ''}\n${lines}\n*Total: ${money(cartTotal())}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
+    return `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.${num ? `\n*Pedido #${num}*` : ''}${ref ? `\n*Ref. ${ref}*` : ''}\n${lines}\n*Total: ${money(cartTotal())}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
   }
   // Un solo toque: el botón ES el enlace a WhatsApp (así iPhone y Android abren la app directo) y, en ese mismo
   // toque, el pedido se registra en segundo plano (keepalive: termina aunque el navegador pase a WhatsApp).
@@ -251,19 +251,22 @@
     const before = cartCount(); cleanCart();
     if (!TF.cart.length || cartCount() !== before) { stop(); renderCart(); toast('Algunos productos cambiaron de disponibilidad. Revisa tu pedido.'); return; }
     if (TF._sending) { stop(); return; }
-    const msg = orderMsg(name, note); TF._lastMsg = msg;
-    if (el) el.href = waUrl(msg); // el navegador lee el href después de este manejador: abre WhatsApp con el pedido
+    // referencia corta que va en el mensaje de WhatsApp y en las notas del pedido: la tienda los relaciona en el panel
+    // (el número de pedido lo da el servidor después, y WhatsApp debe abrirse en el mismo toque para que el celular lance la app)
+    const ref = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+    const msg = orderMsg(name, note, null, ref); TF._lastMsg = msg;
+    if (el) el.href = waUrl(msg); // el navegador lee el href después de este manejador: abre WhatsApp con el pedido en el mismo toque
     // estadística: el pedido ya va a WhatsApp aunque el servidor tarde o falle (el listener en captura vio href="#")
     ST.add('wa', 'pedido'); ST.goal(); ST.flush();
     TF._sending = true;
     const items = TF.cart.map((i) => ({ id: i.id, q: i.q }));
-    const body = JSON.stringify({ customer: name, note, website: ($('#c-web') || {}).value || '', items });
+    const body = JSON.stringify({ customer: name, note: [note.slice(0, 285), 'Ref. ' + ref].filter(Boolean).join(' · ') /* la base acepta 300 caracteres */, website: ($('#c-web') || {}).value || '', items });
     const ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 15000) : 0;
     fetch('/api/order', Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body, credentials: 'same-origin', keepalive: true }, ac ? { signal: ac.signal } : {}))
       .then((r) => r.json().catch(() => ({})).then((j) => ({ r, j })))
       .then(({ r, j }) => {
         if (r.ok && j.num) {
-          const m = orderMsg(name, note, j.num);
+          const m = orderMsg(name, note, j.num, ref);
           TF.cart = []; TF._cname = ''; TF._cnote = ''; saveCart(); updateCartBadge();
           $('#drawer').innerHTML = `<header><h3>Pedido #${esc(j.num)}</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
             <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || '¡Listo! Tu pedido va por WhatsApp.')}</b></p><p style="color:var(--muted)">${esc(S().texts.orderWa || '')}</p>
@@ -544,7 +547,7 @@
   function secPlanes(full) {
     const pls = repairs();
     if (!pls.length) return full ? emptyBox('Pronto publicaremos nuestros servicios de reparación.', 'Hola, quiero cotizar una reparación.') : '';
-    return `<section class="sec alt sec-planes" id="planes"><div class="wrap">${secHead('planes')}<div class="rep-list">${pls.map(repairCard).join('')}</div></div></section>`;
+    return `<section class="sec alt sec-planes" id="planes"><div class="wrap">${secHead('planes')}<div class="rep-list${full && pls.length > 6 ? ' short' : ''}" id="rep-list">${pls.map(repairCard).join('')}</div>${full && pls.length > 6 ? `<button type="button" class="btn-soft rep-all" data-a="rep-all">${esc((S().texts.repAll || 'Ver los {n} precios').replace('{n}', pls.length))} ${ic('chevR', 'rot90')}</button>` : ''}</div></section>`;
   }
 
   /* tienda */
@@ -1107,6 +1110,7 @@
       }
       case 'asis': asisToggle(); break;
       case 'asis-go': asisToggle(true); break;
+      case 'rep-all': { const l = $('#rep-list'); if (l) { l.classList.remove('short'); el.remove(); const r = l.querySelectorAll('.rep-row')[6]; if (r) r.focus(); } break; }
       case 'skip': { const m = $('#main'); if (m) { m.focus({ preventScroll: true }); m.scrollIntoView({ block: 'start' }); } break; }
       case 'gal': { const f = DB.data.facilities.find((x) => x.id === el.dataset.id); if (f) lbOpen(f); break; }
       case 'team-lb': { const ph = (S().teamPhotos || []).filter((p) => p && okImg(p.u)); lbOpen({ name: T('team').t || 'Fotos' }, ph.map((p) => p.u), Number(el.dataset.i) || 0); break; }
@@ -1238,7 +1242,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=3'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=8'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=9'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }
