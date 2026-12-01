@@ -1321,7 +1321,7 @@ html.fab-off .asis:not(.open) *,html.ftr-in .asis:not(.open) *{pointer-events:no
 .rr-go{width:18px;height:18px;color:var(--muted)}
 @media (hover:hover) and (pointer:fine){.rep-row:hover{background:color-mix(in srgb,var(--accent) 10%,var(--s2))}.rep-row:hover .rr-go{color:var(--glow)}}
 @media (max-width:900px){.rep-list{grid-template-columns:1fr}}
-@media (max-width:420px){.rep-row{gap:10px;padding:12px}.rr-ic{width:38px;height:38px}.rr-tx b{font-size:16px}.rr-tx small{-webkit-line-clamp:2}}
+@media (max-width:420px){.rep-row{gap:10px}.rr-ic{width:38px;height:38px}.rr-tx b{font-size:16px}.rr-tx small{-webkit-line-clamp:2}}
 
 /* ===================== Carrusel de portada v2: texto siempre debajo del flyer, controles en su propia fila ===================== */
 @media (min-width:961px){.hc-car{width:min(calc(100% - 400px),calc((100svh - var(--top,var(--hdr)) - 300px) * 16 / 9))}}
@@ -1413,3 +1413,24 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 @media (prefers-reduced-motion:reduce){.toast,.toast.on{transform:translateX(-50%)}}
 .no-fx .wa-fab,.no-fx .asis{transition-property:opacity,visibility;transform:none!important}
 .rr-pr .tbc{display:block;margin-top:2px}
+
+/* ===================== Menos fichas: el contenido va abierto sobre la página =====================
+   Las tarjetas quedan solo para lo que es un objeto que lleva a más (productos, novedades, avisos del carrusel).
+   Formularios, encabezados y bloques de información se ordenan con espacio, alineación y líneas finas. */
+/* portada: la tarjeta de marca deja de ser caja; queda como columna junto al carrusel */
+.hc-side{background:none;box-shadow:none;border-radius:0;padding:4px 0 4px clamp(8px,1.6vw,24px)}
+@media (max-width:960px){.hc-side{padding:6px 2px 0}}
+/* anuncio del asistente: sección abierta con un brillo de fondo, sin marco */
+.ap-card{background:radial-gradient(60% 80% at 85% 40%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);box-shadow:none;border-radius:0;padding:clamp(8px,2vw,24px) 0;overflow:visible}
+/* cotizador: los pasos van sobre la página; solo el resultado es una superficie (es la respuesta) */
+.diag-in{background:none;box-shadow:none;border-radius:0;padding:0}
+/* rastreo: el formulario sin caja */
+.trk-form{background:none;box-shadow:none;border-radius:0;padding:0}
+/* contacto: dos columnas abiertas separadas por una línea */
+.loc{gap:clamp(24px,4vw,48px)}
+.loc .box{background:none;box-shadow:none;border-radius:0;padding:4px 0}
+@media (min-width:961px){.loc .box{border-right:1px solid var(--line);padding-right:clamp(24px,4vw,48px)}}
+/* lista de reparaciones: filas separadas por líneas finas (lista de precios), no una caja por fila */
+.rep-list{gap:0 40px}
+.rep-row{background:none;border-radius:0;padding:16px 6px;border-bottom:1px solid var(--line)}
+@media (hover:hover) and (pointer:fine){.rep-row:hover{background:color-mix(in srgb,var(--accent) 6%,transparent)}}
