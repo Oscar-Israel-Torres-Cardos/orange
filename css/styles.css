@@ -1216,8 +1216,8 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 @keyframes hc-prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .no-fx .hc-dots button.on::before{animation:none}
 @media (prefers-reduced-motion:reduce){.hc-dots button.on::before{animation:none}}
-@media not ((hover:hover) and (pointer:fine)){.hc-dots button.on::before{animation:none}}
-.hc-car:hover .hc-dots button.on::before,.hc-car:focus-within .hc-dots button.on::before{animation-play-state:paused}
+.hc-car.paused .hc-dots button.on::before{animation-play-state:paused}
+@media (hover:hover) and (pointer:fine){.hc-car:hover .hc-dots button.on::before,.hc-car:has(:focus-visible) .hc-dots button.on::before{animation-play-state:paused}}
 .hc-car.stopped .hc-dots button.on::before{animation:none;transform:none}
 /* estado del local («Abierto ahora» / «Cerrado · …») en la franja, a la derecha, junto a la mascota */
 .hc-live{position:absolute;z-index:2;bottom:6px;right:calc(var(--gx) + clamp(100px,calc(var(--hh) * .34),180px) + 12px)}

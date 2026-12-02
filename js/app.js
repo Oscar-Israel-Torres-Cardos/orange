@@ -1057,16 +1057,34 @@
     window.addEventListener('resize', onRs, { passive: true });
     TF._go = go; TF._n = Math.max(1, dots.length);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // el avance automático se detiene para siempre en cuanto la persona toca, arrastra o enfoca el carrusel (QA-19)
+    // Avance automático (patrón de Swiper/Amazon): cambia solo cada 6.5 s en computadora, celular y tableta. Lo marca la
+    // barra de progreso del punto activo: al terminar su animación pasa al siguiente aviso, así el tiempo siempre coincide
+    // con lo que se ve. Se pausa (sin detenerse para siempre) con el puntero encima o el foco dentro (CSS) y mientras se
+    // toca o arrastra, y retoma 4 s después de soltar. Con «reducir movimiento» o «Pausar animaciones» no avanza solo.
     const car = $('#car');
-    let manual = false; const stop = () => { manual = true; if (car) car.classList.add('stopped'); };
-    ['pointerdown', 'focusin', 'wheel'].forEach((ev) => tr.addEventListener(ev, stop, { passive: true }));
-    if (car) car.addEventListener('click', stop);
-    // sin avance automático en pantallas táctiles: se podría tocar el aviso equivocado justo cuando cambia (guías de UX móvil)
-    const fine = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
-    const nofx = document.documentElement.classList.contains('no-fx');
-    if (dots.length > 1 && !reduce && !quieto() && !nofx && fine) TF.timers.push(setInterval(() => { if (!manual && !document.hidden && !(car || tr).matches(':hover') && !(car || tr).contains(document.activeElement)) go((idx() + 1) % dots.length); }, 6500));
-    else if (car) car.classList.add('stopped');
+    // al soltar se escucha en toda la ventana: si se presiona sobre el carrusel y se suelta fuera, igual retoma
+    const holdOn = () => { clearTimeout(holdOn._t); if (car) car.classList.add('paused'); window.addEventListener('pointerup', holdOff, { once: true }); window.addEventListener('pointercancel', holdOff, { once: true }); };
+    const holdOff = () => { clearTimeout(holdOn._t); holdOn._t = setTimeout(() => { if (car) car.classList.remove('paused'); }, 4000); };
+    tr.addEventListener('pointerdown', holdOn, { passive: true });
+    tr.addEventListener('touchend', holdOff, { passive: true });
+    // un toque justo cuando el carrusel avanza solo no abre el aviso que va saliendo
+    let lastAuto = 0; tr.addEventListener('click', (e) => { if (performance.now() - lastAuto < 450) { e.preventDefault(); e.stopPropagation(); } }, true);
+    // la rueda solo pausa si es un desplazamiento lateral del carrusel (no al bajar por la página con el puntero encima)
+    tr.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { holdOn(); holdOff(); } }, { passive: true });
+    const dotsBox = $('.hc-dots', car || document);
+    if (dots.length > 1 && dotsBox) dotsBox.addEventListener('animationend', (e) => {
+      if (e.animationName !== 'hc-prog' || !e.target.classList.contains('on') || calm() || reduce) return;
+      // con la pestaña oculta no avanza: queda pendiente y avanza al volver (si no, la barra se quedaba llena y se detenía)
+      if (document.hidden) { due = true; return; }
+      if (car && car.classList.contains('paused')) return;
+      lastAuto = performance.now(); const nx = (idx() + 1) % dots.length;
+      // del último al primero se salta sin desplazamiento suave (si no, pasaba por todos los puntos)
+      if (nx === 0) tr.scrollTo({ left: 0, behavior: 'auto' }); else go(nx);
+    });
+    let due = false;
+    const onVis = () => { if (!tr.isConnected) { document.removeEventListener('visibilitychange', onVis); return; } if (!document.hidden && due) { due = false; go((idx() + 1) % dots.length); } };
+    document.addEventListener('visibilitychange', onVis);
+    if (dots.length < 2 || reduce || quieto() || document.documentElement.classList.contains('no-fx')) { if (car) car.classList.add('stopped'); }
   }
 
   /* ---------- router ---------- */
