@@ -31,6 +31,13 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.evaluate(() => { const m = document.querySelector('.hc-m'); if (!m) return false; const a = m.getBoundingClientRect(); const hit = (e) => { if (!e) return false; const b = e.getBoundingClientRect(); return b.width && !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom); };
     return document.querySelector('.hc-car').contains(m) && ![...document.querySelectorAll('.hc-dots button, .hc-arr')].some(hit) && !hit(document.querySelector('.hc-slide .more')); }), 'mascota en el carrusel sin tapar flechas, puntos ni «Ver más»');
   ok(await p.locator('#novedades').count() === 0, 'sin carrusel de novedades repetido más abajo');
+  // 2-dic: el carrusel cambia solo en todos los dispositivos (sin «reducir movimiento»); bajar con la rueda encima no lo detiene
+  { const quiet = await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const at = () => p.evaluate(() => [...document.querySelectorAll('.hc-dots button')].findIndex((d) => d.classList.contains('on')));
+    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
+    if (p.viewportSize().width > 900) { const bb = await p.locator('.hc-car').boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.wheel(0, 40); await p.mouse.move(5, 5); await p.evaluate(() => scrollTo(0, 0)); }
+    const a0 = await at(); await p.waitForTimeout(7200); const a1 = await at();
+    ok(quiet ? a1 === a0 : a1 !== a0, quiet ? 'con «reducir movimiento» el carrusel no avanza solo' : 'el carrusel cambia solo (' + a0 + ' → ' + a1 + ')'); }
   // carrusel: los puntos y las flechas cambian de aviso (el paso se mide en la página, no con un hueco fijo)
   await p.click('.hc-dots button:nth-child(3)'); await p.waitForTimeout(900);
   ok(await p.locator('.hc-dots button:nth-child(3)').getAttribute('aria-current') === 'true', 'el punto 3 lleva al aviso 3');
