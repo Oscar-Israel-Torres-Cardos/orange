@@ -447,7 +447,7 @@
         <p class="muted">${[ai.urgency ? 'Urgencia: ' + ai.urgency : '', ai.est ? 'Tiempo aprox.: ' + ai.est : '', prods && prods.length ? 'Le sugerimos: ' + prods.join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</p></div></div>` : '') +
       // fotos que mandó el cliente en el asistente: se ven y se descargan aquí; se borran al marcar «Entregado»
       ((r.photos || []).length ? `<div class="panel"><h3>${ic('camera')} Fotos del cliente</h3><div class="rep-ph">${r.photos.map((pid, i) => `<figure><a href="/api/admin?photo=${encodeURIComponent(pid)}" target="_blank" rel="noopener" aria-label="Ver foto ${i + 1} en grande"><img src="/api/admin?photo=${encodeURIComponent(pid)}" alt="Foto ${i + 1} del cliente" loading="lazy"></a><a class="ab soft sm" href="/api/admin?photo=${encodeURIComponent(pid)}" download="${esc(r.folio)}-foto-${i + 1}.jpg">${ic('download')} Descargar</a></figure>`).join('')}</div>
-        <p class="hint">Se borran solas al marcar el folio como «Entregado». Descárgalas antes si las vas a necesitar.</p></div>` : '') +
+        <p class="hint">Se borran solas al marcar el folio como «Entregado» (o una semana después de cancelarlo). Descárgalas antes si las vas a necesitar.</p></div>` : '') +
       `<div class="panel"><h3>Datos</h3><div class="frm" id="rep" data-id="${esc(r.id)}">
         <div class="f"><label>Cliente</label><input id="r-customer" maxlength="60" value="${esc(r.customer)}"></div>
         <div class="f"><label>WhatsApp del cliente (10 dígitos)</label><input id="r-phone" inputmode="numeric" maxlength="14" value="${esc(r.phone)}"></div>

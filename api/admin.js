@@ -87,13 +87,17 @@ function clean(col, item) {
 
 async function adminData() {
   const db = sql();
+  // fotos de folios cancelados: se borran solas una semana después de cancelarlos (cuenta desde la etapa
+  // «cancelado» del historial, no desde la última edición). Si no existe la tabla, el panel carga igual.
+  const cleanup = (async () => { try { await db`delete from repair_photos p using repairs r where p.repair_id = r.id and r.status = 'cancelado' and coalesce((select max((h->>'at')::timestamptz) from jsonb_array_elements(r.history) h where h->>'s' = 'cancelado'), r.updated_at) < now() - interval '7 days'`; } catch (e) { console.error('limpieza fotos', e.message); } })();
   const [content, orders, sales, repairs] = await Promise.all([
     loadContent(true),
     // todos los pedidos abiertos y los más recientes; los entregados completos para que Ventas no se trunque
     db`select * from orders where status in ('nuevo', 'confirmado') or status = 'entregado' or created_at > now() - interval '120 days' order by created_at desc limit 5000`,
     db`select * from sales order by created_at desc limit 2000`,
     // taller: todo lo abierto y lo cerrado de los últimos 120 días
-    db`select * from repairs where status not in ('entregado', 'cancelado') or updated_at > now() - interval '120 days' order by created_at desc limit 3000`
+    db`select * from repairs where status not in ('entregado', 'cancelado') or updated_at > now() - interval '120 days' order by created_at desc limit 3000`,
+    cleanup,
   ]);
   return Object.assign(content, { orders: orders.map(rowOrder), sales: sales.map(rowSale), repairs: await withPhotos(db, repairs.map(rowRepair)) });
 }

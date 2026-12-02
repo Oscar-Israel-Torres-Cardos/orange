@@ -67,6 +67,8 @@ module.exports = async (req, res) => {
       // ~50 MB al día entre todos y ~200 MB guardados en total. Si se pasa, el folio se registra sin fotos.
       let nPh = 0;
       if (photos.length) {
+        // fotos de folios cancelados hace más de una semana: se liberan antes de medir el espacio
+        try { await db`delete from repair_photos p using repairs r where p.repair_id = r.id and r.status = 'cancelado' and coalesce((select max((h->>'at')::timestamptz) from jsonb_array_elements(r.history) h where h->>'s' = 'cancelado'), r.updated_at) < now() - interval '7 days'`; } catch (e) { console.error('limpieza fotos', e.message); }
         try {
           const cap = await db`select coalesce((select sum(octet_length(data)) from repair_photos where created_at > now() - interval '24 hours'), 0)::bigint as day,
             coalesce((select sum(octet_length(data)) from repair_photos), 0)::bigint as total`;
