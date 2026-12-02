@@ -79,6 +79,23 @@ async function sitio(b, nombre, vp, extra) {
   await p.locator('#grid .card [data-a="add"]').nth(1).click();
   ok(await p.locator('#cart-n').innerText() === '2', 'contador del carrito');
   ok((await desborde()) <= 0, 'sin desborde en tienda');
+  // dic-2026: piezas disponibles como Mercado Libre; agotado visible pero no seleccionable; burbuja del pedido junto al asistente
+  const stk = (id) => p.locator(`#grid .card:has([data-id="${id}"]) .stk`).first().innerText();
+  ok(await stk('x1') === '+50 disponibles' && await stk('x2') === '24 disponibles', 'piezas disponibles en la tarjeta (+50 y 24)');
+  ok(await stk('x3') === '¡Últimas 2 disponibles!' && await stk('x5') === '¡Último disponible!', 'últimas piezas resaltadas');
+  ok(await p.locator('#grid .card:has([data-id="x4"]) .stk').count() === 0, 'existencia sin confirmar: sin número en la tarjeta');
+  ok(await p.locator('#grid .card.out:has([data-id="x7"])').count() === 1 && await p.locator('#grid .card [data-a="add"][data-id="x7"]').isDisabled() && await stk('x7') === 'Sin existencias' && /Agotado/.test(await p.locator('#grid .card [data-a="add"][data-id="x7"]').innerText()), 'agotado visible, sin poder agregarse');
+  await p.locator('#grid .card .ph[data-id="x7"]').click(); await p.waitForTimeout(500);
+  ok(/Sin existencias por ahora/.test(await p.locator('#modal .m-stk').innerText()) && await p.locator('#modal .qty').count() === 0 && await p.locator('#modal [data-a="add-modal"]').count() === 0 && /cuándo vuelve/i.test(await p.locator('#modal .m-wa').innerText()), 'ficha del agotado: se ve, sin cantidad ni botón activo');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await p.locator('#grid .card .ph[data-id="x2"]').click(); await p.waitForTimeout(500);
+  ok(/Cantidad \(23 disponibles\) · ya tienes 1 en tu pedido/.test(await p.locator('#modal .m-qlbl').innerText()) && await p.locator('#modal .m-stk').count() === 0, 'ficha: «Cantidad (23 disponibles) · ya tienes 1 en tu pedido», sin repetirlo');
+  ok(await p.locator('#modal [data-a="mq"][data-d="-1"]').isDisabled(), 'el «−» empieza apagado en 1');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  ok(await p.locator('#asis-cart').isVisible() && await p.locator('#asis-cart-n').innerText() === '2' && /2 piezas/.test(await p.locator('#asis-cart').getAttribute('aria-label')), 'burbuja del pedido junto al asistente con su número');
+  await p.click('#asis-cart'); await p.waitForTimeout(500);
+  ok(await p.locator('#ov-cart').evaluate((e) => e.classList.contains('on')) && await p.locator('#asis-cart').isHidden(), 'la burbuja abre el pedido y se esconde mientras está abierto');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   // el encabezado se oculta al bajar; como haría una persona, se sube un poco para que vuelva a aparecer
   await p.mouse.wheel(0, -600); await p.waitForTimeout(500);
   await p.click('[data-a="open-cart"]'); await p.waitForTimeout(500);
@@ -148,6 +165,7 @@ async function sitio(b, nombre, vp, extra) {
   // novedades y nota
   await p.goto(URL0 + '/#/novedades'); await p.waitForTimeout(1200);
   ok(await p.locator('.pcard').count() === 4, 'página de novedades');
+  ok(await p.locator('.pcard .post-tag, .post-tag').count() === 0 && await p.locator('.pcard').first().evaluate((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'), 'publicaciones abiertas, sin ficha ni etiqueta (solo fecha)');
   await p.locator('.pcard').first().click(); await p.waitForTimeout(1500);
   ok(await p.locator('.post h1').isVisible(), 'abre nota completa');
   await p.goto(URL0 + '/#/contacto'); await p.waitForTimeout(1200);

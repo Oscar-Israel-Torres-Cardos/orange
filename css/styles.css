@@ -329,7 +329,6 @@ html.menu-open{overflow:hidden}
 .modal>img:is([src*=".jpg"],[src*=".jpeg"],[src*="images.pexels.com"]){object-fit:cover;padding:0}
 .ci img:is([src*=".jpg"],[src*=".jpeg"],[src*="images.pexels.com"]){object-fit:cover;padding:0}
 .card .new{position:absolute;left:12px;top:12px;z-index:2;font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
-.card .new.sold{background:var(--ink);color:#fff}
 .ph-cta{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;transform:scale(.9);opacity:0;transition:opacity 200ms ease,transform 250ms var(--ease-out)}
 .card .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
 .card .cat{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
@@ -376,7 +375,9 @@ html.menu-open{overflow:hidden}
 .nw-nav button:active{transform:scale(.94)}
 @media (hover:hover) and (pointer:fine){.nw-nav{display:flex}.nw-nav button:hover{background:var(--accent);color:var(--accent-ink)}}
 .nw-track{--gut:clamp(16px,4vw,40px);display:grid;grid-auto-flow:column;grid-auto-columns:clamp(200px,58vw,260px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;
-  margin-inline:calc(var(--gut) * -1);padding:6px var(--gut) 10px;scroll-padding-inline:var(--gut)}
+  margin-inline:calc(var(--gut) * -1);padding:12px var(--gut) 36px;margin-block:-6px -26px;scroll-padding-inline:var(--gut)}
+/* el riel recorta todo lo que sale de su caja: el relleno de arriba y abajo deja espacio para que la tarjeta suba
+   al pasar el puntero y su brillo naranja se vea completo; el margen negativo conserva el alto de la sección */
 .nw-track::-webkit-scrollbar{display:none}
 .nw-card{scroll-snap-align:start;display:flex;flex-direction:column;text-align:left;border-radius:22px;overflow:hidden;background:var(--s2);color:var(--text);transition:transform 300ms var(--ease-out),box-shadow 300ms ease}
 .nw-card:active{transform:scale(.98)}
@@ -388,7 +389,7 @@ html.menu-open{overflow:hidden}
 .nw-tag{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .nw-card b{font-size:16px;line-height:1.25}
 .nw-pr{font-weight:800;color:#e6e3df}
-@media (hover:hover) and (pointer:fine){.nw-card:hover{transform:translateY(-4px);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent),0 18px 40px -22px var(--accent)}.nw-card:hover .nw-ph img{transform:scale(1.05)}}
+@media (hover:hover) and (pointer:fine){.nw-card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -22px color-mix(in srgb,var(--accent) 70%,transparent)}.nw-card:hover .nw-ph img{transform:scale(1.05)}}
 .no-neon .nw-card:hover{box-shadow:none}
 
 .car{position:relative}
@@ -525,7 +526,6 @@ html.lb-open{overflow:hidden}
 .post{max-width:780px;margin:0 auto;padding:calc(var(--top,var(--hdr)) + 40px) clamp(16px,4vw,24px) 80px}
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;margin-bottom:22px}
 .post-meta{display:flex;gap:12px;align-items:center;margin-bottom:14px;color:var(--muted);font-size:14px}
-.post-tag{padding:5px 11px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:12px}
 .post h1{font-size:clamp(38px,5vw,64px);margin-bottom:24px}
 .post-img{border-radius:var(--r-lg);overflow:hidden;margin-bottom:26px;aspect-ratio:16/9;background:radial-gradient(80% 90% at 70% 50%,color-mix(in srgb,var(--accent) 40%,transparent),transparent 65%),var(--s2)}
 .post-img img{width:100%;height:100%;object-fit:contain;padding:5%}
@@ -972,14 +972,6 @@ html.is-vista #intro{display:none}
 /* D-12 el asistente no estorba con un diálogo abierto; espacio al final para el botón flotante */
 html.ov-on .asis{opacity:0;visibility:hidden;pointer-events:none}
 
-/* D-13 barra «Ver pedido» en celular */
-.cart-bar{position:fixed;left:16px;right:90px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 18px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:15px;box-shadow:0 18px 34px -14px rgba(0,0,0,.6);transform:translateY(calc(100% + 32px));opacity:0;pointer-events:none;transition:transform 400ms var(--ease-drawer),opacity 200ms ease}
-.cart-bar.on{transform:none;opacity:1;pointer-events:auto}
-.cart-bar .cb-t{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.cart-bar .ico{width:20px;height:20px;flex:none}
-.cart-bar:active{transform:scale(.98)}
-html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar{opacity:0;pointer-events:none}
-@media (min-width:961px){.cart-bar{display:none}}
 
 /* D-14 formulario del pedido con etiquetas visibles y error junto al campo */
 .drawer .fl{font-size:13px;font-weight:700;color:#d6d3cf;margin-bottom:-4px}
@@ -1036,15 +1028,12 @@ html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar{opacity:0;p
 
 /* D-22 movimiento reducido: sin desplazamientos, pero los cambios de estado conservan un fundido corto */
 @media (prefers-reduced-motion:reduce){
-  .ov,.modal,.drawer,.toast,.cart-bar,.asis-pop,.nav,.nav a,.nav-wa{transition-property:opacity!important;transition-duration:150ms!important}
-  .cart-bar{transform:none}
+  .ov,.modal,.drawer,.toast,.asis-cart,.asis-pop,.nav,.nav a,.nav-wa{transition-property:opacity!important;transition-duration:150ms!important}
   .toast{transform:translateX(-50%)}
 }
 
 @media (max-width:640px){.cats{grid-auto-columns:96px}}
 
-/* V-03: con el menú de celular abierto, la barra «Ver pedido» sale del recorrido con Tab (no solo invisible) */
-.menu-open #cart-bar { visibility: hidden; }
 
 /* D4 (cliente): botón de WhatsApp fijo, abajo a la izquierda (el asistente queda a la derecha) */
 .wa-fab{position:fixed;left:clamp(14px,2vw,24px);bottom:calc(clamp(14px,2vw,24px) + env(safe-area-inset-bottom));z-index:59;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;box-shadow:0 12px 28px -10px rgba(37,211,102,.75),0 2px 6px rgba(0,0,0,.25);transition:opacity 200ms var(--ease-out),transform 160ms var(--ease-out),visibility 0s}
@@ -1053,7 +1042,6 @@ html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar{opacity:0;p
 .wa-fab:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (hover:hover) and (pointer:fine){.wa-fab:hover{transform:translateY(-2px)}}
 html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease,visibility 0s 200ms}
-@media (max-width:960px){html.cart-on .wa-fab{opacity:0;visibility:hidden;pointer-events:none}}
 /* los botones flotantes no tapan lo último de cada página (p. ej. «Preguntar por WhatsApp» en Rastreo) */
 @media (max-width:720px){#app > main{padding-bottom:84px}}
 /* pedido enviado: el total con aire a los lados */
@@ -1429,9 +1417,12 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 .fb-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 18px 10px 12px;border-radius:999px;background:var(--s2);color:#fff;font-weight:700;font-size:15px;transition:background-color 200ms ease,transform 160ms var(--ease-out)}
 .fb-btn .ico{width:24px;height:24px;color:var(--accent);flex:none}
 .fb-btn:active{transform:scale(.97)}
-@media (hover:hover) and (pointer:fine){.fb-btn:hover{background:var(--accent);color:var(--accent-ink)}.fb-btn:hover .ico{color:var(--accent-ink)}}
-.ftr .fb-btn{display:inline-flex;align-items:center;width:auto;margin:16px 0 0;color:#fff;font-size:15px}
-.post .btns .fb-btn{margin-left:auto}
+/* resalte discreto (como «Ver más»): fondo un poco más claro y texto en naranja, sin rellenar la píldora */
+@media (hover:hover) and (pointer:fine){.fb-btn:hover{background:var(--s3);color:var(--glow)}}
+/* en el pie, el botón no hereda las reglas de los enlaces del pie (.ftr a / .ftr-top a): conserva su relleno lateral
+   y su color al pasar el puntero (antes quedaba texto naranja sobre fondo naranja y el ícono pegado a la orilla) */
+.ftr .fb-btn,.ftr-top .fb-btn{display:inline-flex;align-items:center;width:auto;margin:16px 0 0;padding:10px 18px 10px 12px;color:#fff;font-size:15px}
+@media (hover:hover) and (pointer:fine){.ftr .fb-btn:hover{color:var(--glow)}}
 .hdr .fb-h .ico{width:22px;height:22px}
 @media (hover:hover) and (pointer:fine){.hdr .fb-h:hover{color:var(--accent)}}
 .nav-wr.fb .wi{background:var(--accent);color:var(--accent-ink)}
@@ -1492,3 +1483,77 @@ a.stat-fb span::after{content:" ↗";color:var(--accent)}
   .hc-slide.has-wide .hc-amb{display:none}
   .hc-slide.has-wide .hc-img{width:100%;max-width:none;aspect-ratio:auto;object-fit:cover;object-position:center;-webkit-mask-image:none;mask-image:none}
 }
+
+/* ===== Publicaciones abiertas (dic-2026) =====
+   Las notas ya no van encerradas en fichas: la imagen va directa sobre la página (solo esquinas redondeadas) y el texto
+   queda abierto debajo, como en un blog. Sin la etiqueta de categoría a la vista: solo la fecha, discreta. */
+.posts{gap:clamp(28px,4vw,44px) clamp(20px,3vw,32px)}
+.pcard{background:none;box-shadow:none;border-radius:0;overflow:visible;gap:14px}
+.pcard .pi{border-radius:18px;background:var(--s1)}
+.pcard .pi img{object-fit:cover;transition:transform 600ms var(--ease-out)}
+.pcard .pb{padding:0;gap:6px}
+.pcard .pt,.post-meta{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.pcard h3{transition:color 200ms ease}
+@media (hover:hover) and (pointer:fine){.pcard:hover{transform:none}.pcard:hover .pi img{transform:scale(1.03)}.pcard:hover h3{color:var(--glow)}}
+.post-img{aspect-ratio:auto;background:none;border-radius:18px}
+.post-img img{display:block;width:100%;height:auto;object-fit:initial}
+/* siguiente nota: enlace abierto con una línea arriba, sin ficha */
+.post-next{background:none;border-radius:0;padding:20px 0 4px;border-top:1px solid var(--line)}
+@media (hover:hover) and (pointer:fine){.post-next:hover{background:none}.post-next:hover b{color:var(--glow)}.post-next:hover>.ico{color:var(--glow)}}
+.post-next b{transition:color 200ms ease}
+
+/* ===== Piezas disponibles (dic-2026), como Mercado Libre =====
+   Texto chico y discreto bajo el precio; con 3 o menos se resalta en naranja; sin piezas, gris y el botón deshabilitado */
+.card .pr{margin-bottom:2px}
+.stk{display:block;font-size:13px;font-weight:600;color:#6b6670;margin-bottom:10px}
+.stk.low{color:#B8460A}
+.stk.out{color:#6b6670;font-weight:500}
+.card.out .pr{color:#8a858d}
+.modal .stk{margin:0;color:var(--muted)}
+.modal .stk.low{color:var(--glow)}
+.modal .stk.out{color:var(--muted)}
+.m-qlbl{margin:4px 0 -2px;font-weight:700;font-size:15px}
+.m-qlbl span{font-weight:500;color:var(--muted)}
+.m-qlbl .q.low{color:var(--glow);font-weight:700}
+.m-qlbl small{font-weight:500;color:var(--muted);font-size:14px}
+/* botón de agotado: gris apagado, no un naranja desteñido que parezca «cargando» */
+.card .btn:disabled{opacity:1;background:rgba(20,20,23,.06);color:#6b6670;box-shadow:none}
+.card .btn:disabled::before{display:none}
+/* ficha de un agotado: precio y foto apagados, como en la tarjeta */
+.modal.out .mp{color:var(--muted)}
+.modal.out>img{filter:grayscale(1);opacity:.6}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+.qty button:disabled:active{transform:none}
+
+/* ===== Burbuja del pedido (dic-2026) =====
+   Botón redondo pequeño junto al asistente; aparece solo con productos en el pedido y abre el panel del pedido.
+   Discreto: fondo oscuro, carrito en naranja y un numerito. Va en fila a la izquierda del asistente (no encima, para
+   no tapar textos a media pantalla). Acompaña al cliente en todas las páginas: cuando el asistente se esconde al
+   bajar (fab-off / ftr-in), la burbuja se corre a su lugar. Se esconde con el asistente, el menú o
+   el panel del pedido abiertos. Movimiento: «translate» para bajar (transición) y «scale»/opacity para aparecer
+   (animación), propiedades distintas para no pelearse. */
+.asis-cart{--fx:clamp(14px,2vw,24px);position:fixed;right:calc(var(--fx) + 76px);bottom:calc(var(--fx) + 9px);z-index:60;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  background:#2C2C33;color:var(--glow);box-shadow:0 10px 26px -10px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.12);animation:ac-in 260ms var(--ease-out) both;
+  transition:translate 260ms var(--ease-out),background-color 200ms ease,opacity 200ms ease,visibility 0s}
+.asis-cart[hidden]{display:none}
+.asis-cart .ico{width:22px;height:22px}
+.asis-cart .ac-n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+.asis-cart.bump .ac-n{animation:ac-bump 300ms var(--ease-out)}
+.asis-cart:active{scale:.94}
+@media (hover:hover) and (pointer:fine){.asis-cart:hover{background:color-mix(in srgb,var(--accent) 18%,#2C2C33)}}
+@keyframes ac-in{from{opacity:0;scale:.85}}
+@keyframes ac-bump{50%{transform:scale(1.2)}}
+html.fab-off .asis-cart,html.ftr-in .asis-cart{translate:67px 0}
+html.asis-on .asis-cart,html.ov-on .asis-cart,html.menu-open .asis-cart{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease,visibility 0s 200ms}
+.no-fx .asis-cart,.no-fx .asis-cart.bump .ac-n{animation:none}
+.no-fx .asis-cart{transition-property:opacity,visibility}
+@media (prefers-reduced-motion:reduce){.asis-cart,.asis-cart.bump .ac-n{animation:none}.asis-cart{transition:opacity 150ms ease,visibility 0s}}
+
+/* aviso flotante: ancho según su texto (con left:50% se encogía a media pantalla y se partía en 3 renglones) */
+.toast{width:max-content}
+/* noticia: acciones del negocio a todo lo ancho en celular; Facebook va aparte al final (como en Novedades) */
+@media (max-width:640px){.post .btns>*{flex:1 1 100%;justify-content:center}}
+.post-fb{margin-top:28px}
+@media (max-width:960px){.post{padding-bottom:110px}}
+/* con la burbuja del pedido a la vista, el globo «¿Te ayudo?» del asistente no sale (ocuparía el mismo lugar) */
+html:has(.asis-cart:not([hidden])) .asis-peek{display:none}
