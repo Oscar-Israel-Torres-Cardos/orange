@@ -12,7 +12,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const HDRS = Object.assign({}, ...((require('../vercel.json').headers || []).filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => ({ [h.key]: h.value }))));
 let num = 100; const ORD = [];
 // taller simulado en memoria (folios, rastreo, avisos). IA=1 simula respuestas del asistente; sin IA=1, modo guiado.
-let rnum = 41; const REP = []; let NOTIFY = []; const PH = {}; let phn = 0; // fotos del cliente en memoria
+let rnum = 41; const REP = []; let NOTIFY = []; const PH = {}; let phn = 0; const IMG = {}; let imgn = 0; // fotos del cliente en memoria
 const firstName = (n) => { const w = String(n || '').trim().split(/\s+/); return (/^(don|doña|dona|sr|sra|srta|señor|señora|lic|ing|dr|dra|profe?|mtro|mtra)\.?$/i.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]) || ''; };
 const folio = (n) => 'OR-' + String(n).padStart(4, '0');
 const pub = (r) => ({ folio: folio(r.num), name: firstName(r.customer), device: r.device, issue: r.issue, status: r.status === 'autorizacion' ? 'diagnostico' : r.status, history: r.history.filter((h) => h.s !== 'agendado' && h.s !== 'cancelado'), appt: r.appt, apptOk: r.apptOk, finalDiag: r.finalDiag || '', quote: r.quote == null ? null : r.quote, quoteNote: r.quoteNote || '', eta: r.eta || null, date: r.date, updated: r.updated, base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null });
@@ -36,6 +36,7 @@ http.createServer((req, res) => {
     }); return;
   }
   // fotos del cliente (simuladas en memoria): GET /api/admin?photo=<id> solo con sesión
+  if (u.pathname === '/api/img' && IMG[u.searchParams.get('id')]) { const p = IMG[u.searchParams.get('id')]; res.writeHead(200, { 'Content-Type': p.mime }); return res.end(p.buf); }
   if (u.pathname === '/api/admin' && req.method === 'GET') {
     if (!/vl_admin=1/.test(req.headers.cookie || '')) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Inicia sesión' })); }
     const p = PH[u.searchParams.get('photo') || ''];
@@ -56,6 +57,8 @@ http.createServer((req, res) => {
       if (d.action === 'notifyGet') return ok({ list: NOTIFY.map((x) => ({ name: x.name, phone: x.phone, on: x.on, hasKey: true, keyEnd: String(x.key).slice(-2) })) });
       if (d.action === 'notifySave') { NOTIFY = (d.list || []).map((x) => Object.assign({}, x, { key: x.key || '123456' })); return ok({ ok: true, list: NOTIFY.map((x) => ({ name: x.name, phone: x.phone, on: x.on !== false, hasKey: true, keyEnd: String(x.key).slice(-2) })) }); }
       if (d.action === 'notifyTest') return ok({ results: NOTIFY.map((x) => ({ name: x.name || x.phone, ok: true })) });
+      // fotos del panel (en memoria): se sirven en /api/img?id=vl<n>, igual que las de la base
+      if (d.action === 'upload') { const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(d.dataUrl || '')); if (!m) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Imagen no válida' })); } const buf = Buffer.from(m[2], 'base64'); if (buf.length > 1500000) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'La imagen es demasiado pesada' })); } const id = 'vl' + (++imgn); IMG[id] = { mime: m[1], buf }; return ok({ url: '/api/img?id=' + id }); }
       if (d.action === 'settings') { DEF.settings = d.settings; return ok({ ok: true, settings: d.settings }); }
       if (d.action === 'save') { const L = DEF[d.col], i = L.findIndex((x) => x.id === d.item.id); if (i >= 0) L[i] = d.item; else L.push(d.item); return ok({ ok: true, item: d.item }); }
       if (d.action === 'delete') { DEF[d.col] = DEF[d.col].filter((x) => x.id !== d.id); return ok({ ok: true }); }

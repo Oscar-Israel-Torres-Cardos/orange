@@ -125,6 +125,10 @@
             const s = Math.min(1, (max * f) / Math.max(im.width, im.height));
             const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
             c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            // WebP: la mitad de peso que JPEG con la misma calidad y conserva la transparencia. Si el navegador no
+            // sabe crear WebP (Safari viejo devuelve PNG), se usa JPEG o PNG como antes.
+            const w = c.toDataURL('image/webp', png ? 0.95 : 0.8); // logos y figuras: casi sin pérdida para no manchar los bordes
+            if (/^data:image\/webp/.test(w) && w.length * 0.75 < 1.35e6) return ok(w);
             const u = png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82);
             if (!png || u.length * 0.75 < 1.35e6) return ok(u);
           }
@@ -206,8 +210,8 @@
         if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { TF.toast('«' + f.name + '» no es una foto compatible'); continue; }
         TF.toast('Subiendo foto ' + (n + 1) + ' de ' + files.length + '…');
         const big = await toBlob(await compress(f, 1600, false)), small = await toBlob(await compressQ(f, 560, 0.72));
-        const opts = { access: 'public', handleUploadUrl: '/api/video-token', contentType: 'image/jpeg' };
-        const rs = await Promise.allSettled([B.upload('team/foto.jpg', big, opts), B.upload('team/mini.jpg', small, opts)]);
+        const opts = (x) => ({ access: 'public', handleUploadUrl: '/api/video-token', contentType: x.type }), ext = (x) => (x.type === 'image/webp' ? 'webp' : 'jpg');
+        const rs = await Promise.allSettled([B.upload('team/foto.' + ext(big), big, opts(big)), B.upload('team/mini.' + ext(small), small, opts(small))]);
         const urls = rs.filter((r) => r.status === 'fulfilled').map((r) => r.value.url);
         A.pendingBlobs = (A.pendingBlobs || []).concat(urls);   // subidas sin guardar: se borran si se descartan los cambios
         if (urls.length < 2) throw new Error('subida incompleta');

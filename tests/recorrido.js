@@ -262,6 +262,15 @@ async function panel(b) {
   await p.click('[data-a="adm-save"]'); await p.waitForTimeout(1200);
   await p.goto(URL0 + '/#/reparacion'); await p.waitForTimeout(1800);
   ok(/Desde \$350/.test(await p.locator('.rep-row', { hasText: 'Pantalla' }).innerText()), 'precio guardado se ve en la página');
+  // foto de producto: se comprime en WebP antes de subir (la mitad de peso que JPEG)
+  await p.goto(URL0 + '/#/admin/productos'); await p.waitForTimeout(800);
+  await p.locator('.rowi').first().click(); await p.waitForTimeout(800);
+  { const inp = p.locator('input[data-a-file]').first(), k = await inp.getAttribute('data-a-file');
+    await inp.setInputFiles(path.join(__dirname, 'foto-equipo.jpg')); await p.waitForTimeout(1500);
+    const v = await p.locator(`[data-f="${k}"]`).inputValue();
+    const info = await p.evaluate((u) => fetch(u).then((r) => r.blob()).then((b) => ({ t: b.type, n: b.size })), v);
+    ok(/^\/api\/img\?id=/.test(v) && info.t === 'image/webp' && info.n < 200000, 'foto de producto subida en WebP (' + Math.round(info.n / 1024) + ' KB)'); }
+  p.once('dialog', (d) => d.accept()); // se sale sin guardar la foto de prueba
   await p.goto(URL0 + '/#/admin/apariencia'); await p.waitForTimeout(1000);
   await p.goto(URL0 + '/#/admin/ajustes'); await p.waitForTimeout(800);
   ok(await p.locator('[data-f="waRepair"]').count() === 1 && await p.locator('[data-f="coords"]').count() === 1, 'ajustes con segundo WhatsApp y mapa');

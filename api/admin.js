@@ -4,6 +4,30 @@
 const { sql, send, readBody, isAdmin, query, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE, STAGES, rowRepair, str, notify } = require('./_lib');
 
 const DEF = require('../js/defaults.js');
+let waitUntil = (p) => p; try { ({ waitUntil } = require('@vercel/functions')); } catch (e) {}
+// Fotos de productos, novedades y sitio: van al almacén Blob (archivos aparte, servidos por la red de Vercel) cuando está
+// conectado; si no, se guardan en la base como antes. Así la base queda solo para datos.
+const BLOB = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+// Limpieza (máx. 1 vez al día): borra del almacén las fotos de img/ que ya no usa ningún producto, novedad ni ajuste.
+// Solo las de más de 180 días: una foto recién subida y aún sin guardar, o la de un respaldo de los últimos meses, no se
+// toca (con fotos WebP de ~100 KB, 1 GB alcanza de sobra). Si hay miles por borrar y se acaba el tiempo, sigue al otro día.
+async function blobClean(db) {
+  if (!BLOB()) return;
+  try {
+    const ok = await db`select rate_hit('blob-clean', 'sitio', 1, 1440) as ok`; if (!ok[0].ok) return;
+    const t = (await db`select coalesce(string_agg(data::text, ' '), '') as t from (select data from settings union all select data from items
+      ) x`)[0].t;
+    const { list, del } = require('@vercel/blob'), gone = [];
+    let cursor;
+    do {
+      const r = await list({ prefix: 'img/', cursor, limit: 1000 });
+      for (const bl of r.blobs) if (!t.includes(bl.url) && Date.now() - new Date(bl.uploadedAt).getTime() > 180 * 864e5) gone.push(bl.url);
+      cursor = r.hasMore ? r.cursor : null;
+    } while (cursor);
+    for (let i = 0; i < gone.length; i += 500) await del(gone.slice(i, i + 500));
+    if (gone.length) console.log('blob-clean', gone.length);
+  } catch (e) { console.error('blob-clean', e.message); }
+}
 const METHODS = ['efectivo', 'transferencia', 'tarjeta'];
 const EXTRA_KEYS = {}; // llaves opcionales sin valor por defecto en DEF
 
@@ -289,12 +313,14 @@ module.exports = async (req, res) => {
             data = case when ${keepStock} and items.data ? 'stock' then excluded.data || jsonb_build_object('stock', items.data -> 'stock') else excluded.data end,
             updated_at = now()
           returning id, data`;
+        waitUntil(blobClean(db));
         return send(res, 200, { item: rowItem(r[0]) });
       }
 
       case 'delete': {
         if (!COLS.includes(b.col) || !ID_RE.test(String(b.id || ''))) return send(res, 400, { error: 'Datos no válidos' });
         await db`delete from items where col = ${b.col} and id = ${b.id}`;
+        waitUntil(blobClean(db));
         return send(res, 200, { ok: true });
       }
 
@@ -413,6 +439,7 @@ module.exports = async (req, res) => {
         if (json.length > 200000) return send(res, 400, { error: 'Los ajustes son demasiado grandes' });
         await db`insert into settings (id, data) values (1, ${json}::jsonb)
           on conflict (id) do update set data = excluded.data, updated_at = now()`;
+        waitUntil(blobClean(db));
         return send(res, 200, { ok: true, settings: s });
       }
 
@@ -421,6 +448,16 @@ module.exports = async (req, res) => {
         if (!m) return send(res, 400, { error: 'Imagen no válida (usa JPG, PNG o WebP)' });
         const bytes = Buffer.from(m[2], 'base64');
         if (bytes.length > 1500000) return send(res, 400, { error: 'La imagen es demasiado pesada' });
+        // el contenido debe ser de verdad la imagen que dice ser (no solo la etiqueta)
+        const sig = { 'image/jpeg': bytes[0] === 0xff && bytes[1] === 0xd8, 'image/png': bytes.slice(0, 4).toString('hex') === '89504e47', 'image/webp': bytes.slice(0, 4).toString() === 'RIFF' && bytes.slice(8, 12).toString() === 'WEBP' }[m[1]];
+        if (!sig) return send(res, 400, { error: 'Imagen no válida (usa JPG, PNG o WebP)' });
+        if (BLOB()) {
+          try {
+            const { put } = require('@vercel/blob'), ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[m[1]];
+            const up = await put('img/foto.' + ext, bytes, { access: 'public', contentType: m[1], addRandomSuffix: true, cacheControlMaxAge: 31536000, abortSignal: AbortSignal.timeout(4000) }); // sin esperar reintentos largos: si tarda, va a la base
+            return send(res, 200, { url: up.url });
+          } catch (e) { console.error('upload blob', e.message); } // si el almacén falla, se guarda en la base como antes
+        }
         const r = await db`insert into images (mime, data) values (${m[1]}, decode(${m[2]}, 'base64')) returning id`;
         return send(res, 200, { url: '/api/img?id=' + r[0].id });
       }
