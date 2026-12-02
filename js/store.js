@@ -58,6 +58,10 @@
       const dgx = raw.texts && raw.texts.diagnostico;
       if (dgx && dgx.k === 'Cotiza en 3 toques') delete dgx.k;
       if (dgx && /mándanos tu cotización por WhatsApp/.test(dgx.s || '')) delete dgx.s;
+      // migración (1-dic): el aviso final del pedido ya no dice «¡Listo!» (sonaba a que ya se había enviado)
+      const tx = raw.texts;
+      if (tx && tx.orderSent === '¡Listo! Tu pedido va por WhatsApp.') delete tx.orderSent;
+      if (tx && tx.orderWa === 'Te llevamos a WhatsApp con tu pedido ya escrito: solo toca enviar para que te lo confirmemos.') delete tx.orderWa;
       d.settings = merge(DEF.settings, raw);
       d.categories = d.settings.categories;
       for (const k of ['posts', 'plans', 'products', 'facilities', 'trainers', 'orders', 'sales', 'repairs']) d[k] = d[k] || [];

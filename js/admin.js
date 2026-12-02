@@ -367,12 +367,15 @@
       : x.btn ? `<div class="rowi"><span class="ck"></span><div class="t"><b>${x.t}</b><span>${x.s}</span></div>${x.btn}</div>`
       : `<a class="rowi" href="${x.href}"><span class="ck"></span><div class="t"><b>${x.t}</b><span>${x.s}</span></div><span class="chev">${ic('chevR')}</span></a>`).join('')}</div>`;
   }
-  const orderRow = (o) => `<a class="rowi" href="#/admin/pedidos/${o.id}"><div class="t"><b>Pedido #${o.num} · ${esc(o.customer)}${o.demo ? '<span class="bdg">Prueba</span>' : ''}</b><span>${new Date(o.date).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })} · ${o.items.reduce((a, i) => a + i.q, 0)} artículos</span></div><b>${money(o.total)}</b><span class="st ${o.status}">${o.status}</span><span class="chev">${ic('chevR')}</span></a>`;
+  // referencia que el cliente ve en su pantalla y en su WhatsApp («Pedido U58J»); viene al final de las notas del pedido
+  const oRef = (o) => ((String(o.note || '').match(/(?:Pedido|Ref\.) ([A-Z0-9]{4})\s*$/) || [])[1] || '');
+  const oName = (o) => (oRef(o) ? `Pedido ${oRef(o)} · #${o.num}` : `Pedido #${o.num}`);
+  const orderRow = (o) => `<a class="rowi" href="#/admin/pedidos/${o.id}"><div class="t"><b>${oName(o)} · ${esc(o.customer)}${o.demo ? '<span class="bdg">Prueba</span>' : ''}</b><span>${new Date(o.date).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })} · ${o.items.reduce((a, i) => a + i.q, 0)} artículos</span></div><b>${money(o.total)}</b><span class="st ${o.status}">${o.status}</span><span class="chev">${ic('chevR')}</span></a>`;
 
   function vPedidos(id) {
     if (id) {
       const o = D().orders.find((x) => x.id === id); if (!o) return head('Pedido no encontrado', '', `<a class="ab soft" href="#/admin/pedidos">${ic('chevL')} Volver</a>`);
-      return head(`Pedido #${o.num}`, `${esc(o.customer)} · ${new Date(o.date).toLocaleString('es-MX')}`, `<a class="ab soft" href="#/admin/pedidos">${ic('chevL')} Volver</a>`) +
+      return head(oName(o), `${esc(o.customer)} · ${new Date(o.date).toLocaleString('es-MX')}`, `<a class="ab soft" href="#/admin/pedidos">${ic('chevL')} Volver</a>`) +
         `<div class="panel"><div class="tscroll"><table class="t"><tr><th>Artículo</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr>${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td>${i.q}</td><td>${money(i.price)}</td><td>${money(i.price * i.q)}</td></tr>`).join('')}<tr><td colspan="3"><b>Total</b></td><td><b>${money(o.total)}</b></td></tr></table></div></div>
         ${o.note ? `<div class="panel"><p style="padding:14px"><span style="color:var(--muted)">Notas del cliente:</span> ${esc(o.note)}</p></div>` : ''}
         <div class="panel"><h3>Estado</h3><div class="toolbar" style="padding:8px 14px 14px">${['nuevo', 'confirmado', 'entregado', 'cancelado'].map((s) => `<button class="ab ${o.status === s ? 'solid' : 'soft'}" data-a="adm-status" data-id="${o.id}" data-s="${s}">${s}</button>`).join('')}</div>

@@ -79,6 +79,29 @@ async function sitio(b, nombre, vp, extra) {
   await p.locator('#grid .card [data-a="add"]').nth(1).click();
   ok(await p.locator('#cart-n').innerText() === '2', 'contador del carrito');
   ok((await desborde()) <= 0, 'sin desborde en tienda');
+  // dic-2026: piezas disponibles como Mercado Libre; agotado visible pero no seleccionable; burbuja del pedido junto al asistente
+  const stk = (id) => p.locator(`#grid .card:has([data-id="${id}"]) .stk`).first().innerText();
+  ok(await stk('x1') === '+50 disponibles' && await stk('x2') === '24 disponibles', 'piezas disponibles en la tarjeta (+50 y 24)');
+  ok(await stk('x3') === '¡Últimas 2 disponibles!' && await stk('x5') === '¡Último disponible!', 'últimas piezas resaltadas');
+  ok(await p.locator('#grid .card:has([data-id="x4"]) .stk').count() === 0, 'existencia sin confirmar: sin número en la tarjeta');
+  ok(await p.locator('#grid .card.out:has([data-id="x7"])').count() === 1 && await p.locator('#grid .card [data-a="add"][data-id="x7"]').isDisabled() && await stk('x7') === 'Sin existencias' && /Agotado/.test(await p.locator('#grid .card [data-a="add"][data-id="x7"]').innerText()), 'agotado visible, sin poder agregarse');
+  await p.locator('#grid .card .ph[data-id="x7"]').click(); await p.waitForTimeout(500);
+  ok(/Sin existencias por ahora/.test(await p.locator('#modal .m-stk').innerText()) && await p.locator('#modal .qty').count() === 0 && await p.locator('#modal [data-a="add-modal"]').count() === 0 && /cuándo vuelve/i.test(await p.locator('#modal .m-wa').innerText()), 'ficha del agotado: se ve, sin cantidad ni botón activo');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await p.locator('#grid .card .ph[data-id="x2"]').click(); await p.waitForTimeout(500);
+  ok(/Cantidad \(23 disponibles\) · ya tienes 1 en tu pedido/.test(await p.locator('#modal .m-qlbl').innerText()) && await p.locator('#modal .m-stk').count() === 0, 'ficha: «Cantidad (23 disponibles) · ya tienes 1 en tu pedido», sin repetirlo');
+  ok(await p.locator('#modal [data-a="mq"][data-d="-1"]').isDisabled(), 'el «−» empieza apagado en 1');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  ok(!(await p.locator('#asis-cart').isVisible()), 'con el encabezado a la vista no hay segunda burbuja de carrito');
+  await p.evaluate(() => document.querySelector('.hdr').classList.add('hide')); await p.waitForTimeout(400);
+  ok(await p.locator('#asis-cart').isVisible() && await p.locator('#asis-cart-n').innerText() === '2' && /2 piezas/.test(await p.locator('#asis-cart').getAttribute('aria-label')), 'al esconderse el encabezado sale la burbuja del pedido con su número');
+  await p.click('#asis-cart'); await p.waitForTimeout(500);
+  ok(await p.locator('#ov-cart').evaluate((e) => e.classList.contains('on')) && await p.locator('#asis-cart').isHidden(), 'la burbuja abre el pedido y se esconde mientras está abierto');
+  { const n0 = await p.locator('#drawer .ci').count(); await p.locator('#drawer [data-a="qty"][data-d="-1"]').first().click(); await p.waitForTimeout(300);
+    ok(await p.locator('#drawer .ci').count() === n0 - 1 && /Quitaste/.test(await p.locator('#drawer .ci-undo').innerText()), 'al quitar un producto aparece «Deshacer»');
+    await p.click('#drawer [data-a="undo-rm"]'); await p.waitForTimeout(300);
+    ok(await p.locator('#drawer .ci').count() === n0 && await p.locator('#drawer .ci-undo').count() === 0 && await p.evaluate(() => document.activeElement && document.activeElement.dataset.a === 'qty'), '«Deshacer» lo regresa al pedido y el foco vuelve a su fila'); }
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   // el encabezado se oculta al bajar; como haría una persona, se sube un poco para que vuelva a aparecer
   await p.mouse.wheel(0, -600); await p.waitForTimeout(500);
   await p.click('[data-a="open-cart"]'); await p.waitForTimeout(500);
@@ -89,13 +112,14 @@ async function sitio(b, nombre, vp, extra) {
   const [pop] = await Promise.all([p.context().waitForEvent('page', { timeout: 8000 }).catch(() => null), p.click('[data-a="send-order"]')]);
   await p.waitForSelector('#wa-send');
   if (pop) await pop.waitForURL(/wa\.me|whatsapp/, { timeout: 8000 }).catch(() => {});
-  ok(!!pop && /wa\.me\/529994469278/.test(decodeURIComponent(pop.url())) && /Nombre: Prueba/.test(decodeURIComponent(pop.url())) && /Ref\. [A-Z0-9]{4}/.test(decodeURIComponent(pop.url())), 'un toque abre WhatsApp con el pedido y su referencia');
+  ok(!!pop && /wa\.me\/529994469278/.test(decodeURIComponent(pop.url())) && /Nombre: Prueba/.test(decodeURIComponent(pop.url())) && /Pedido [A-Z0-9]{4}/.test(decodeURIComponent(pop.url())), 'un toque abre WhatsApp con el pedido y su referencia');
   const popUrl = pop ? pop.url() : '';
   if (pop) await pop.close().catch(() => {});
   const wa = decodeURIComponent(await p.getAttribute('#wa-send', 'href'));
   ok(/wa\.me\/529994469278/.test(wa), 'pedido va al WhatsApp de accesorios');
-  ok(/Pedido #\d+/.test(wa) && /Nombre: Prueba/.test(wa) && /iPhone 13/.test(wa), 'pedido registrado con mensaje de WhatsApp');
-  { const r1 = (decodeURIComponent(popUrl).match(/Ref\. ([A-Z0-9]{4})/) || [])[1], r2 = (wa.match(/Ref\. ([A-Z0-9]{4})/) || [])[1]; ok(!!r1 && r1 === r2, 'la misma referencia en el primer WhatsApp y en «¿No se abrió?»'); }
+  ok(!/Pedido #\d+/.test(wa) && /Pedido [A-Z0-9]{4}/.test(wa) && /Nombre: Prueba/.test(wa) && /iPhone 13/.test(wa), 'pedido registrado con mensaje de WhatsApp');
+  ok(/^Pedido [A-Z0-9]{4}$/.test((await p.locator('#drawer header h3').innerText()).trim()) && /Último paso/.test(await p.locator('#drawer .done').innerText()), 'pantalla final: un solo identificador y «Último paso»');
+  { const r1 = (decodeURIComponent(popUrl).match(/Pedido ([A-Z0-9]{4})/) || [])[1], r2 = (wa.match(/Pedido ([A-Z0-9]{4})/) || [])[1]; ok(!!r1 && r1 === r2, 'la misma referencia en el primer WhatsApp y en «¿No se abrió?»'); }
   await p.keyboard.press('Escape');
 
   // producto sin precio: modal con «Consultar precio»
@@ -148,10 +172,12 @@ async function sitio(b, nombre, vp, extra) {
   // novedades y nota
   await p.goto(URL0 + '/#/novedades'); await p.waitForTimeout(1200);
   ok(await p.locator('.pcard').count() === 4, 'página de novedades');
+  ok(await p.locator('.pcard .post-tag, .post-tag').count() === 0 && await p.locator('.pcard').first().evaluate((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)'), 'publicaciones abiertas, sin ficha ni etiqueta (solo fecha)');
   await p.locator('.pcard').first().click(); await p.waitForTimeout(1500);
   ok(await p.locator('.post h1').isVisible(), 'abre nota completa');
   await p.goto(URL0 + '/#/contacto'); await p.waitForTimeout(1200);
   ok(await p.locator('.hrs div').count() === 1 && (await desborde()) <= 0, 'contacto con horario');
+  ok(await p.evaluate(() => document.documentElement.classList.contains('wa-near')) && await p.locator('.wa-fab').evaluate((e) => getComputedStyle(e).visibility === 'hidden'), 'el WhatsApp flotante se esconde si ya hay botones de WhatsApp a la vista');
   ok(await p.locator('.wa-row').count() === 2 && /529994469278/.test(await p.locator('.wa-row').first().getAttribute('href')), 'dos WhatsApp (accesorios y reparaciones)');
   ok(await p.locator('iframe.map-embed').count() === 1, 'mapa embebido');
 
@@ -186,6 +212,9 @@ async function panel(b) {
   await p.goto(URL0 + '/#/admin'); await p.waitForTimeout(800);
   await p.fill('input[type=password]', 'admin'); await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
   ok(await p.locator('.adm-side').isVisible(), 'entra al panel');
+  // pedidos: la tienda ve la misma referencia que el cliente («Pedido XXXX») junto al número interno
+  await p.goto(URL0 + '/#/admin/pedidos'); await p.waitForTimeout(800);
+  { const t = await p.locator('.rowi b').allInnerTexts(); ok(t.length === 0 || t.some((x) => /Pedido [A-Z0-9]{4} · #\d+/.test(x)), 'pedidos con la referencia del cliente en el panel (' + t.length + ')'); }
   await p.goto(URL0 + '/#/admin/planes'); await p.waitForTimeout(800);
   ok(await p.locator('.rowi').count() === 11, 'lista de reparaciones');
   await p.locator('.rowi', { hasText: 'Pantalla' }).first().click(); await p.waitForTimeout(800);

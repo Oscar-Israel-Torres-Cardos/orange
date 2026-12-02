@@ -329,17 +329,12 @@ html.menu-open{overflow:hidden}
 .modal>img:is([src*=".jpg"],[src*=".jpeg"],[src*="images.pexels.com"]){object-fit:cover;padding:0}
 .ci img:is([src*=".jpg"],[src*=".jpeg"],[src*="images.pexels.com"]){object-fit:cover;padding:0}
 .card .new{position:absolute;left:12px;top:12px;z-index:2;font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
-.card .new.sold{background:var(--ink);color:#fff}
 .ph-cta{position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;transform:scale(.9);opacity:0;transition:opacity 200ms ease,transform 250ms var(--ease-out)}
 .card .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
 .card .cat{font-family:var(--f-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 .card h4{font-family:var(--f-display);font-weight:800;font-size:18px;line-height:1.15;cursor:pointer}
 .card .pr{font-family:var(--f-display);font-weight:900;font-size:22px;margin:4px 0 10px;font-variant-numeric:tabular-nums}
 .card .pr.ask{font-size:16px;color:#B8460A}
-.stk{font-size:12px;line-height:1.3;color:var(--ink-2);margin:-6px 0 10px;font-variant-numeric:tabular-nums}
-.stk.last{color:#B8460A;font-weight:700}
-.stk.m{margin:-4px 0 0;font-size:13px;color:var(--muted)}
-.stk.m.last{color:var(--accent)}
 .card .row{display:flex;gap:8px;margin-top:auto}
 .card .row .btn{flex:1;min-width:0}
 .card .row .btn-soft{width:44px;padding:0;flex:none}
@@ -380,7 +375,9 @@ html.menu-open{overflow:hidden}
 .nw-nav button:active{transform:scale(.94)}
 @media (hover:hover) and (pointer:fine){.nw-nav{display:flex}.nw-nav button:hover{background:var(--accent);color:var(--accent-ink)}}
 .nw-track{--gut:clamp(16px,4vw,40px);display:grid;grid-auto-flow:column;grid-auto-columns:clamp(200px,58vw,260px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;
-  margin-inline:calc(var(--gut) * -1);padding:6px var(--gut) 10px;scroll-padding-inline:var(--gut)}
+  margin-inline:calc(var(--gut) * -1);padding:12px var(--gut) 36px;margin-block:-6px -26px;scroll-padding-inline:var(--gut)}
+/* el riel recorta todo lo que sale de su caja: el relleno de arriba y abajo deja espacio para que la tarjeta suba
+   al pasar el puntero y su brillo naranja se vea completo; el margen negativo conserva el alto de la sección */
 .nw-track::-webkit-scrollbar{display:none}
 .nw-card{scroll-snap-align:start;display:flex;flex-direction:column;text-align:left;border-radius:22px;overflow:hidden;background:var(--s2);color:var(--text);transition:transform 300ms var(--ease-out),box-shadow 300ms ease}
 .nw-card:active{transform:scale(.98)}
@@ -392,7 +389,7 @@ html.menu-open{overflow:hidden}
 .nw-tag{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:4px 9px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .nw-card b{font-size:16px;line-height:1.25}
 .nw-pr{font-weight:800;color:#e6e3df}
-@media (hover:hover) and (pointer:fine){.nw-card:hover{transform:translateY(-4px);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent),0 18px 40px -22px var(--accent)}.nw-card:hover .nw-ph img{transform:scale(1.05)}}
+@media (hover:hover) and (pointer:fine){.nw-card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -22px color-mix(in srgb,var(--accent) 70%,transparent)}.nw-card:hover .nw-ph img{transform:scale(1.05)}}
 .no-neon .nw-card:hover{box-shadow:none}
 
 .car{position:relative}
@@ -529,7 +526,6 @@ html.lb-open{overflow:hidden}
 .post{max-width:780px;margin:0 auto;padding:calc(var(--top,var(--hdr)) + 40px) clamp(16px,4vw,24px) 80px}
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;margin-bottom:22px}
 .post-meta{display:flex;gap:12px;align-items:center;margin-bottom:14px;color:var(--muted);font-size:14px}
-.post-tag{padding:5px 11px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:12px}
 .post h1{font-size:clamp(38px,5vw,64px);margin-bottom:24px}
 .post-img{border-radius:var(--r-lg);overflow:hidden;margin-bottom:26px;aspect-ratio:16/9;background:radial-gradient(80% 90% at 70% 50%,color-mix(in srgb,var(--accent) 40%,transparent),transparent 65%),var(--s2)}
 .post-img img{width:100%;height:100%;object-fit:contain;padding:5%}
@@ -976,29 +972,6 @@ html.is-vista #intro{display:none}
 /* D-12 el asistente no estorba con un diálogo abierto; espacio al final para el botón flotante */
 html.ov-on .asis{opacity:0;visibility:hidden;pointer-events:none}
 
-/* D-13 barra «Ver pedido» en celular */
-/* burbuja del pedido: sencilla como la de WhatsApp y el asistente; solo el carrito y la cantidad, a un lado del asistente */
-.cart-bar{position:fixed;right:calc(clamp(14px,2vw,24px) + 78px);bottom:calc(clamp(14px,2vw,24px) + 5px + env(safe-area-inset-bottom));z-index:60;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 75%,transparent),0 2px 6px rgba(0,0,0,.25);transform:translateY(16px);opacity:0;visibility:hidden;pointer-events:none;transition:transform 260ms var(--ease-out),opacity 200ms ease,visibility 0s 220ms}
-.cart-bar.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform 260ms var(--ease-out),opacity 200ms ease,visibility 0s}
-.cart-bar .ico{width:24px;height:24px}
-.cart-bar .cb-n{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:#141417;font-size:11px;font-weight:800;line-height:20px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.cart-bar:active{transform:scale(.94)}
-.cart-bar:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media (hover:hover) and (pointer:fine){.cart-bar.on:hover{transform:translateY(-2px)}}
-html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar,html.ftr-in .cart-bar{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px);transition:transform 260ms var(--ease-out),opacity 200ms ease,visibility 0s 220ms}
-/* al bajar se ocultan el encabezado, WhatsApp y el asistente: el pedido sigue a la mano y se recorre a la esquina */
-html.fab-off .cart-bar.on{transform:translateX(78px)}
-@media (max-width:640px){html.fab-off .cart-bar.on{transform:translateX(72px)}}
-html.no-fx.fab-off .cart-bar.on{transform:none}
-
-/* mismo corte que .asis-btn (60px en ≤640px) y misma base sin safe-area que .asis, para quedar alineada a su lado */
-@media (max-width:640px){.cart-bar{right:calc(clamp(14px,2vw,24px) + 72px);bottom:calc(clamp(14px,2vw,24px) + 2px + env(safe-area-inset-bottom))}}
-/* la cantidad del pedido «salta» al agregar: es el aviso (sin texto) */
-.cart-bar .cb-n.bump{animation:bump 450ms var(--ease-out)}
-.no-fx .cart-bar .cb-n.bump,.no-fx .ibtn .n.bump{animation:none}
-/* el globo «¿Te ayudo?» se recorre para no quedar debajo de la burbuja del pedido */
-html.cart-on .asis-peek{right:144px}
-@media (max-width:640px){html.cart-on .asis-peek{right:138px}}
 
 /* D-14 formulario del pedido con etiquetas visibles y error junto al campo */
 .drawer .fl{font-size:13px;font-weight:700;color:#d6d3cf;margin-bottom:-4px}
@@ -1055,15 +1028,12 @@ html.cart-on .asis-peek{right:144px}
 
 /* D-22 movimiento reducido: sin desplazamientos, pero los cambios de estado conservan un fundido corto */
 @media (prefers-reduced-motion:reduce){
-  .ov,.modal,.drawer,.toast,.cart-bar,.asis-pop,.nav,.nav a,.nav-wa{transition-property:opacity!important;transition-duration:150ms!important}
-  .cart-bar,.cart-bar.on{transform:none}
+  .ov,.modal,.drawer,.toast,.asis-cart,.asis-pop,.nav,.nav a,.nav-wa{transition-property:opacity!important;transition-duration:150ms!important}
   .toast{transform:translateX(-50%)}
 }
 
 @media (max-width:640px){.cats{grid-auto-columns:96px}}
 
-/* V-03: con el menú de celular abierto, la barra «Ver pedido» sale del recorrido con Tab (no solo invisible) */
-.menu-open #cart-bar { visibility: hidden; }
 
 /* D4 (cliente): botón de WhatsApp fijo, abajo a la izquierda (el asistente queda a la derecha) */
 .wa-fab{position:fixed;left:clamp(14px,2vw,24px);bottom:calc(clamp(14px,2vw,24px) + env(safe-area-inset-bottom));z-index:59;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;box-shadow:0 12px 28px -10px rgba(37,211,102,.75),0 2px 6px rgba(0,0,0,.25);transition:opacity 200ms var(--ease-out),transform 160ms var(--ease-out),visibility 0s}
@@ -1212,9 +1182,10 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 .hc-slide::after{content:"";position:absolute;left:0;right:0;bottom:48px;height:calc(var(--hh) * .18);background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 75%,transparent) 65%,var(--bg));pointer-events:none}
 /* «Ver más»: en la franja de abajo, a la izquierda, alineado con el contenido */
 .hc-cap{position:absolute;z-index:1;left:var(--gx);bottom:6px;display:flex}
-.hc-cap .more{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 14px;border-radius:999px;background:rgba(10,10,12,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-size:14px;color:#fff;transition:background-color 200ms ease,color 200ms ease}
+.hc-cap .more{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 14px;border-radius:999px;background:rgba(10,10,12,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:700;font-size:14px;color:#fff;transition:color 200ms ease}
 .hc-cap .more .ico{width:16px;height:16px;color:var(--glow)}
-@media (hover:hover) and (pointer:fine){.hc-slide:hover .hc-cap .more{background:var(--accent);color:var(--accent-ink)}.hc-slide:hover .hc-cap .more .ico{color:var(--accent-ink)}}
+/* al pasar el puntero: cambio de color discreto (texto y flecha en naranja), sin rellenar el óvalo */
+@media (hover:hover) and (pointer:fine){.hc-slide:hover .hc-cap .more{color:var(--glow)}}
 .hc-slide:focus-visible{outline:none}
 .hc-slide:focus-visible::before{content:"";position:absolute;inset:0 0 48px;z-index:3;box-shadow:inset 0 0 0 4px var(--accent);pointer-events:none}
 /* flechas pegadas a las orillas de la pantalla (como Mercado Libre): con mouse aparecen al pasar por el carrusel; con
@@ -1232,7 +1203,12 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 }
 /* puntos al centro, debajo de la imagen; el activo es una barra con el avance del tiempo */
 .hc-dots{position:absolute;left:0;right:0;bottom:10px;margin:0;z-index:2;gap:16px}
-.hc-dots button{background:rgba(255,255,255,.42);overflow:hidden;transition:background-color 200ms ease}
+/* la barra de puntos ocupa todo el ancho y pisaba la orilla de abajo de «Ver más»: al pasar el puntero por esa franja
+   el flyer perdía el :hover y el botón parpadeaba. La barra deja pasar el puntero; solo los puntos lo reciben */
+.hc-dots{pointer-events:none}.hc-dots button{pointer-events:auto}
+/* sin overflow:hidden el ::after (área táctil de 28×44) recibe el clic; la barra de progreso conserva su forma */
+.hc-dots button.on::before{border-radius:inherit}
+.hc-dots button{background:rgba(255,255,255,.42);overflow:visible;transition:background-color 200ms ease}
 .hc-dots button.on{width:34px;background:rgba(255,255,255,.42)}
 .hc-dots button::after{width:28px;height:44px}
 .hc-dots button.on::before{content:"";position:absolute;inset:0;background:var(--accent);transform-origin:left;animation:hc-prog 6.5s linear both}
@@ -1321,7 +1297,7 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 
 /* ===================== Botones flotantes que no tapan contenido ===================== */
 .wa-fab,.asis{transition:opacity 220ms var(--ease-out),transform 260ms var(--ease-out),visibility 0s}
-html.fab-off .wa-fab,html.ftr-in .wa-fab{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
+html.fab-off .wa-fab,html.ftr-in .wa-fab,html.wa-near .wa-fab{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
 html.fab-off .asis:not(.open),html.ftr-in .asis:not(.open){opacity:0;transform:translateY(16px);visibility:hidden;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
 html.fab-off .asis:not(.open) *,html.ftr-in .asis:not(.open) *{pointer-events:none}
 /* espacio al final para que lo último de la página nunca quede debajo de los botones */
@@ -1403,7 +1379,7 @@ input[type="search"]::-webkit-search-cancel-button{filter:grayscale(1) brightnes
 /* el aviso no tapa la barra de guardar del panel ni el pie del carrito */
 body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){.toast,.toast.on{transform:translateX(-50%)}}
-.no-fx .wa-fab,.no-fx .asis,.no-fx .cart-bar{transition-property:opacity,visibility;transform:none!important}
+.no-fx .wa-fab,.no-fx .asis{transition-property:opacity,visibility;transform:none!important}
 .rr-pr .tbc{display:block;margin-top:2px}
 
 /* ===================== Menos fichas: el contenido va abierto sobre la página =====================
@@ -1445,9 +1421,12 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 .fb-btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:10px 18px 10px 12px;border-radius:999px;background:var(--s2);color:#fff;font-weight:700;font-size:15px;transition:background-color 200ms ease,transform 160ms var(--ease-out)}
 .fb-btn .ico{width:24px;height:24px;color:var(--accent);flex:none}
 .fb-btn:active{transform:scale(.97)}
-@media (hover:hover) and (pointer:fine){.fb-btn:hover{background:var(--accent);color:var(--accent-ink)}.fb-btn:hover .ico{color:var(--accent-ink)}}
-.ftr .fb-btn{display:inline-flex;align-items:center;width:auto;margin:16px 0 0;color:#fff;font-size:15px}
-.post .btns .fb-btn{margin-left:auto}
+/* resalte discreto (como «Ver más»): fondo un poco más claro y texto en naranja, sin rellenar la píldora */
+@media (hover:hover) and (pointer:fine){.fb-btn:hover{background:var(--s3);color:var(--glow)}}
+/* en el pie, el botón no hereda las reglas de los enlaces del pie (.ftr a / .ftr-top a): conserva su relleno lateral
+   y su color al pasar el puntero (antes quedaba texto naranja sobre fondo naranja y el ícono pegado a la orilla) */
+.ftr .fb-btn,.ftr-top .fb-btn{display:inline-flex;align-items:center;width:auto;margin:16px 0 0;padding:10px 18px 10px 12px;color:#fff;font-size:15px}
+@media (hover:hover) and (pointer:fine){.ftr .fb-btn:hover{color:var(--glow)}}
 .hdr .fb-h .ico{width:22px;height:22px}
 @media (hover:hover) and (pointer:fine){.hdr .fb-h:hover{color:var(--accent)}}
 .nav-wr.fb .wi{background:var(--accent);color:var(--accent-ink)}
@@ -1475,8 +1454,7 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 a.stat-fb{color:inherit}
 a.stat-fb span::after{content:" ↗";color:var(--accent)}
 @media (hover:hover) and (pointer:fine){a.stat-fb:hover{box-shadow:inset 0 0 0 1px var(--accent)}}
-/* pedido enviado: el número y la referencia que van en el WhatsApp, juntos; total centrado */
-.ord-ref{display:block;font-family:var(--f-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted);margin-top:2px}
+/* pedido enviado: total centrado */
 .drawer .done .tot{margin-left:auto;margin-right:auto;box-sizing:border-box}
 /* Novedades: Facebook al final de la lista (donde se piensa en «ver ofertas») */
 .news-fb{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 16px;margin-top:clamp(24px,3vw,36px);color:var(--muted)}
@@ -1512,3 +1490,95 @@ a.stat-fb span::after{content:" ↗";color:var(--accent)}
   .hc-slide.has-wide .hc-amb{display:none}
   .hc-slide.has-wide .hc-img{width:100%;max-width:none;aspect-ratio:auto;object-fit:cover;object-position:center;-webkit-mask-image:none;mask-image:none}
 }
+
+/* ===== Publicaciones abiertas (dic-2026) =====
+   Las notas ya no van encerradas en fichas: la imagen va directa sobre la página (solo esquinas redondeadas) y el texto
+   queda abierto debajo, como en un blog. Sin la etiqueta de categoría a la vista: solo la fecha, discreta. */
+.posts{gap:clamp(28px,4vw,44px) clamp(20px,3vw,32px)}
+.pcard{background:none;box-shadow:none;border-radius:0;overflow:visible;gap:14px}
+.pcard .pi{border-radius:18px;background:var(--s1)}
+.pcard .pi img{object-fit:cover;transition:transform 600ms var(--ease-out)}
+.pcard .pb{padding:0;gap:6px}
+.pcard .pt,.post-meta{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+.pcard h3{transition:color 200ms ease}
+@media (hover:hover) and (pointer:fine){.pcard:hover{transform:none}.pcard:hover .pi img{transform:scale(1.03)}.pcard:hover h3{color:var(--glow)}}
+.post-img{aspect-ratio:auto;background:none;border-radius:18px}
+.post-img img{display:block;width:100%;height:auto;object-fit:initial}
+/* siguiente nota: enlace abierto con una línea arriba, sin ficha */
+.post-next{background:none;border-radius:0;padding:20px 0 4px;border-top:1px solid var(--line)}
+@media (hover:hover) and (pointer:fine){.post-next:hover{background:none}.post-next:hover b{color:var(--glow)}.post-next:hover>.ico{color:var(--glow)}}
+.post-next b{transition:color 200ms ease}
+
+/* ===== Piezas disponibles (dic-2026), como Mercado Libre =====
+   Texto chico y discreto bajo el precio; con 3 o menos se resalta en naranja; sin piezas, gris y el botón deshabilitado */
+.card .pr{margin-bottom:2px}
+.stk{display:block;font-size:13px;font-weight:600;color:#6b6670;margin-bottom:10px}
+.stk.low{color:#B8460A}
+.stk.out{color:#6b6670;font-weight:500}
+.card.out .pr{color:#8a858d}
+.modal .stk{margin:0;color:var(--muted)}
+.modal .stk.low{color:var(--glow)}
+.modal .stk.out{color:var(--muted)}
+.m-qlbl{margin:4px 0 -2px;font-weight:700;font-size:15px}
+.m-qlbl span{font-weight:500;color:var(--muted)}
+.m-qlbl .q.low{color:var(--glow);font-weight:700}
+.m-qlbl small{font-weight:500;color:var(--muted);font-size:14px}
+/* botón de agotado: gris apagado, no un naranja desteñido que parezca «cargando» */
+.card .btn:disabled{opacity:1;background:rgba(20,20,23,.06);color:#6b6670;box-shadow:none}
+.card .btn:disabled::before{display:none}
+/* ficha de un agotado: precio y foto apagados, como en la tarjeta */
+.modal.out .mp{color:var(--muted)}
+.modal.out>img{filter:grayscale(1);opacity:.6}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+.qty button:disabled:active{transform:none}
+
+/* ===== Burbuja del pedido (dic-2026) =====
+   Botón redondo pequeño junto al asistente; aparece solo con productos en el pedido y abre el panel del pedido.
+   Discreto: fondo oscuro, carrito en naranja y un numerito. Va en fila a la izquierda del asistente (no encima, para
+   no tapar textos a media pantalla). Acompaña al cliente en todas las páginas: cuando el asistente se esconde al
+   bajar (fab-off / ftr-in), la burbuja se corre a su lugar. Se esconde con el asistente, el menú o
+   el panel del pedido abiertos. Movimiento: «translate» para bajar (transición) y «scale»/opacity para aparecer
+   (animación), propiedades distintas para no pelearse. */
+.asis-cart{--fx:clamp(14px,2vw,24px);position:fixed;right:calc(var(--fx) + 76px);bottom:calc(var(--fx) + 9px);z-index:60;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;
+  background:#2C2C33;color:var(--glow);box-shadow:0 10px 26px -10px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.12);animation:ac-in 260ms var(--ease-out) both;
+  transition:translate 260ms var(--ease-out),background-color 200ms ease,opacity 200ms ease,visibility 0s}
+.asis-cart[hidden]{display:none}
+.asis-cart .ico{width:22px;height:22px}
+.asis-cart .ac-n{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+.asis-cart.bump .ac-n{animation:ac-bump 300ms var(--ease-out)}
+.asis-cart:active{scale:.94}
+@media (hover:hover) and (pointer:fine){.asis-cart:hover{background:color-mix(in srgb,var(--accent) 18%,#2C2C33)}}
+@keyframes ac-in{from{opacity:0;scale:.85}}
+@keyframes ac-bump{50%{transform:scale(1.2)}}
+html.fab-off .asis-cart,html.ftr-in .asis-cart{translate:67px 0}
+html.asis-on .asis-cart,html.ov-on .asis-cart,html.menu-open .asis-cart{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease,visibility 0s 200ms}
+.no-fx .asis-cart,.no-fx .asis-cart.bump .ac-n{animation:none}
+.no-fx .asis-cart{transition-property:opacity,visibility}
+@media (prefers-reduced-motion:reduce){.asis-cart,.asis-cart.bump .ac-n{animation:none}.asis-cart{transition:opacity 150ms ease,visibility 0s}}
+
+/* aviso flotante: ancho según su texto (con left:50% se encogía a media pantalla y se partía en 3 renglones) */
+.toast{width:max-content}
+/* noticia: acciones del negocio a todo lo ancho en celular; Facebook va aparte al final (como en Novedades) */
+@media (max-width:640px){.post .btns>*{flex:1 1 100%;justify-content:center}}
+.post-fb{margin-top:28px}
+@media (max-width:960px){.post{padding-bottom:110px}}
+
+/* pedido: aviso «Quitaste X · Deshacer» arriba de la lista (patrón de Amazon / Material snackbar en línea) */
+.ci-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;color:var(--muted);font-size:14px;border-bottom:1px solid var(--line)}
+.ci-undo b{color:var(--text);font-weight:700}
+
+/* ===== Un solo carrito a la vista (dic-2026): la burbuja del pedido sale solo cuando el encabezado se esconde al bajar.
+   Mismo diseño que WhatsApp y el asistente: círculo de color con el carrito y el número pequeño; va en la esquina
+   (el asistente y WhatsApp también se esconden al bajar). Patrón: Mercado Libre/Amazon usan el carrito del encabezado. */
+.asis-cart{right:var(--fx);bottom:calc(var(--fx) + 5px + env(safe-area-inset-bottom));width:56px;height:56px;background:var(--accent);color:var(--accent-ink);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 75%,transparent),0 2px 6px rgba(0,0,0,.25);
+  animation:none;opacity:0;visibility:hidden;pointer-events:none;translate:0 16px;transition:translate 260ms var(--ease-out),opacity 200ms ease,visibility 0s 220ms}
+.asis-cart .ico{width:24px;height:24px}
+.asis-cart .ac-n{top:-2px;right:-2px;background:#fff;color:#141417;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+html.fab-off .asis-cart,html.ftr-in .asis-cart{translate:0 16px}
+html:has(.hdr.hide:not(:focus-within)) .asis-cart:not([hidden]){opacity:1;visibility:visible;pointer-events:auto;translate:none;transition:translate 260ms var(--ease-out),opacity 200ms ease,visibility 0s}
+html.asis-on .asis-cart,html.ov-on .asis-cart,html.menu-open .asis-cart{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+@media (hover:hover) and (pointer:fine){.asis-cart:hover{background:var(--accent)}html:has(.hdr.hide:not(:focus-within)) .asis-cart:not([hidden]):hover{translate:0 -2px}}
+.asis-cart:focus-visible{outline:3px solid #fff;outline-offset:3px}
+/* sin efectos / movimiento reducido: la burbuja solo aparece con fundido, sin desplazarse */
+html.no-fx .asis-cart,html.no-fx .asis-cart:hover{translate:none!important;scale:none}
+@media (prefers-reduced-motion:reduce){.asis-cart,.asis-cart:hover{translate:none!important}}
