@@ -63,7 +63,7 @@
         "ubicacion": true
       },
       "theme": { "accent": "#FF7A1A", "bg": "#0B0B0D", "surface": "#1A1A1F" },
-      "logo": "",
+      "logo": "assets/logo-orange.webp", // logo incluido en el sitio; si se reemplaza el archivo con el mismo nombre, súmalo a FRESH en app.js y cambia el ?v= de su precarga (la caché de /assets dura 7 días)
       "announce": { "on": false, "text": "Solo atendemos por WhatsApp · no respondemos llamadas" },
       "hero": {
         "kicker": "Orange Accesorios · Acanceh, Yucatán",

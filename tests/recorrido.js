@@ -24,6 +24,8 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('.hero .feats').count() === 0 && await p.locator('.tk-info, .tk-list').count() === 0, 'sin fichas: los datos breves se escriben en la cinta');
   ok(await p.locator('#diagnostico').count() === 0, 'sin cotizador en el inicio');
   // portada dinámica: carrusel con los flyers de Novedades (lo más nuevo primero) y tarjeta de marca con los botones
+  // 2-dic: el logo de Orange (imagen) va en el encabezado, sin texto al lado, y lleva al inicio
+  ok(await p.locator('.hdr .logo img.logo-img').evaluate((i) => i.complete && i.naturalWidth > 0) && await p.locator('.hdr .logo .wm, .hdr .logo small').count() === 0 && await p.locator('.hdr .logo').getAttribute('href') === '#/', 'logo de imagen en el encabezado, sin texto, enlaza al inicio');
   ok(await p.locator('.hero.hc .hc-slide').count() === 4 && /cambio de pantalla/i.test(await p.locator('.hc-slide').first().getAttribute('aria-label')), 'carrusel de novedades en la portada');
   // 1-dic: el carrusel ocupa todo el ancho (sin tarjeta lateral) y la mascota se sienta en su esquina sin tapar controles
   ok(await p.locator('.hc-side, .hero.hc .hero-ctas').count() === 0 && await p.locator('.hero .flo').count() === 0, 'portada sin tarjeta lateral ni productos flotantes');

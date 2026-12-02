@@ -62,6 +62,8 @@
       const tx = raw.texts;
       if (tx && tx.orderSent === '¡Listo! Tu pedido va por WhatsApp.') delete tx.orderSent;
       if (tx && tx.orderWa === 'Te llevamos a WhatsApp con tu pedido ya escrito: solo toca enviar para que te lo confirmemos.') delete tx.orderWa;
+      // logo (2-dic): el logo de Orange viene incluido en el sitio; un logo vacío guardado antes usa ese en vez del texto
+      if (raw.logo === '') delete raw.logo;
       d.settings = merge(DEF.settings, raw);
       d.categories = d.settings.categories;
       for (const k of ['posts', 'plans', 'products', 'facilities', 'trainers', 'orders', 'sales', 'repairs']) d[k] = d[k] || [];

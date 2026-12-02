@@ -87,7 +87,7 @@
   // logotipo (como en el diseño del cliente): naranja grande a la izquierda y, a su derecha, el nombre en Orbitron
   // con la frase debajo, alineados a la izquierda y del mismo ancho. La naranja es decorativa (alt vacío).
   const wordmark = (name) => `<b class="wm">${esc(String(name || 'Orange'))}</b>`;
-  const logoHtml = (sub) => { const s = S(), t = sub || s.tagline || ''; return okImg(s.logo) ? `<img class="logo-img" src="${img(s.logo)}" alt="${esc(s.name || 'Orange')}">` : `<span class="lt">${fruit()}<span class="lt-txt">${wordmark(s.name)}${t ? `<small>${esc(t)}</small>` : ''}</span></span>`; };
+  const logoHtml = (sub) => { const s = S(), t = sub || s.tagline || ''; return okImg(s.logo) ? `<img class="logo-img" src="${img(s.logo)}" alt="${esc(s.name || 'Orange')}"${s.logo === 'assets/logo-orange.webp' ? ' width="480" height="274"' : ''}>` : `<span class="lt">${fruit()}<span class="lt-txt">${wordmark(s.name)}${t ? `<small>${esc(t)}</small>` : ''}</span></span>`; };
   const findP = (id) => DB.data.products.find((x) => x.id === id);
   // Precio 0 = «Consultar precio»: se muestra, pero no se agrega al pedido hasta que la tienda capture el precio.
   const sellable = (p) => !DB.offline && !!p && p.active && p.price > 0 && Math.floor(Number(p.stock) || 0) > 0;
@@ -1343,7 +1343,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=6'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=18'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=19'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }

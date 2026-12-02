@@ -205,7 +205,8 @@
     try { sessionStorage.setItem('tf_intro', '1'); } catch (e) {}
     const s = (TF.DB.data || {}).settings || (window.TF_DEFAULTS || {}).settings || {};
     const lg = $('#intro-logo');
-    const src = TF.fresh(TF.safeUrl(s.logo));
+    // con el logo de Orange incluido en el sitio se conserva la naranja que se dibuja; un logo subido sale tal cual
+    const raw = TF.safeUrl(s.logo), src = raw === 'assets/logo-orange.webp' ? '' : TF.fresh(raw);
     // la naranja «se dibuja»: contorno trazado en barrido, relleno de abajo hacia arriba y circuitos que se encienden.
     // Las tres capas salen de la misma imagen del logo (assets/logo-anim); al terminar queda el logo exacto.
     if (lg) lg.innerHTML = src ? `<img src="${TF.esc(src)}" alt="">`
