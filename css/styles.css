@@ -794,7 +794,7 @@ html.is-vista #intro{display:none}
 .ch-folio .fol{font-family:var(--f-mono);font-size:30px;font-weight:800;letter-spacing:.02em;color:var(--ink)}
 .ch-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid rgba(20,20,23,.06)}
 .ch-bar input{flex:1;min-width:0;font:500 16px var(--f-body);padding:12px 16px;border-radius:999px;border:0;background:var(--paper);color:var(--ink)}
-.ch-bar input:focus-visible{outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.ch-bar input:focus-visible{outline:none;box-shadow:0 0 0 2px #B8460A}
 .ch-send{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);transition:transform 160ms var(--ease-out)}
 .ch-send .ico{transform:rotate(-90deg)}
 .ch-send:active{transform:scale(.92)}
@@ -1594,3 +1594,22 @@ html.asis-on .asis-cart,html.ov-on .asis-cart,html.menu-open .asis-cart{opacity:
 /* sin efectos / movimiento reducido: la burbuja solo aparece con fundido, sin desplazarse */
 html.no-fx .asis-cart,html.no-fx .asis-cart:hover{translate:none!important;scale:none}
 @media (prefers-reduced-motion:reduce){.asis-cart,.asis-cart:hover{translate:none!important}}
+
+/* ===== Fotos en el asistente (dic-2026) =====
+   Botón de cámara a la izquierda del campo (relleno suave, sin contorno) y la foto en la burbuja del cliente */
+.ch-cam{position:relative;width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 10%,var(--paper));color:#B8460A;transition:background-color 200ms ease,color 200ms ease,transform 160ms var(--ease-out)}
+.ch-cam .ico{width:22px;height:22px}
+.ch-cam:active{transform:scale(.92)}
+@media (hover:hover) and (pointer:fine){.ch-cam:hover{background:color-mix(in srgb,var(--accent) 14%,var(--paper));color:#B8460A}}
+.ch-cam:focus-visible,.ch-send:focus-visible{outline:2px solid #B8460A;outline-offset:2px}
+.ch-cam[aria-disabled=true]{opacity:.38}
+.ch-camn{position:absolute;top:-4px;right:-6px;min-width:22px;padding:1px 5px;border-radius:99px;background:#1b1a1f;color:#fff;font:700 10px/1.5 'JetBrains Mono',monospace;text-align:center}
+.ch-note{display:flex;align-items:center;gap:6px;margin:0;padding:6px 14px 0;font-size:12px;line-height:1.35;color:#6b6670}
+.ch-note .ico{width:14px;height:14px;flex:none}
+.ch-phw{position:relative;display:block;width:min(240px,68%)}
+.ch-phx{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(20,18,22,.66);color:#fff}
+.ch-phx .ico{width:16px;height:16px}
+.ch-phx::after{content:"";position:absolute;inset:-7px}
+.ch-phx:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.ch-m.u:has(.ch-photo){flex-direction:column;align-items:flex-end;gap:6px}
+.ch-m.u .ch-photo{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;border-radius:18px 18px 4px 18px;background:var(--paper)}

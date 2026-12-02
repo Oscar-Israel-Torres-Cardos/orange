@@ -3,7 +3,7 @@
 // (sin saldo, error o tiempo agotado) responde 503 {fallback:true} y el sitio sigue en modo guiado.
 // Patrón de los bots de atención con IA: reglas + datos reales del negocio en el mensaje de sistema, respuesta
 // estructurada que el sitio valida, y traspaso a una persona (folio + WhatsApp) cuando ya hay información suficiente.
-const { send, readBody, ipHash, isJson, loadContent, sql, str } = require('./_lib');
+const { send, readBody, ipHash, isJson, loadContent, sql, str, photoData } = require('./_lib');
 
 const MODEL = process.env.AI_MODEL || 'google/gemini-2.5-flash-lite';
 const URL = 'https://ai-gateway.vercel.sh/v1/chat/completions';
@@ -52,6 +52,7 @@ ${prods}
 - Vendedor sin presionar: sugiere hasta 3 productos del catálogo solo con relación clara (pantalla → mica o funda; no carga → cable o cargador; equipo nuevo → funda). No insistas.
 - Cuando ya tengas equipo, marca y modelo y la falla, arma el diagnóstico ("diag") y pon "ready": true para ofrecer «Agendar revisión» (el técnico recibe el caso con folio). Si pregunta precio o tiempo, o no quiere agendar, dale el WhatsApp de cotizaciones.
 - Regla 5 (garantía de fábrica, agua severa, reportado/robado): sin "ready" ni agenda; explícale y pásalo al WhatsApp de cotizaciones.
+- Fotos: si el cliente manda una foto, di en 1 oración qué daño VISIBLE se nota (cristal roto, puerto sucio o quemado, batería inflada, humedad, mensaje en pantalla) y úsalo en el diagnóstico ("diag.summary" y "probable"). Si no se distingue bien, dilo y pide otra foto con más luz. No inventes lo que no se ve: una falla interna (no enciende, no carga sin daño visible) no se confirma con foto. Si la foto no es de un equipo, dilo con amabilidad y sigue con el diagnóstico.
 - Fuera del taller y la tienda: responde breve y regresa al tema.
 - "chips" son RESPUESTAS que el cliente tocaría para contestar tu pregunta, escritas como él las diría y que respondan exactamente lo que preguntaste (p. ej. a «¿se cayó o se mojó?» → "Se cayó", "Se mojó", "Ninguna de las dos"; a «¿qué modelo es?» → "No sé el modelo"). Nunca escribas chips como preguntas. Máximo 4, de 1 a 4 palabras.
 
@@ -91,8 +92,17 @@ module.exports = async (req, res) => {
   if (!isJson(req)) return send(res, 415, { error: 'Solicitud no válida' });
   let b;
   try { b = await readBody(req); } catch (e) { return send(res, 400, { error: 'Solicitud no válida' }); }
-  const msgs = (b && Array.isArray(b.messages) ? b.messages : []).filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-    .slice(-16).map((m) => ({ role: m.role, content: m.content.slice(0, 600) }));
+  const raw = (b && Array.isArray(b.messages) ? b.messages : []).filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-16);
+  // Fotos: solo se mandan a la IA las del ÚLTIMO mensaje del cliente (máx. 3, validadas); las anteriores quedan como texto
+  // («ya viste N foto(s)»), así cada foto se cobra una vez y no en todos los turnos siguientes.
+  const msgs = raw.map((m, i) => {
+    const text = m.content.slice(0, 600), imgs = m.role === 'user' && Array.isArray(m.images) ? m.images.slice(0, 3) : [];
+    if (!imgs.length) return { role: m.role, content: text };
+    if (i !== raw.length - 1) return { role: 'user', content: `${text}${text ? ' ' : ''}(Antes te mandé ${imgs.length} foto${imgs.length > 1 ? 's' : ''} de mi equipo; ya la${imgs.length > 1 ? 's' : ''} viste.)`.trim() };
+    const ok = imgs.map(photoData).filter(Boolean);
+    if (!ok.length) return { role: 'user', content: text || 'Te quise mandar una foto pero no se pudo.' };
+    return { role: 'user', content: [{ type: 'text', text: text || `Te mando ${ok.length > 1 ? ok.length + ' fotos' : 'una foto'} de mi equipo.` }].concat(ok.map((p) => ({ type: 'image_url', image_url: { url: p.url } }))) };
+  });
   while (msgs.length && msgs[0].role === 'assistant') msgs.shift(); // la conversación empieza con el cliente (el saludo ya está en las reglas)
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return send(res, 400, { error: 'Escribe tu mensaje.' });
   const auth = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;

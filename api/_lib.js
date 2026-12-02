@@ -129,4 +129,14 @@ async function notify(text, ms) {
   }));
 }
 
-module.exports = { firstName, STAGES, CLIENT_STAGES, folio, str, rowRepair, publicRepair, notify, isJson, ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };
+// Fotos del cliente (asistente): data URL JPEG/WebP, ≤ 350 KB, y que el contenido sea de verdad JPEG/WebP (no solo la etiqueta).
+function photoData(u) {
+  const m = /^data:(image\/(?:jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(u || ''));
+  if (!m || m[2].length > 820000) return null;
+  const buf = Buffer.from(m[2], 'base64');
+  if (!buf.length || buf.length > 350000) return null;
+  const jpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff, webp = buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP';
+  if (m[1] === 'image/jpeg' ? !jpg : !webp) return null;
+  return { mime: m[1], buf, url: u };
+}
+module.exports = { photoData, firstName, STAGES, CLIENT_STAGES, folio, str, rowRepair, publicRepair, notify, isJson, ipHash, sql, send, readBody, query, isAdmin, sessionCookie, clearCookie, passwordOk, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE };

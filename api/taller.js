@@ -2,7 +2,7 @@
 //   {action:'crear', customer, phone, device:{type,brand,model}, issue, ai, appt}  → crea un folio (lo usa el asistente)
 //   {action:'rastrear', folio, tel}  ó  {action:'rastrear', token}                 → estatus para el cliente
 // Límites por conexión: 5 folios por hora y 20 consultas de rastreo cada 10 minutos (evita adivinar folios).
-const { sql, send, readBody, ipHash, isJson, str, folio, publicRepair, notify, firstName } = require('./_lib');
+const { sql, send, readBody, ipHash, isJson, str, folio, publicRepair, notify, firstName, photoData } = require('./_lib');
 // El aviso al técnico se manda DESPUÉS de responder al cliente (waitUntil de Vercel): el folio sale al instante
 // y CallMeBot tiene hasta ~6.5 s para contestar. Sin el paquete (vista local) se espera normal.
 let waitUntil = (p) => p; try { ({ waitUntil } = require('@vercel/functions')); } catch (e) {}
@@ -59,14 +59,31 @@ module.exports = async (req, res) => {
       const hist = JSON.stringify([{ s: 'agendado', at: new Date().toISOString(), note: '' }]);
       const r = await db`insert into repairs (customer, phone, device, issue, ai, appt, history, ip_hash)
         values (${customer}, ${phone}, ${JSON.stringify(device)}::jsonb, ${issue}, ${ai ? JSON.stringify(ai) : null}::jsonb, ${appt}, ${hist}::jsonb, ${ip})
-        returning num, token`;
+        returning id, num, token`;
       const f = folio(r[0].num);
+      // fotos del asistente (máx. 3, ya validadas): se guardan con el folio para el técnico. Si alguna falla, el folio sigue.
+      const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, 3).map(photoData).filter(Boolean);
+      // Topes para que nadie llene la base (plan gratis de Neon: 0.5 GB): 6 fotos al día por conexión,
+      // ~50 MB al día entre todos y ~200 MB guardados en total. Si se pasa, el folio se registra sin fotos.
+      let nPh = 0;
+      if (photos.length) {
+        try {
+          const cap = await db`select coalesce((select sum(octet_length(data)) from repair_photos where created_at > now() - interval '24 hours'), 0)::bigint as day,
+            coalesce((select sum(octet_length(data)) from repair_photos), 0)::bigint as total`;
+          if (Number(cap[0].day) < 50e6 && Number(cap[0].total) < 200e6) {
+            for (const p of photos) {
+              const okp = await db`select rate_hit('foto', ${ip}, 6, 1440) as ok`; if (!okp[0].ok) break;
+              await db`insert into repair_photos (repair_id, mime, data) values (${r[0].id}, ${p.mime}, decode(${p.buf.toString('base64')}, 'base64'))`; nPh++;
+            }
+          }
+        } catch (e) { console.error('fotos', e.message); }
+      }
       // aviso al técnico (no detiene la respuesta más de ~4 s; si falla, el folio ya está en el panel)
       const when = appt ? new Date(appt).toLocaleString('es-MX', { timeZone: 'America/Merida', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'sin cita';
       const eq = [device.type, device.brand, device.model].filter(Boolean).join(' ');
       // al servicio de avisos solo va el nombre de pila (el teléfono y lo demás se ven en el panel)
-      waitUntil(notify(`🍊 Nuevo folio ${f}\n${firstName(customer)}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}`).catch(() => {}));
-      return send(res, 200, { folio: f, token: r[0].token });
+      waitUntil(notify(`🍊 Nuevo folio ${f}\n${firstName(customer)}\n${eq}\nFalla: ${issue.slice(0, 160)}${ai && ai.summary ? '\nDiagnóstico base: ' + ai.summary.slice(0, 220) : ''}\nCita: ${when}${nPh ? `\n📷 ${nPh} foto${nPh > 1 ? 's' : ''} en el panel` : ''}`).catch(() => {}));
+      return send(res, 200, { folio: f, token: r[0].token, photos: nPh });
     }
 
     if (b.action === 'rastrear') {

@@ -38,10 +38,12 @@
   let C = null;
   // la plática se conserva al cambiar de página; tras 30 min sin actividad empieza una nueva
   const load = () => { try { C = JSON.parse(sessionStorage.getItem('tf_chat') || 'null'); } catch (e) { C = null; } if (!C || !Array.isArray(C.m) || !C.at || Date.now() - C.at > 30 * 60e3) reset(); };
-  const save = () => { try { C.at = Date.now(); sessionStorage.setItem('tf_chat', JSON.stringify(C)); } catch (e) {} };
+  const save = () => { C.at = Date.now(); try { sessionStorage.setItem('tf_chat', JSON.stringify(C)); } catch (e) { try { sessionStorage.setItem('tf_chat', JSON.stringify(Object.assign({}, C, { ph: [] }))); } catch (e2) {} if (C.ph && C.ph.some(Boolean) && !C.phWarn) { C.phWarn = true; TF.toast('No recargues la página: tus fotos se perderían'); } } };
+  // fotos de un mensaje (arreglo de índices en C.ph; las quitadas quedan en null)
+  const phIds = (m) => (m.ph == null ? [] : [].concat(m.ph)), phLive = (m) => phIds(m).filter((k) => C.ph && C.ph[k]);
   function reset() {
     let sinIA = false; try { sinIA = !!sessionStorage.getItem('tf_guiado'); } catch (e) {}
-    C = { m: [], mode: sinIA ? 'guiado' : 'ia', g: {}, diag: null, busy: false };
+    C = { m: [], mode: sinIA ? 'guiado' : 'ia', g: {}, diag: null, busy: false, ph: [] }; // ph: fotos del cliente (data URL, máx. 3)
     const hi = String(tx().assistantHi || '¡Hola! Soy Orange, tu asistente virtual.').trim();
     bot(`${hi} ${tx().asisAsk || ''}`.trim(), [
       { t: 'Diagnosticar mi equipo', a: 'start' }, { t: 'Rastrear mi equipo', a: 'go', v: '#/rastreo' },
@@ -124,16 +126,19 @@
   }
   function folioCard(m) {
     const link = trackUrl(m.token);
-    const msg = `Hola, registré mi equipo en el asistente de ${S().name || 'Orange'}.\nFolio: *${m.folio}*${m.name ? '\nNombre: ' + m.name : ''}${m.eq ? '\nEquipo: ' + m.eq : ''}${m.issue ? '\nFalla: ' + m.issue : ''}\nCita: ${m.appt ? when(m.appt) : 'paso cuando pueda'}\nRastreo: ${link}`;
+    const msg = `Hola, registré mi equipo en el asistente de ${S().name || 'Orange'}.\nFolio: *${m.folio}*${m.name ? '\nNombre: ' + m.name : ''}${m.eq ? '\nEquipo: ' + m.eq : ''}${m.issue ? '\nFalla: ' + m.issue : ''}\nCita: ${m.appt ? when(m.appt) : 'paso cuando pueda'}${m.nph ? `\nFotos: ${m.nph} (ya están en tu folio)` : ''}\nRastreo: ${link}`;
     return `<div class="ch-folio"><span class="ch-k">${ic('check')} Folio registrado</span><b class="fol">${esc(m.folio)}</b>
-      <p>${esc(tx().folioOk || '')}</p>${m.appt ? `<p class="ch-sub">${ic('clock')} ${esc(when(m.appt))}</p>` : ''}
+      <p>${esc(tx().folioOk || '')}</p>${m.nph ? `<p class="ch-sub">${ic('camera')} ${m.nph === 1 ? 'Tu foto ya está' : `Tus ${m.nph} fotos ya están`} en el folio</p>` : ''}${m.appt ? `<p class="ch-sub">${ic('clock')} ${esc(when(m.appt))}</p>` : ''}
       <a class="btn sm block" target="_blank" rel="noopener" href="${esc(TF.waUrl(msg, true))}">${ic('wa')} Mandar mi folio por WhatsApp</a>
       <a class="btn-soft sm block" href="#/rastreo/${esc(m.token)}" data-t="close">${ic('search')} Ver mi rastreo</a></div>`;
   }
   let shown = 0; // mensajes ya dibujados: solo los nuevos se animan
   function msgHtml(m, i) {
     const nw = i >= shown ? ' new' : '';
-    if (m.r === 'u') return `<div class="ch-m u${nw}"><p>${esc(m.t)}</p></div>`;
+    if (m.r === 'u') { const live = phLive(m); if (phIds(m).length && !live.length && !m.t) return '';
+      const done = C.m.some((x) => x.folio);
+      const imgs = live.map((k) => `<span class="ch-phw"><img class="ch-photo" src="${esc(C.ph[k])}" alt="Foto que enviaste">${done ? '' : `<button type="button" class="ch-phx" data-t="ph-del" data-v="${k}" aria-label="Quitar esta foto">${ic('x')}</button>`}</span>`).join('');
+      return `<div class="ch-m u${nw}">${imgs}${m.t ? `<p>${esc(m.t)}</p>` : ''}</div>`; }
     const last = i === C.m.length - 1;
     const chips = last && m.chips && m.chips.length ? `<div class="ch-chips">${m.chips.map((c, k) => c.a === 'wa'
       ? `<a class="chip" target="_blank" rel="noopener" href="${esc(TF.waUrl(waMsg(), true))}">${ic('wa')} ${esc(c.t)}</a>`
@@ -144,7 +149,7 @@
     const box = $('#ch-list'); if (!box) return;
     const prev = shown;
     box.innerHTML = C.m.map(msgHtml).join('') + (C.busy ? '<div class="ch-m b typing new"><img class="av" src="' + TF.STK('celular') + '" alt=""><div class="ch-b"><i></i><i></i><i></i></div></div>' : '');
-    shown = C.m.length;
+    shown = C.m.length; camState();
     // lector de pantalla: se anuncia solo lo último que dijo el asistente (no toda la conversación)
     const live = $('#ch-live'), lastB = C.m[C.m.length - 1];
     if (live) live.textContent = C.busy ? 'Escribiendo…' : prev !== shown && lastB && lastB.r === 'b' ? (lastB.t || (lastB.folio ? 'Folio ' + lastB.folio + ' registrado' : '')) : live.textContent;
@@ -170,16 +175,28 @@
   document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'ch-list') moreBtn(); }, true);
 
   // ---- modo IA ----
-  async function ask(text) {
+  async function ask(text, ph) {
     if (C.mode === 'guiado') return guidedText(text);
-    user(text); C.busy = true; paint();
+    user(text); if (ph != null) C.m[C.m.length - 1].ph = ph;
+    C.busy = true; paint();
     const conv = C; // si mientras tanto empiezan otra plática, esta respuesta se descarta
-    const hist = C.m.filter((m) => (m.r === 'u' || m.r === 'b') && m.t).slice(-16).map((m) => ({ role: m.r === 'u' ? 'user' : 'assistant', content: m.t }));
+    // la foto va con su mensaje (el servidor solo se la pasa a la IA en el turno en que se manda)
+    // la foto viaja solo en el turno en que se manda; en los siguientes va una marca vacía (el servidor solo cuenta
+    // cuántas hubo), así no se vuelve a subir con los datos del teléfono del cliente
+    // las fotos que la IA no alcanzó a ver (falló) no se marcan como vistas: van solo como texto
+    const sel = C.m.filter((m) => (m.r === 'u' || m.r === 'b') && (m.t || phLive(m).length || m.seen)).slice(-16);
+    const hist = sel.map((m, i) => { const L = phLive(m), o = { role: m.r === 'u' ? 'user' : 'assistant', content: m.t || '' };
+      if (L.length && i === sel.length - 1) o.images = L.map((k) => C.ph[k]);
+      else if (L.length && m.seen) o.images = L.map(() => '');
+      else if (m.seen && !L.length && !o.content) o.content = '(Mandé una foto.)';
+      else if (L.length && !o.content) o.content = '(Mandé una foto para el técnico.)';
+      return o; });
     const r = await post('/api/asistente', { messages: hist });
     if (C !== conv) return;
     C.busy = false;
     if (r.ok && r.j && r.j.reply) {
       const j = r.j; if (j.diag) C.diag = j.diag;
+      const um = sel[sel.length - 1]; if (um && um.r === 'u') um.seen = true;
       const chips = (j.chips || []).filter((t) => !/agend/i.test(t)).map((t) => ({ t, a: 'send' }));
       if (j.ready) chips.unshift({ t: 'Agendar revisión', a: 'agenda' });
       chips.push({ t: 'Hablar por WhatsApp', a: 'wa' });
@@ -187,6 +204,10 @@
       bot(j.reply, chips.slice(0, 5), { products: now ? j.products : [], diag: j.ready ? j.diag : null });
     } else if (r.status === 429) {
       bot(r.j.error || 'Muchos mensajes seguidos. Escríbenos por WhatsApp.', [{ t: 'Hablar por WhatsApp', a: 'wa' }]);
+    } else if (ph != null) {
+      // la foto no se pudo revisar (sin IA o sin conexión): se queda en la plática y le llega al técnico con el folio
+      if (r.status === 503 || (r.j && r.j.fallback)) { C.mode = 'guiado'; try { sessionStorage.setItem('tf_guiado', '1'); } catch (e) {} C.g = C.pref && C.pref.dev ? { dev: C.pref.dev, fam: C.pref.fam || null, row: null } : {}; }
+      bot('¡Gracias! Tu foto le llega al técnico junto con tu folio. ¿Qué le pasa a tu equipo? Escríbelo con tus palabras.', [{ t: 'Hablar por WhatsApp', a: 'wa' }]);
     } else if (!(r.status === 503 || (r.j && r.j.fallback))) {
       C.m.pop(); // se quita su mensaje para que lo vuelva a mandar tal cual
       bot(r.status === 0 ? 'Parece que se fue el internet. Revisa tu conexión y vuelve a enviarlo.' : 'No alcancé a responder. ¿Me lo mandas otra vez?', [{ t: text, a: 'send' }, { t: 'Hablar por WhatsApp', a: 'wa' }]);
@@ -390,12 +411,12 @@
     if (!/^\d{10}$/.test(A.p)) { err(form.p, 'Escribe tu WhatsApp a 10 dígitos'); return; }
     err(null);
     const d = C.diag || {};
-    const issue = d.issue || C.m.filter((m) => m.r === 'u').map((m) => m.t).slice(-3).join(' · ') || 'Revisión general';
+    const issue = d.issue || C.m.filter((m) => m.r === 'u' && m.t && !/^(Agendar revisión|Hablar por WhatsApp)$/.test(m.t)).map((m) => m.t).slice(-3).join(' · ') || 'Revisión general';
     const btn = form.querySelector('[type="submit"]'); btn.disabled = true; btn.textContent = 'Registrando…';
     const conv = C;
     const r = await post('/api/taller', { action: 'crear', website: form.website.value, customer: A.n, phone: A.p, issue,
       device: { type: d.type || C.g.dev || 'Otro', brand: d.brand || '', model: d.model || (C.g.model && C.g.model !== 'Modelo por confirmar' ? C.g.model : '') },
-      appt: A.t && A.t !== 'libre' ? A.t : null,
+      appt: A.t && A.t !== 'libre' ? A.t : null, photos: phList(),
       ai: C.diag ? Object.assign({}, C.diag, { mode: C.mode, products: (C.sug && C.sug.length ? C.sug : (C.m.slice().reverse().find((m) => m.products && m.products.length) || {}).products) || [] }) : null });
     if (!r.ok) { btn.disabled = false; btn.textContent = 'Registrar mi folio'; TF.toast(r.j.error || 'No se registró. Intenta de nuevo'); return; }
     saveFolio({ folio: r.j.folio, token: r.j.token, at: new Date().toISOString() });
@@ -403,10 +424,69 @@
     C.m.forEach((m) => { if (m.form) delete m.form; });
     const again = [{ t: tx().chatAgain || 'Empezar otra consulta', a: 'new' }], sug = (C.sug || []).filter((id) => { const p = TF.findP(id); return p && p.active && p.stock > 0; });
     const eqTxt = [d.type || C.g.dev, d.brand, d.model || C.g.model || ''].filter((x) => x && x !== 'Modelo por confirmar').join(' ');
-    bot('', sug.length ? [] : again, { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null, name: A.n, eq: eqTxt, issue: issue.slice(0, 160) });
+    bot('', sug.length ? [] : again, { folio: r.j.folio, token: r.j.token, appt: A.t && A.t !== 'libre' ? A.t : null, name: A.n, eq: eqTxt, issue: issue.slice(0, 160), nph: typeof r.j.photos === 'number' ? r.j.photos : phList().length });
     if (sug.length) bot(tx().chatSug || 'Mientras tanto, por si te sirve para tu equipo:', again, { products: sug });
     C.sug = [];
     C.ag = null; paint();
+  }
+
+  // ---- fotos del equipo (como WhatsApp: se elige o se toma la foto y se manda sola) ----
+  // Se reducen en el teléfono a ~1024 px en JPEG (~100-200 KB): suben rápido con datos y cuestan poco a la IA.
+  const MAX_PH = 3;
+  function shrink(file) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        URL.revokeObjectURL(url);
+        const out = (max, q) => { const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.naturalWidth * s)); c.height = Math.max(1, Math.round(im.naturalHeight * s));
+          const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+        let u = out(1024, 0.72); if (u.length > 400000) u = out(800, 0.6); if (u.length > 466000) return no(new Error('grande'));
+        ok(u);
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); no(new Error('foto')); };
+      im.src = url;
+    });
+  }
+  const phList = () => (C.ph || []).filter(Boolean).slice(0, MAX_PH);
+  const phLeft = () => MAX_PH - phList().length;
+  // botón de cámara: atenuado al llegar a 3 y con contador «1/3» (como un contador de adjuntos)
+  function camState() {
+    const b = $('.ch-cam'); if (!b) return;
+    const n = phList().length, done = C.m.some((x) => x.folio), full = n >= MAX_PH || done;
+    b.setAttribute('aria-disabled', String(full));
+    b.title = done ? 'Tu folio ya está registrado' : full ? `Ya enviaste ${MAX_PH} fotos` : 'Enviar una foto de tu equipo';
+    b.setAttribute('aria-label', done ? 'Tu folio ya está registrado' : full ? `Ya enviaste ${MAX_PH} fotos` : `Enviar una foto de tu equipo${n ? ` (${n} de ${MAX_PH})` : ''}`);
+    let k = b.querySelector('.ch-camn'); if (n && !done) { if (!k) { k = document.createElement('span'); k.className = 'ch-camn'; k.setAttribute('aria-hidden', 'true'); b.append(k); } k.textContent = `${n}/${MAX_PH}`; } else if (k) k.remove();
+  }
+  function pickPhoto() {
+    if (C.busy) return;
+    if (C.m.some((x) => x.folio)) { TF.toast('Tu folio ya está registrado. Si quieres mandar más fotos, mándalas por WhatsApp'); return; }
+    if (phLeft() <= 0) { TF.toast(`Ya mandaste ${MAX_PH} fotos: con eso basta`); return; }
+    const f = $('#ch-file'); if (f) { f.value = ''; f.click(); }
+  }
+  async function gotPhoto(files) {
+    if (C.m.some((x) => x.folio)) return;
+    files = Array.from(files || []).filter((f) => /^image\//.test(f.type || 'image/')).slice(0, Math.max(0, phLeft()));
+    if (!files.length) return;
+    const conv = C; let urls = [];
+    for (const f of files) { try { urls.push(await shrink(f)); } catch (e) { TF.toast('No pude abrir esa foto. Prueba con otra'); } }
+    if (C !== conv) return;
+    if (C.busy || C.m.some((x) => x.folio)) { TF.toast('No se pudo agregar la foto. Inténtalo de nuevo'); return; }
+    urls = urls.slice(0, Math.max(0, phLeft())); // pudo llegar otra selección mientras se reducían
+    if (!urls.length) return;
+    const ids = urls.map((u) => { C.ph = (C.ph || []).concat(u); return C.ph.length - 1; });
+    if (C.mode !== 'guiado') return ask('', ids);
+    // modo guiado: la pregunta que estaba abierta (opciones o formulario) pasa al acuse para no repetir el diagnóstico
+    const last = C.m[C.m.length - 1], pend = last && last.r === 'b' ? { chips: (last.chips || []).slice(), form: last.form } : null;
+    user(''); C.m[C.m.length - 1].ph = ids;
+    bot((tx().chatPhOk || '¡Gracias! Llevas {n} de 3 fotos; le llegan al técnico junto con tu folio.').replace(/\{n\}/g, phList().length), pend ? pend.chips : [], pend && pend.form ? { form: pend.form } : null);
+    if (pend && pend.form && last) delete last.form;
+    paint();
+  }
+  function delPhoto(k) {
+    if (!C.ph || !C.ph[k] || C.m.some((x) => x.folio)) return;
+    C.ph[k] = null; shown = Math.min(shown, C.m.length); paint(false); TF.toast('Foto quitada');
   }
 
   // ---- panel del asistente (se dibuja dentro de .asis-pop) ----
@@ -415,7 +495,8 @@
       <button type="button" class="ch-new" data-t="reset">${ic('plus')} ${esc(tx().chatNew || 'Nueva')}</button>
       <button type="button" class="ch-x" data-a="asis" aria-label="Cerrar">${ic('x')}</button></div>
       <div class="ch-list" id="ch-list" role="log" aria-live="off" tabindex="-1" aria-label="Conversación"></div><span class="sr" id="ch-live" aria-live="polite"></span>
-      <form class="ch-bar" data-t="send"><input id="ch-in" autocomplete="off" maxlength="500" placeholder="Escribe tu mensaje…" aria-label="Mensaje para el asistente"><button class="ch-send" type="submit" aria-label="Enviar">${ic('arrow')}</button></form>`;
+      <p class="ch-note">${ic('lock')} ${esc(tx().chatPhNote || 'Puedes mandar hasta 3 fotos de tu equipo. Que no salgan contraseñas ni datos personales.')}</p>
+      <form class="ch-bar" data-t="send"><button type="button" class="ch-cam" data-t="ch-photo" aria-label="Enviar una foto de tu equipo" title="Enviar una foto de tu equipo">${ic('camera')}</button><input type="file" id="ch-file" accept="image/*" multiple hidden tabindex="-1"><input id="ch-in" autocomplete="off" maxlength="500" placeholder="Escribe tu mensaje…" aria-label="Mensaje para el asistente"><button class="ch-send" type="submit" aria-label="Enviar">${ic('arrow')}</button></form>`;
   }
   function close() { const a = $('#asis'); if (a && a.classList.contains('open')) { const b = $('.asis-btn', a); if (b) b.click(); } }
   function opened() {
@@ -514,11 +595,16 @@
       case 'ag-time': C.ag.t = el.dataset.v; keepForm(); paint(false); break;
       case 'reset': reset(); shown = 0; paint(); { const i = $('#ch-in'); if (i && window.matchMedia('(pointer:fine)').matches) i.focus({ preventScroll: true }); } break;
       case 'close': close(); break;
+      case 'ch-photo': pickPhoto(); break;
+      case 'ph-del': delPhoto(+el.dataset.v); break;
       case 'asis-from': openWith(el.dataset.dev, el.dataset.id); break;
       case 'refresh': if (last) track(last.q); break;
       case 'ch-more': { const box = $('#ch-list'); if (box) box.scrollTo({ top: box.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' }); if (document.activeElement === el) { const i = $('#ch-in'); if (i) i.focus({ preventScroll: true }); } break; } // el botón se oculta: el foco pasa a escribir
     }
   });
+  // con el teclado abierto la lista baja al último mensaje (la pregunta no queda escondida)
+  document.addEventListener('focusin', (e) => { if (e.target && e.target.id === 'ch-in') setTimeout(() => { const b = $('#ch-list'); if (b) b.scrollTop = b.scrollHeight; }, 300); });
+  document.addEventListener('change', (e) => { if (e.target && e.target.id === 'ch-file') gotPhoto(e.target.files); });
   // folio: el «OR-» ya está fijo a la izquierda; si lo escriben o lo pegan completo («OR-0045») se quita para que no salga doble
   document.addEventListener('input', (e) => { const el = e.target; if (!el || el.name !== 'f' || !el.closest('.trk-form')) return; const v = el.value.replace(/\D/g, ''); if (v !== el.value) el.value = v; });
   // grupos de día y hora: flechas eligen la opción anterior/siguiente (patrón de radiogroup) y el foco la sigue

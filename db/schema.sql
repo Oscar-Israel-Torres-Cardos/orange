@@ -226,6 +226,18 @@ create table if not exists repairs (
 create index if not exists repairs_status_idx on repairs (status, created_at desc);
 create index if not exists repairs_ip_idx on repairs (ip_hash, created_at);
 
+-- Fotos que el cliente manda desde el asistente (máx. 3 por folio, ya reducidas en su teléfono a ~1024 px).
+-- Privadas: solo el panel las ve (GET /api/admin?photo=<id>, con sesión). Se borran al marcar el folio «entregado»
+-- (el técnico ya las guardó en su computadora si las necesita) y al borrar el folio (on delete cascade).
+create table if not exists repair_photos (
+  id text primary key default replace(gen_random_uuid()::text, '-', ''),
+  repair_id text not null references repairs(id) on delete cascade,
+  mime text not null check (mime in ('image/jpeg', 'image/webp')),
+  data bytea not null check (octet_length(data) <= 400000),
+  created_at timestamptz not null default now()
+);
+create index if not exists repair_photos_repair_idx on repair_photos (repair_id);
+
 -- Ajustes privados (nunca salen en /api/site): números y claves de avisos.
 create table if not exists private_kv (
   k text primary key,

@@ -1,7 +1,7 @@
 // POST /api/admin — acciones del panel (requiere sesión). Cuerpo: {action, ...}.
 //   data · save {col,item} · delete {col,id} · status {id,status} · saleAdd {concept,amount,method}
 //   saleDel {id} · settings {settings} · upload {dataUrl}
-const { sql, send, readBody, isAdmin, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE, STAGES, rowRepair, str, notify } = require('./_lib');
+const { sql, send, readBody, isAdmin, query, rowItem, rowOrder, rowSale, loadContent, COLS, ID_RE, STAGES, rowRepair, str, notify } = require('./_lib');
 
 const DEF = require('../js/defaults.js');
 const METHODS = ['efectivo', 'transferencia', 'tarjeta'];
@@ -95,10 +95,34 @@ async function adminData() {
     // taller: todo lo abierto y lo cerrado de los últimos 120 días
     db`select * from repairs where status not in ('entregado', 'cancelado') or updated_at > now() - interval '120 days' order by created_at desc limit 3000`
   ]);
-  return Object.assign(content, { orders: orders.map(rowOrder), sales: sales.map(rowSale), repairs: repairs.map(rowRepair) });
+  return Object.assign(content, { orders: orders.map(rowOrder), sales: sales.map(rowSale), repairs: await withPhotos(db, repairs.map(rowRepair)) });
+}
+
+// Fotos del cliente de cada folio: solo los ids (la imagen se pide aparte con GET ?photo=<id>).
+async function withPhotos(db, reps) {
+  if (!reps.length) return reps;
+  let rows = [];
+  try { rows = await db`select id, repair_id from repair_photos where repair_id = any(${reps.map((r) => r.id)}) order by created_at`; } catch (e) { rows = []; }
+  const by = {}; rows.forEach((p) => { (by[p.repair_id] = by[p.repair_id] || []).push(p.id); });
+  return reps.map((r) => Object.assign(r, { photos: by[r.id] || [] }));
 }
 
 module.exports = async (req, res) => {
+  // GET /api/admin?photo=<id> — foto que mandó el cliente; solo con sesión del panel y nunca en caché compartida
+  if (req.method === 'GET') {
+    if (!isAdmin(req)) return send(res, 401, { error: 'Sesión expirada. Vuelve a entrar.' });
+    const id = String(query(req).photo || '');
+    if (!ID_RE.test(id)) return send(res, 400, { error: 'Foto no válida' });
+    try {
+      const r = await sql()`select mime, encode(data, 'base64') as b64 from repair_photos where id = ${id}`;
+      if (!r.length) return send(res, 404, { error: 'Esa foto ya se borró' });
+      const buf = Buffer.from(r[0].b64, 'base64');
+      res.statusCode = 200;
+      res.setHeader('Content-Type', r[0].mime); res.setHeader('Content-Length', buf.length);
+      res.setHeader('Cache-Control', 'private, no-store'); res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.end(buf);
+    } catch (e) { return send(res, 500, { error: 'No se pudo cargar la foto' }); }
+  }
   if (req.method !== 'POST') return send(res, 405, { error: 'Método no permitido' });
   if (!isAdmin(req)) return send(res, 401, { error: 'Sesión expirada. Vuelve a entrar.' });
   let b;
@@ -316,7 +340,7 @@ module.exports = async (req, res) => {
             values (${f.customer}, ${f.phone}, ${f.device}::jsonb, ${f.issue}, ${f.finalDiag}, ${f.quote}, ${f.quoteNote}, ${f.notes}, ${f.appt}, ${f.apptOk}, ${f.eta}, ${st}, ${hist}::jsonb, 'mostrador')
             returning *`;
         }
-        return send(res, 200, { repair: rowRepair(r[0]) });
+        return send(res, 200, { repair: (await withPhotos(db, [rowRepair(r[0])]))[0] });
       }
       case 'repairStage': {
         // Avanza o regresa la etapa y la anota en el historial (con nota opcional visible para el cliente).
@@ -327,7 +351,9 @@ module.exports = async (req, res) => {
         const r = await db`update repairs set status = ${st}, history = history || ${h}::jsonb, updated_at = now(),
           appt_ok = case when ${st} <> 'agendado' then true else appt_ok end where id = ${b.id} returning *`;
         if (!r.length) return send(res, 404, { error: 'Ese folio ya no existe' });
-        return send(res, 200, { repair: rowRepair(r[0]) });
+        // entregado: las fotos del cliente se borran (el técnico ya las guardó en su computadora si las necesita)
+        if (st === 'entregado') { try { await db`delete from repair_photos where repair_id = ${b.id}`; } catch (e) { console.error('fotos del', e.message); } }
+        return send(res, 200, { repair: (await withPhotos(db, [rowRepair(r[0])]))[0] });
       }
       case 'repairDel': {
         if (!ID_RE.test(String(b.id || ''))) return send(res, 400, { error: 'Folio no válido' });

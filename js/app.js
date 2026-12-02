@@ -22,6 +22,7 @@
     search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
     check: 'M20 6L9 17l-5-5',
     arrow: 'M5 12h14M13 6l6 6-6 6',
+    download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
     bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
     pin: 'M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
     clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
@@ -1340,10 +1341,10 @@
     return adminP || (adminP = new Promise((ok, bad) => {
       let css = Promise.resolve();
       if (!document.querySelector('link[data-admin-css]')) {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=6'; l.setAttribute('data-admin-css', '');
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=8'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=19'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=22'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }

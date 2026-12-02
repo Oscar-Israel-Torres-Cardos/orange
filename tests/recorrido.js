@@ -2,6 +2,7 @@
    node tests/recorrido.js [url]. Recorre portada, cotizador, tienda + pedido, asistente, novedades, panel y movimiento reducido,
    en computadora (1440 px) y celular (390 px). Falla si hay errores de JS o desborde horizontal. */
 const { chromium } = require('playwright');
+const path = require('path');
 const URL0 = process.argv[2] || 'http://localhost:4180';
 let fallas = 0;
 const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) fallas++; };
@@ -171,11 +172,25 @@ async function sitio(b, nombre, vp, extra) {
   ok(/En el taller se revisa/.test(await p.locator('.ch-diag').innerText()), 'diagnóstico con lo que se revisa en el taller');
   ok(await p.locator('.ch-diag').isVisible() && /Samsung/.test(await p.locator('.ch-diag').innerText()), 'diagnóstico base con el equipo');
   ok(await p.locator('#ch-list .ch-prods').count() === 0, 'sin sugerencias de productos durante el diagnóstico');
-  await p.click('.ch-diag [data-t="agenda"]'); await p.waitForTimeout(300);
+  // 2-dic: foto del equipo desde el chat (se reduce en el teléfono y le llega al técnico con el folio)
+  await p.setInputFiles('#ch-file', path.join(__dirname, 'foto-equipo.jpg')); await p.waitForTimeout(900);
+  ok(await p.locator('#ch-list .ch-m.u .ch-photo').count() === 1 && await p.locator('#ch-list .ch-m.u .ch-photo').evaluate((i) => i.naturalWidth > 0 && i.naturalWidth <= 1024), 'la foto se ve en la plática, ya reducida (máx. 1024 px)');
+  ok(/técnico/.test(await p.locator('#ch-list > .ch-m.b').last().innerText()), 'el asistente confirma que la foto le llega al técnico');
+  ok(await p.locator('#ch-list .ch-diag').count() === 1 && !/parece más|marca y modelo/.test(await p.locator('#ch-list > .ch-m.b').last().innerText()), 'la foto no repite el diagnóstico ni la pregunta');
+  ok(await p.locator('.ch-note').isVisible() && /contraseñas/.test(await p.locator('.ch-note').innerText()), 'aviso fijo de privacidad sobre la barra');
+  ok((await p.locator('.ch-cam .ch-camn').innerText().catch(() => '')) === '1/3', 'contador de fotos en la cámara (1/3)');
+  await p.setInputFiles('#ch-file', [path.join(__dirname, 'foto-equipo.jpg'), path.join(__dirname, 'foto-equipo.jpg'), path.join(__dirname, 'foto-equipo.jpg')]); await p.waitForTimeout(1500);
+  ok(await p.locator('#ch-list .ch-photo').count() === 3 && await p.locator('.ch-cam').getAttribute('aria-disabled') === 'true', 'varias fotos a la vez, con tope de 3 y cámara atenuada');
+  await p.locator('#ch-list .ch-phx').last().click(); await p.waitForTimeout(300);
+  ok(await p.locator('#ch-list .ch-photo').count() === 2 && (await p.locator('.ch-cam .ch-camn').innerText()) === '2/3' && await p.locator('.ch-cam').getAttribute('aria-disabled') === 'false', 'se puede quitar una foto antes del folio');
+  await p.locator('#ch-list .ch-diag [data-t="agenda"]').last().click(); await p.waitForTimeout(300);
   await p.fill('.ch-form [name="n"]', 'Prueba Folio'); await p.fill('.ch-form [name="p"]', '9991112233');
   await p.click('.ch-times button:has-text("Paso cuando pueda")'); await p.click('.ch-form [type="submit"]'); await p.waitForTimeout(900);
   const fol = (await p.locator('.ch-folio .fol').innerText().catch(() => '')).trim();
   ok(/^OR-\d{4}$/.test(fol), 'registra folio desde el asistente (' + fol + ')');
+  ok(/Tus 2 fotos/.test(await p.locator('.ch-folio').innerText()) && /Fotos%3A%202/.test(await p.locator('.ch-folio a[href*="wa.me"]').getAttribute('href')) && await p.locator('#ch-list .ch-phx').count() === 0, 'el folio y su WhatsApp dicen cuántas fotos llegaron');
+  { const n0 = await p.locator('#ch-list .ch-photo').count(); await p.setInputFiles('#ch-file', path.join(__dirname, 'foto-equipo.jpg')); await p.waitForTimeout(900);
+    ok(await p.locator('.ch-cam').getAttribute('aria-disabled') === 'true' && await p.locator('#ch-list .ch-photo').count() === n0, 'con el folio registrado ya no se aceptan fotos que no llegarían'); }
   ok(await p.locator('#ch-list > .ch-m:last-of-type .ch-prods').count() === 1 && await p.locator('#ch-list .ch-prods').count() === 1, 'productos sugeridos solo al final, después del folio');
   await p.click('.ch-folio a:has-text("rastreo")'); await p.waitForTimeout(1500);
   ok(/#\/rastreo\/[a-f0-9]{32}/.test(p.url()) && /Aún no recibimos/.test(await p.locator('.trk-card h2').innerText().catch(() => '')) && await p.locator('.trk-tl').count() === 0, 'la cita no se rastrea: avisa que se activa al dejar el equipo');
@@ -264,6 +279,17 @@ async function panel(b) {
   await p.fill('#r-quote', '850'); await p.fill('#r-final', 'Centro de carga dañado'); await p.click('[data-a="adm-rep-save"]'); await p.waitForTimeout(700);
   const pub = await p.evaluate((t) => fetch('/api/taller', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'rastrear', token: t }) }).then((r) => r.json()), tok);
   ok(pub.status === 'recibido' && pub.quote === 850 && pub.history.every((h) => h.s !== 'agendado'), 'etapa adelante y atrás; el cliente ve la etapa y la cotización, sin la cita');
+  // fotos del cliente: se ven en el folio y se borran al marcarlo «Entregado»
+  { const ph = await p.evaluate(() => (window.TF.DB.data.repairs.find((r) => (r.photos || []).length) || {}));
+    ok(!!ph.id, 'el folio del asistente trae la foto del cliente');
+    if (ph.id) {
+      await p.goto(URL0 + '/#/admin/taller/' + ph.id); await p.waitForTimeout(800);
+      ok(await p.locator('.rep-ph img').count() === ph.photos.length && await p.locator('.rep-ph img').first().evaluate((i) => i.complete && i.naturalWidth > 0) && await p.locator('.rep-ph a[download]').count() === ph.photos.length, 'fotos del cliente en el folio, con botón para descargar');
+      p.once('dialog', (d) => { ok(/Se borrar/.test(d.message()), 'aviso antes de entregar: se borran las fotos'); d.accept(); });
+      await p.click(`[data-a="adm-rep-stage"][data-s="entregado"]`); await p.waitForTimeout(900);
+      const st = await p.evaluate((u) => fetch(u, { cache: 'no-store' }).then((r) => r.status), '/api/admin?photo=' + ph.photos[0]);
+      ok(await p.locator('.rep-ph img').count() === 0 && st === 404, 'al entregar se borran las fotos');
+    } }
   await p.goto(URL0 + '/#/admin/taller/avisos'); await p.waitForTimeout(600);
   await p.click('[data-a="adm-nt-add"]'); await p.locator('.n-phone').last().fill('529991234567'); await p.locator('.n-key').last().fill('123456'); await p.click('[data-a="adm-nt-save"]'); await p.waitForTimeout(600);
   ok(/•••••56/.test(await p.locator('.n-key').last().getAttribute('placeholder')), 'avisos guardados sin mostrar la clave');

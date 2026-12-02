@@ -12,7 +12,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const HDRS = Object.assign({}, ...((require('../vercel.json').headers || []).filter((h) => h.source === '/(.*)').flatMap((h) => h.headers).map((h) => ({ [h.key]: h.value }))));
 let num = 100; const ORD = [];
 // taller simulado en memoria (folios, rastreo, avisos). IA=1 simula respuestas del asistente; sin IA=1, modo guiado.
-let rnum = 41; const REP = []; let NOTIFY = [];
+let rnum = 41; const REP = []; let NOTIFY = []; const PH = {}; let phn = 0; // fotos del cliente en memoria
 const firstName = (n) => { const w = String(n || '').trim().split(/\s+/); return (/^(don|doña|dona|sr|sra|srta|señor|señora|lic|ing|dr|dra|profe?|mtro|mtra)\.?$/i.test(w[0]) && w[1] ? w[0] + ' ' + w[1] : w[0]) || ''; };
 const folio = (n) => 'OR-' + String(n).padStart(4, '0');
 const pub = (r) => ({ folio: folio(r.num), name: firstName(r.customer), device: r.device, issue: r.issue, status: r.status === 'autorizacion' ? 'diagnostico' : r.status, history: r.history.filter((h) => h.s !== 'agendado' && h.s !== 'cancelado'), appt: r.appt, apptOk: r.apptOk, finalDiag: r.finalDiag || '', quote: r.quote == null ? null : r.quote, quoteNote: r.quoteNote || '', eta: r.eta || null, date: r.date, updated: r.updated, base: r.ai && r.ai.summary ? { summary: r.ai.summary, est: r.ai.est || '' } : null });
@@ -35,6 +35,13 @@ http.createServer((req, res) => {
       res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Contraseña incorrecta' }));
     }); return;
   }
+  // fotos del cliente (simuladas en memoria): GET /api/admin?photo=<id> solo con sesión
+  if (u.pathname === '/api/admin' && req.method === 'GET') {
+    if (!/vl_admin=1/.test(req.headers.cookie || '')) { res.writeHead(401, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Inicia sesión' })); }
+    const p = PH[u.searchParams.get('photo') || ''];
+    if (!p) { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Esa foto ya se borró' })); }
+    res.writeHead(200, { 'Content-Type': p.mime, 'Cache-Control': 'private, no-store' }); return res.end(p.buf);
+  }
   if (u.pathname === '/api/admin') {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
       let d = {}; try { d = JSON.parse(b || '{}'); } catch (e) {} const ok = (o) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
@@ -44,7 +51,7 @@ http.createServer((req, res) => {
         if (x.quote === '' || x.quote == null) x.quote = null; else x.quote = Number(x.quote);
         if (r) Object.assign(r, x, { updated: now }); else { r = Object.assign({ id: 'r' + (++rnum), num: rnum, folio: folio(rnum), token: require('crypto').randomBytes(16).toString('hex'), status: x.status || 'recibido', history: [{ s: x.status || 'recibido', at: now, note: '' }], channel: 'mostrador', date: now, updated: now, ai: null }, x, { id: 'r' + rnum }); REP.unshift(r); }
         return ok({ repair: r }); }
-      if (d.action === 'repairStage') { const r = REP.find((y) => y.id === d.id); if (!r) return ok({ error: 'no' }); r.status = d.status; r.history = r.history.concat([{ s: d.status, at: new Date().toISOString(), note: d.note || '' }]); if (d.status !== 'agendado') r.apptOk = true; return ok({ repair: r }); }
+      if (d.action === 'repairStage') { const r = REP.find((y) => y.id === d.id); if (!r) return ok({ error: 'no' }); r.status = d.status; if (d.status === 'entregado') { (r.photos || []).forEach((id) => delete PH[id]); r.photos = []; } r.history = r.history.concat([{ s: d.status, at: new Date().toISOString(), note: d.note || '' }]); if (d.status !== 'agendado') r.apptOk = true; return ok({ repair: r }); }
       if (d.action === 'repairDel') { const i = REP.findIndex((y) => y.id === d.id); if (i >= 0) REP.splice(i, 1); return ok({ ok: true }); }
       if (d.action === 'notifyGet') return ok({ list: NOTIFY.map((x) => ({ name: x.name, phone: x.phone, on: x.on, hasKey: true, keyEnd: String(x.key).slice(-2) })) });
       if (d.action === 'notifySave') { NOTIFY = (d.list || []).map((x) => Object.assign({}, x, { key: x.key || '123456' })); return ok({ ok: true, list: NOTIFY.map((x) => ({ name: x.name, phone: x.phone, on: x.on !== false, hasKey: true, keyEnd: String(x.key).slice(-2) })) }); }
@@ -58,6 +65,8 @@ http.createServer((req, res) => {
   }
   if (u.pathname === '/api/asistente' && req.method === 'POST') return body(req, (d) => {
     if (!process.env.IA) return jsend(res, 503, { fallback: true, error: 'Asistente en modo guiado.' });
+    const lastU = (d.messages || []).filter((x) => x.role === 'user').pop() || {};
+    if (Array.isArray(lastU.images) && lastU.images.length) return jsend(res, 200, { reply: 'En la foto se ve el cristal estrellado en la esquina. Parece daño en la pantalla (display o touch). ¿Qué marca y modelo es?', chips: ['iPhone 13', 'Samsung A54', 'No sé el modelo'], products: [], diag: null, ready: false });
     const m = (d.messages || []).filter((x) => x.role === 'user').map((x) => x.content).join(' ').toLowerCase();
     const listo = /iphone|samsung|xiaomi|motorola/.test(m) && /pantalla|carga|bater|micr/.test(m);
     jsend(res, 200, listo ? { reply: 'Por lo que me cuentas, parece daño en la pantalla (display o touch). Suele quedar en 1 a 2 horas. Te recomiendo una mica templada para protegerla. ¿Agendamos tu revisión?', chips: ['Agendar revisión', 'Tengo otra duda'], products: ['x2', 'x1'],
@@ -71,7 +80,11 @@ http.createServer((req, res) => {
       if (!/^\d{10}$/.test(phone)) return jsend(res, 400, { error: 'Escribe tu WhatsApp a 10 dígitos.' });
       const now = new Date().toISOString();
       const r = { id: 'r' + (++rnum), num: rnum, folio: folio(rnum), token: require('crypto').randomBytes(16).toString('hex'), customer: d.customer, phone, device: d.device || {}, issue: d.issue || '', ai: d.ai || null, appt: d.appt || null, apptOk: false, status: 'agendado', history: [{ s: 'agendado', at: now, note: '' }], finalDiag: '', quote: null, quoteNote: '', eta: null, notes: '', channel: 'asistente', date: now, updated: now };
-      REP.unshift(r); return jsend(res, 200, { folio: folio(r.num), token: r.token });
+      // fotos del asistente: mismas reglas que el servidor (JPEG/WebP, ≤ 350 KB, máx. 3)
+      r.photos = (Array.isArray(d.photos) ? d.photos : []).slice(0, 3).map((x) => /^data:(image\/(?:jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(x || ''))).filter(Boolean)
+        .map((mm) => ({ mime: mm[1], buf: Buffer.from(mm[2], 'base64') })).filter((p) => p.buf.length && p.buf.length <= 600000)
+        .map((p) => { const id = 'ph' + (++phn); PH[id] = p; return id; });
+      REP.unshift(r); return jsend(res, 200, { folio: folio(r.num), token: r.token, photos: (r.photos || []).length });
     }
     if (d.action === 'rastrear') {
       const r = d.token ? REP.find((x) => x.token === d.token) : REP.find((x) => x.num === Number(String(d.folio || '').replace(/\D/g, '')) && x.phone.slice(-4) === String(d.tel || ''));

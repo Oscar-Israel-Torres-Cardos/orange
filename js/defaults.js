@@ -119,6 +119,8 @@
         "asisCtaNote": "El asistente te pregunta el modelo, te da un diagnóstico base y agenda tu revisión. ¿Prefieres hablar con alguien?",
         "chatNew": "Nueva",
         "chatAgain": "Empezar otra consulta",
+        "chatPhOk": "¡Gracias! Llevas {n} de 3 fotos; le llegan al técnico junto con tu folio.",
+        "chatPhNote": "Puedes mandar hasta 3 fotos de tu equipo. Que no salgan contraseñas ni datos personales.",
         "chatSug": "Mientras tanto, por si te sirve para tu equipo:",
         "trkWait": "Aún no recibimos tu equipo",
         "trkWaitSub": "Tu folio se activa cuando lo dejes en el taller. Aquí verás cada avance.",
