@@ -1297,7 +1297,7 @@ html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibil
 
 /* ===================== Botones flotantes que no tapan contenido ===================== */
 .wa-fab,.asis{transition:opacity 220ms var(--ease-out),transform 260ms var(--ease-out),visibility 0s}
-html.fab-off .wa-fab,html.ftr-in .wa-fab{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
+html.fab-off .wa-fab,html.ftr-in .wa-fab,html.wa-near .wa-fab{opacity:0;transform:translateY(16px);visibility:hidden;pointer-events:none;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
 html.fab-off .asis:not(.open),html.ftr-in .asis:not(.open){opacity:0;transform:translateY(16px);visibility:hidden;transition:opacity 200ms ease,transform 260ms var(--ease-out),visibility 0s 220ms}
 html.fab-off .asis:not(.open) *,html.ftr-in .asis:not(.open) *{pointer-events:none}
 /* espacio al final para que lo último de la página nunca quede debajo de los botones */
@@ -1446,8 +1446,7 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 a.stat-fb{color:inherit}
 a.stat-fb span::after{content:" ↗";color:var(--accent)}
 @media (hover:hover) and (pointer:fine){a.stat-fb:hover{box-shadow:inset 0 0 0 1px var(--accent)}}
-/* pedido enviado: el número y la referencia que van en el WhatsApp, juntos; total centrado */
-.ord-ref{display:block;font-family:var(--f-mono);font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted);margin-top:2px}
+/* pedido enviado: total centrado */
 .drawer .done .tot{margin-left:auto;margin-right:auto;box-sizing:border-box}
 /* Novedades: Facebook al final de la lista (donde se piensa en «ver ofertas») */
 .news-fb{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 16px;margin-top:clamp(24px,3vw,36px);color:var(--muted)}
@@ -1557,3 +1556,7 @@ html.asis-on .asis-cart,html.ov-on .asis-cart,html.menu-open .asis-cart{opacity:
 @media (max-width:960px){.post{padding-bottom:110px}}
 /* con la burbuja del pedido a la vista, el globo «¿Te ayudo?» del asistente no sale (ocuparía el mismo lugar) */
 html:has(.asis-cart:not([hidden])) .asis-peek{display:none}
+
+/* pedido: aviso «Quitaste X · Deshacer» arriba de la lista (patrón de Amazon / Material snackbar en línea) */
+.ci-undo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;color:var(--muted);font-size:14px;border-bottom:1px solid var(--line)}
+.ci-undo b{color:var(--text);font-weight:700}

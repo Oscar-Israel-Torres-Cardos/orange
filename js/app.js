@@ -114,6 +114,8 @@
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2200);
   }
   TF.toast = toast;
+  // aviso solo para lectores de pantalla (región «polite» fija en la página: se lee aunque el pedido se vuelva a dibujar)
+  function announce(msg) { let r = $('#sr-live'); if (!r) { r = document.createElement('div'); r.id = 'sr-live'; r.className = 'sr'; r.setAttribute('aria-live', 'polite'); document.body.appendChild(r); } r.textContent = ''; setTimeout(() => { r.textContent = msg; }, 60); }
   // Diálogo abierto (ficha, carrito, aviso de privacidad): la página de atrás queda «inert» (sin foco ni lector
   // de pantalla), así el Tab no se escapa detrás del velo (QA-04). html.ov-on oculta el botón del asistente.
   function setInert(on) { const a = $('#app'); if (a) a.inert = !!on; document.documentElement.classList.toggle('ov-on', !!on); }
@@ -222,8 +224,11 @@
       return `<div class="ci"><img src="${img(p.img)}" alt=""><div class="t"><b>${esc(p.name)}</b><span>${money(p.price)} c/u</span></div>
         <div class="qty"><button data-a="qty" data-id="${i.id}" data-d="-1" aria-label="Menos">−</button><span>${i.q}</span><button data-a="qty" data-id="${i.id}" data-d="1" aria-label="Más" ${i.q >= p.stock ? `disabled title="Solo hay ${pzs(p.stock)}"` : ''}>+</button></div></div>`;
     }).join('');
+    // producto recién quitado: aviso arriba de la lista con «Deshacer» (desaparece al cerrar el pedido o con el siguiente cambio)
+    const un = TF._undo && findP(TF._undo.id);
+    const undo = un ? `<div class="ci-undo"><span>Quitaste <b>${esc(un.name)}</b></span><button type="button" class="btn-soft sm" data-a="undo-rm" aria-label="Deshacer: volver a agregar ${esc(un.name)}">Deshacer</button></div>` : '';
     d.innerHTML = `<header><h3>Tu pedido</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
-      <div class="items">${rows || `<div class="empty"><img src="${STK('duda')}" alt=""><b style="color:var(--text)">Tu pedido está vacío</b><span>Explora la tienda y agrega lo que necesitas.</span><a class="btn sm" href="#/tienda" data-a="close-cart">Ir a la tienda ${ic('arrow', 'ico-go')}</a></div>`}</div>
+      <div class="items">${undo}${rows || `<div class="empty"><img src="${STK('duda')}" alt=""><b style="color:var(--text)">Tu pedido está vacío</b><span>Explora la tienda y agrega lo que necesitas.</span><a class="btn sm" href="#/tienda" data-a="close-cart">Ir a la tienda ${ic('arrow', 'ico-go')}</a></div>`}</div>
       ${TF.cart.length ? `<footer>
         <div class="tot"><span>Total</span><span>${money(cartTotal())}</span></div>
         <input id="c-web" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
@@ -241,13 +246,15 @@
   try { if (history.state && history.state.ov) history.replaceState(null, '', location.href); } catch (e) {}
   function ovPush() { if (ovPushed) return; try { history.pushState({ ov: 1 }, '', location.href); ovPushed = true; } catch (e) {} }
   window.addEventListener('popstate', () => { if (ovBacking) { ovBacking = false; return; } if ($('#ov-modal.on') || $('#ov-cart.on')) closeOv(true); else ovPushed = false; });
-  function openCart() { ovPush(); TF._from = document.activeElement; renderCart(); $('#ov-cart').classList.add('on'); setInert(true); setTimeout(() => { const b = $('#drawer header button'); if (b) b.focus({ preventScroll: true }); }, 30); }
+  // al abrir el pedido se quita el aviso que ya estaba («Listo: … en tu pedido»): taparía el botón de enviar
+  function openCart() { TF._undo = null; const tt = $('#toast'); if (tt) { clearTimeout(toast._t); tt.classList.remove('on'); } ovPush(); TF._from = document.activeElement; renderCart(); $('#ov-cart').classList.add('on'); setInert(true); setTimeout(() => { const b = $('#drawer header button'); if (b) b.focus({ preventScroll: true }); }, 30); }
   // cierra modal y carrito y regresa el foco a donde estaba
   function closeOv(fromPop) { const back = fromPop !== true && ovPushed; ovPushed = false; if (back) { ovBacking = true; try { history.back(); } catch (e) { ovBacking = false; } } $('#ov-modal').classList.remove('on'); $('#ov-cart').classList.remove('on'); setInert(false); const f = TF._privFrom || TF._from; TF._privFrom = TF._from = null; const vis = (x) => x && x.focus && document.contains(x) && !x.hidden && x.offsetParent !== null; const g = vis(f) ? f : $('.hdr [data-a="open-cart"]') || $('#main'); if (g && g.focus) g.focus({ preventScroll: true }); }
   // Mensaje del pedido con los precios del catálogo (el servidor los vuelve a calcular al registrarlo).
   function orderMsg(name, note, num, ref) {
     const lines = TF.cart.map((i) => { const p = findP(i.id); return p ? `• ${i.q} x ${p.name} (${money(p.price)})` : ''; }).filter(Boolean).join('\n');
-    return `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.${num ? `\n*Pedido #${num}*` : ''}${ref ? `\n*Ref. ${ref}*` : ''}\n${lines}\n*Total: ${money(cartTotal())}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
+    // un solo identificador para el cliente y la tienda: la referencia (el número interno del pedido queda en el panel)
+    return `Hola, quiero hacer un pedido en ${S().name || 'Orange'}.${ref ? `\n*Pedido ${ref}*` : ''}\n${lines}\n*Total: ${money(cartTotal())}*\nNombre: ${name}${note ? '\nNotas: ' + note : ''}`;
   }
   // Un solo toque: el botón ES el enlace a WhatsApp (así iPhone y Android abren la app directo) y, en ese mismo
   // toque, el pedido se registra en segundo plano (keepalive: termina aunque el navegador pase a WhatsApp).
@@ -257,8 +264,8 @@
     TF.cart = []; TF._cname = ''; TF._cnote = ''; saveCart(); updateCartBadge();
     if (extra) DB.load(true).catch(() => {});
     const d = $('#drawer'); if (!d) return;
-    d.innerHTML = `<header><h3>Pedido enviado</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
-      <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || '¡Listo! Tu pedido va por WhatsApp.')}</b></p><p style="color:var(--muted)">${esc((extra ? extra.trim() + ' ' : '') + (S().texts.orderWa || ''))}</p></div>
+    d.innerHTML = `<header><h3>${TF._lastRef ? 'Pedido ' + esc(TF._lastRef) : 'Tu pedido'}</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
+      <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || 'Último paso: toca Enviar en WhatsApp')}</b></p><p style="color:var(--muted)">${esc((extra ? extra.trim() + ' ' : '') + (S().texts.orderWa || ''))}</p></div>
       <footer><a class="btn-soft block" id="wa-send" target="_blank" rel="noopener" href="${esc(waUrl(m))}">${ic('wa')} ${esc(S().texts.orderRetry || '¿No se abrió? Abrir WhatsApp')}</a></footer>`;
   }
   function sendOrder(e, el) {
@@ -273,13 +280,13 @@
     // referencia corta que va en el mensaje de WhatsApp y en las notas del pedido: la tienda los relaciona en el panel
     // (el número de pedido lo da el servidor después, y WhatsApp debe abrirse en el mismo toque para que el celular lance la app)
     const ref = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
-    const msg = orderMsg(name, note, null, ref); TF._lastMsg = msg;
+    const msg = orderMsg(name, note, null, ref); TF._lastMsg = msg; TF._lastRef = ref;
     if (el) el.href = waUrl(msg); // el navegador lee el href después de este manejador: abre WhatsApp con el pedido en el mismo toque
     // estadística: el pedido ya va a WhatsApp aunque el servidor tarde o falle (el listener en captura vio href="#")
     ST.add('wa', 'pedido'); ST.goal(); ST.flush();
     TF._sending = true;
     const items = TF.cart.map((i) => ({ id: i.id, q: i.q }));
-    const body = JSON.stringify({ customer: name, note: [note.slice(0, 285), 'Ref. ' + ref].filter(Boolean).join(' · ') /* la base acepta 300 caracteres */, website: ($('#c-web') || {}).value || '', items });
+    const body = JSON.stringify({ customer: name, note: [note.slice(0, 285), 'Pedido ' + ref].filter(Boolean).join(' · ') /* la base acepta 300 caracteres */, website: ($('#c-web') || {}).value || '', items });
     const ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 15000) : 0;
     fetch('/api/order', Object.assign({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body, credentials: 'same-origin', keepalive: true }, ac ? { signal: ac.signal } : {}))
       .then((r) => r.json().catch(() => ({})).then((j) => ({ r, j })))
@@ -287,8 +294,8 @@
         if (r.ok && j.num) {
           const m = orderMsg(name, note, j.num, ref);
           TF.cart = []; TF._cname = ''; TF._cnote = ''; saveCart(); updateCartBadge();
-          $('#drawer').innerHTML = `<header><h3>Pedido #${esc(j.num)} <small class="ord-ref">Ref. ${esc(ref)}</small></h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
-            <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || '¡Listo! Tu pedido va por WhatsApp.')}</b></p><p style="color:var(--muted)">${esc(S().texts.orderWa || '')}</p>
+          $('#drawer').innerHTML = `<header><h3>Pedido ${esc(ref)}</h3><button class="btn-soft sm" data-a="close-cart" aria-label="Cerrar">${ic('x')}</button></header>
+            <div class="items done"><img src="${STK('corazon')}" alt=""><p><b>${esc(S().texts.orderSent || 'Último paso: toca Enviar en WhatsApp')}</b></p><p style="color:var(--muted)">${esc(S().texts.orderWa || '')}</p>
             <div class="tot"><span>Total</span><span>${money(j.total)}</span></div></div>
             <footer><a class="btn-soft block" id="wa-send" target="_blank" rel="noopener" href="${esc(waUrl(m))}">${ic('wa')} ${esc(S().texts.orderRetry || '¿No se abrió? Abrir WhatsApp')}</a>
             <small style="color:var(--muted)">${esc(S().texts.orderNote || '')}</small></footer>`;
@@ -966,6 +973,17 @@
     window.addEventListener('scroll', () => { if (!tk) { tk = true; requestAnimationFrame(set); } }, { passive: true });
     if ('IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { es.forEach((e) => { ftrIn = e.isIntersecting; }); set(); }, { threshold: 0.05 }); TF.watchFtr = () => { io.disconnect(); const f = $('.ftr'); if (f) io.observe(f); }; }
   })();
+  // El botón verde de WhatsApp se esconde mientras haya otro botón o enlace de WhatsApp a la vista (tarjetas de la tienda,
+  // filas de contacto, «Pedir información» de una nota): ese ya hace lo mismo y así el flotante no tapa textos ni botones.
+  (() => {
+    if (!('IntersectionObserver' in window)) return;
+    const vis = new Set(), h = document.documentElement;
+    const io = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) vis.add(e.target); else vis.delete(e.target); }); h.classList.toggle('wa-near', vis.size > 0); }, { threshold: 0.6 });
+    // al volver a medir no se quita la clase: la primera respuesta del observador la ajusta (si no, el botón se asomaba un cuadro)
+    const scan = () => { io.disconnect(); vis.clear(); const m = $('#main'); const ls = m ? $$('a[href^="https://wa.me"]', m) : []; if (!ls.length) h.classList.remove('wa-near'); ls.forEach((a) => io.observe(a)); };
+    let t = 0; const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 120); });
+    TF.watchWa = () => { mo.disconnect(); scan(); const m = $('#main'); if (m) mo.observe(m, { childList: true, subtree: true }); };
+  })();
   // Pausar animaciones (WCAG 2.2.2): cinta, mascota flotando, carrusel y scroll suave. Se guarda en este navegador.
   const quieto = () => { try { return localStorage.getItem('tf_quieto') === '1'; } catch (e) { return false; } };
   TF.quieto = quieto;
@@ -1077,7 +1095,7 @@
     const post = key === 'noticia' && DB.data.posts.find((x) => x.id === arg);
     applySeo(post ? post.title : TITLES[key]);
     if (key === 'rastreo' && TF.taller) TF.taller.after(arg);
-    applyBgs(key); if (TF.watchFtr) TF.watchFtr(); document.documentElement.classList.remove('fab-off');
+    applyBgs(key); if (TF.watchFtr) TF.watchFtr(); if (TF.watchWa) TF.watchWa(); document.documentElement.classList.remove('fab-off');
     updateCartBadge(); initCarousel(); initRails(); fitHero(); measureTop(); asisPeek(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHero);
     if (TF._focusSearch) { TF._focusSearch = false; const q = $('#s-q'); if (q) setTimeout(() => q.focus({ preventScroll: true }), 650); }
     // estadística: una vista por página dibujada (no cuenta panel ni vista previa)
@@ -1112,6 +1130,12 @@
       case 'burger': { const o = $('#nav').classList.toggle('open'); el.setAttribute('aria-expanded', o); document.documentElement.classList.toggle('menu-open', o); if (TF.fx && TF.fx.lock) TF.fx.lock(o); break; }
       case 'open-cart': openCart(); break;
       case 'modal-cart': closeOv(); setTimeout(openCart, 260); break; // de la ficha al pedido: primero se cierra la ficha
+      case 'undo-rm': { const u = TF._undo; TF._undo = null; const ok = u && sellable(findP(u.id)) && !TF.cart.some((i) => i.id === u.id);
+        if (ok) { TF.cart.splice(Math.min(u.at, TF.cart.length), 0, { id: u.id, q: 1 }); saveCart(); updateCartBadge(); }
+        renderCart();
+        if (u && !ok) toast('Ese producto ya no está disponible');
+        // el foco regresa al «−» del producto que volvió (o a cerrar el pedido)
+        const f = (ok && $(`#drawer [data-a="qty"][data-id="${u.id}"][data-d="-1"]`)) || $('#drawer header button'); if (f) f.focus({ preventScroll: true }); break; }
       // «Ir a la tienda» dentro del carrito: se cierra sin regresar en el historial y se va a la tienda
       case 'close-cart': { const h = el.getAttribute('href'); if (el.tagName === 'A' && h && h.startsWith('#/')) { e.preventDefault(); ovPushed = false; closeOv(true); if (location.hash !== h) location.replace(h); } else closeOv(); break; }
       case 'close-modal': closeOv(); break;
@@ -1133,7 +1157,10 @@
         if (it) {
           const d = Number(el.dataset.d);
           if (d > 0 && p && it.q >= p.stock) { toast(`Solo hay ${pzs(p.stock)} de ${p.name}`); break; }
-          it.q += d; if (it.q <= 0) TF.cart = TF.cart.filter((i) => i.id !== id); saveCart(); updateCartBadge(); renderCart();
+          TF._undo = null;
+          it.q += d; if (it.q <= 0) { TF._undo = { id, at: TF.cart.indexOf(it) }; TF.cart = TF.cart.filter((i) => i.id !== id); }
+          saveCart(); updateCartBadge(); renderCart();
+          if (TF._undo) { const u = $('#drawer [data-a="undo-rm"]'); if (u) u.focus({ preventScroll: true }); announce(`Quitaste ${p ? p.name : 'el producto'} del pedido. Puedes deshacerlo.`); }
         }
         break;
       }
@@ -1287,7 +1314,7 @@
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/css/admin.css?v=5'; l.setAttribute('data-admin-css', '');
         css = new Promise((r) => { l.onload = r; l.onerror = r; }); document.head.appendChild(l);
       }
-      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=16'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
+      const js = new Promise((r, x) => { const sc = document.createElement('script'); sc.src = '/js/admin.js?v=17'; sc.onload = r; sc.onerror = () => { sc.remove(); x(new Error('admin')); }; document.head.appendChild(sc); });
       Promise.all([js, css]).then(ok, (e) => { adminP = null; bad(e); });
     }));
   }
