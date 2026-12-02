@@ -69,8 +69,8 @@ body.is-admin .cur{display:none}
 .kpis,.kpis[style]{grid-template-columns:1fr 1fr!important}
 .frm,.frm.qs{grid-template-columns:1fr}
 }
-.adm-side .logo-img{height:34px}
-.login .logo-img{height:52px}
+.adm-side .logo-img{height:46px;max-width:100%}
+.login .logo-img{height:76px;max-width:100%}
 .frm .fh{color:var(--muted);font-size:12px}
 .frm .grp{border-top:1px solid #2a2a2d;padding-top:12px;margin-top:4px}
 .frm .grp:first-child{border-top:0;padding-top:0;margin-top:0}
@@ -83,6 +83,7 @@ body.busy .ab{pointer-events:none;opacity:.7}
 .pick{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .pick-img{position:relative;flex:none;width:132px;height:92px;border-radius:12px;background:#0e0e0e;overflow:hidden;display:grid;place-items:center}
 .pick-img img,.pick-img video{width:100%;height:100%;object-fit:cover}
+.pick-img [hidden]{display:none!important}
 .pick-img.tp{background:repeating-conic-gradient(#2a2a2d 0 25%,#1c1c1e 0 50%) 0 0/16px 16px}
 .pick-img.tp img{object-fit:contain}
 .pick-img.vid video{object-fit:cover}

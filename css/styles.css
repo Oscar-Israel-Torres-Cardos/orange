@@ -79,7 +79,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .lt-txt:not(:has(small)){margin-top:calc(var(--lg)*.2)}
 .wm{font-family:'Orbitron',var(--f-display);font-weight:800;font-size:var(--lg,30px);letter-spacing:.06em;text-transform:uppercase;line-height:1;color:#fff;white-space:nowrap;margin-right:-.06em}
 .logo small{font-size:calc(var(--lg)*.30);color:#d9d6d2;margin-top:calc(var(--lg)*.22);font-weight:600;line-height:1.1;white-space:nowrap;text-align:justify;text-align-last:justify}
-.logo-img{display:block;height:44px;width:auto;max-width:200px;object-fit:contain}
+/* logo con imagen (subido en el panel): ocupa el lugar del logotipo de texto, con un resplandor naranja fijo (como la naranja).
+   Animación sutil: al pasar el puntero crece un poco y gira apenas; al presionar se hunde (solo transform, regla 5) */
+.logo-img{display:block;height:60px;width:auto;max-width:min(240px,46vw);object-fit:contain;transform-origin:30% 60%;
+  filter:drop-shadow(0 4px 14px color-mix(in srgb,var(--accent) 40%,transparent));transition:transform 400ms var(--ease-out)}
+.ftr .logo-img{height:clamp(84px,9vw,112px);max-width:100%}
+@media (max-width:960px){.hdr .logo-img{height:52px}}
+@media (max-width:420px){.hdr .logo-img{height:46px}}
+@media (hover:hover) and (pointer:fine){.hdr .logo:hover .logo-img{transform:scale(1.05) rotate(-2deg)}}
+.hdr .logo:active .logo-img{transform:scale(.97);transition-duration:120ms}
+.no-fx .logo-img{transition:none}
+.no-fx .hdr .logo:hover .logo-img{transform:none}
+@media (prefers-reduced-motion:reduce){.hdr .logo:hover .logo-img{transform:none}}
 @media (hover:hover) and (pointer:fine){.hdr .logo:hover .fruit{transform:rotate(-12deg)}}
 
 /* ---------- barra de progreso + intro + cortinilla ---------- */
