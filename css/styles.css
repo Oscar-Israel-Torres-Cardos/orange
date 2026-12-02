@@ -336,6 +336,10 @@ html.menu-open{overflow:hidden}
 .card h4{font-family:var(--f-display);font-weight:800;font-size:18px;line-height:1.15;cursor:pointer}
 .card .pr{font-family:var(--f-display);font-weight:900;font-size:22px;margin:4px 0 10px;font-variant-numeric:tabular-nums}
 .card .pr.ask{font-size:16px;color:#B8460A}
+.stk{font-size:12px;line-height:1.3;color:var(--ink-2);margin:-6px 0 10px;font-variant-numeric:tabular-nums}
+.stk.last{color:#B8460A;font-weight:700}
+.stk.m{margin:-4px 0 0;font-size:13px;color:var(--muted)}
+.stk.m.last{color:var(--accent)}
 .card .row{display:flex;gap:8px;margin-top:auto}
 .card .row .btn{flex:1;min-width:0}
 .card .row .btn-soft{width:44px;padding:0;flex:none}
@@ -545,7 +549,7 @@ html.lb-open{overflow:hidden}
 .lnk{text-decoration:underline;text-underline-offset:3px}
 
 /* asistente con la mascota (sustituye al botón flotante de WhatsApp) */
-.asis{position:fixed;right:clamp(14px,2vw,24px);bottom:clamp(14px,2vw,24px);z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none;transition:opacity 200ms ease,visibility 0s}
+.asis{position:fixed;right:clamp(14px,2vw,24px);bottom:calc(clamp(14px,2vw,24px) + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:12px;pointer-events:none;transition:opacity 200ms ease,visibility 0s}
 .asis-btn,.asis.open .asis-pop{pointer-events:auto}
 .menu-open .asis{opacity:0;visibility:hidden;transition:opacity 200ms ease,visibility 0s 200ms}
 .asis-btn{position:relative;width:66px;height:66px;border-radius:50%;background:linear-gradient(160deg,var(--glow),var(--accent) 60%,var(--hot));box-shadow:0 14px 34px -10px var(--accent),inset 0 1px 0 rgba(255,255,255,.5);display:grid;place-items:center;transition:transform 160ms var(--ease-out)}
@@ -973,13 +977,28 @@ html.is-vista #intro{display:none}
 html.ov-on .asis{opacity:0;visibility:hidden;pointer-events:none}
 
 /* D-13 barra «Ver pedido» en celular */
-.cart-bar{position:fixed;left:16px;right:90px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 18px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:15px;box-shadow:0 18px 34px -14px rgba(0,0,0,.6);transform:translateY(calc(100% + 32px));opacity:0;pointer-events:none;transition:transform 400ms var(--ease-drawer),opacity 200ms ease}
-.cart-bar.on{transform:none;opacity:1;pointer-events:auto}
-.cart-bar .cb-t{flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-.cart-bar .ico{width:20px;height:20px;flex:none}
-.cart-bar:active{transform:scale(.98)}
-html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar{opacity:0;pointer-events:none}
-@media (min-width:961px){.cart-bar{display:none}}
+/* burbuja del pedido: sencilla como la de WhatsApp y el asistente; solo el carrito y la cantidad, a un lado del asistente */
+.cart-bar{position:fixed;right:calc(clamp(14px,2vw,24px) + 78px);bottom:calc(clamp(14px,2vw,24px) + 5px + env(safe-area-inset-bottom));z-index:60;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);box-shadow:0 12px 28px -10px color-mix(in srgb,var(--accent) 75%,transparent),0 2px 6px rgba(0,0,0,.25);transform:translateY(16px);opacity:0;visibility:hidden;pointer-events:none;transition:transform 260ms var(--ease-out),opacity 200ms ease,visibility 0s 220ms}
+.cart-bar.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform 260ms var(--ease-out),opacity 200ms ease,visibility 0s}
+.cart-bar .ico{width:24px;height:24px}
+.cart-bar .cb-n{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#fff;color:#141417;font-size:11px;font-weight:800;line-height:20px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.cart-bar:active{transform:scale(.94)}
+.cart-bar:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.cart-bar.on:hover{transform:translateY(-2px)}}
+html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar,html.ftr-in .cart-bar{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(16px);transition:transform 260ms var(--ease-out),opacity 200ms ease,visibility 0s 220ms}
+/* al bajar se ocultan el encabezado, WhatsApp y el asistente: el pedido sigue a la mano y se recorre a la esquina */
+html.fab-off .cart-bar.on{transform:translateX(78px)}
+@media (max-width:640px){html.fab-off .cart-bar.on{transform:translateX(72px)}}
+html.no-fx.fab-off .cart-bar.on{transform:none}
+
+/* mismo corte que .asis-btn (60px en ≤640px) y misma base sin safe-area que .asis, para quedar alineada a su lado */
+@media (max-width:640px){.cart-bar{right:calc(clamp(14px,2vw,24px) + 72px);bottom:calc(clamp(14px,2vw,24px) + 2px + env(safe-area-inset-bottom))}}
+/* la cantidad del pedido «salta» al agregar: es el aviso (sin texto) */
+.cart-bar .cb-n.bump{animation:bump 450ms var(--ease-out)}
+.no-fx .cart-bar .cb-n.bump,.no-fx .ibtn .n.bump{animation:none}
+/* el globo «¿Te ayudo?» se recorre para no quedar debajo de la burbuja del pedido */
+html.cart-on .asis-peek{right:144px}
+@media (max-width:640px){html.cart-on .asis-peek{right:138px}}
 
 /* D-14 formulario del pedido con etiquetas visibles y error junto al campo */
 .drawer .fl{font-size:13px;font-weight:700;color:#d6d3cf;margin-bottom:-4px}
@@ -1037,7 +1056,7 @@ html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar{opacity:0;p
 /* D-22 movimiento reducido: sin desplazamientos, pero los cambios de estado conservan un fundido corto */
 @media (prefers-reduced-motion:reduce){
   .ov,.modal,.drawer,.toast,.cart-bar,.asis-pop,.nav,.nav a,.nav-wa{transition-property:opacity!important;transition-duration:150ms!important}
-  .cart-bar{transform:none}
+  .cart-bar,.cart-bar.on{transform:none}
   .toast{transform:translateX(-50%)}
 }
 
@@ -1053,7 +1072,6 @@ html.ov-on .cart-bar,html.menu-open .cart-bar,html.asis-on .cart-bar{opacity:0;p
 .wa-fab:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (hover:hover) and (pointer:fine){.wa-fab:hover{transform:translateY(-2px)}}
 html.ov-on .wa-fab,html.menu-open .wa-fab,html.asis-on .wa-fab{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease,visibility 0s 200ms}
-@media (max-width:960px){html.cart-on .wa-fab{opacity:0;visibility:hidden;pointer-events:none}}
 /* los botones flotantes no tapan lo último de cada página (p. ej. «Preguntar por WhatsApp» en Rastreo) */
 @media (max-width:720px){#app > main{padding-bottom:84px}}
 /* pedido enviado: el total con aire a los lados */
@@ -1385,14 +1403,18 @@ input[type="search"]::-webkit-search-cancel-button{filter:grayscale(1) brightnes
 /* el aviso no tapa la barra de guardar del panel ni el pie del carrito */
 body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){.toast,.toast.on{transform:translateX(-50%)}}
-.no-fx .wa-fab,.no-fx .asis{transition-property:opacity,visibility;transform:none!important}
+.no-fx .wa-fab,.no-fx .asis,.no-fx .cart-bar{transition-property:opacity,visibility;transform:none!important}
 .rr-pr .tbc{display:block;margin-top:2px}
 
 /* ===================== Menos fichas: el contenido va abierto sobre la página =====================
    Las tarjetas quedan solo para lo que es un objeto que lleva a más (productos, novedades, avisos del carrusel).
    Formularios, encabezados y bloques de información se ordenan con espacio, alineación y líneas finas. */
 /* anuncio del asistente: sección abierta con un brillo de fondo, sin marco */
-.ap-card{background:radial-gradient(60% 80% at 85% 40%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);box-shadow:none;border-radius:0;padding:clamp(8px,2vw,24px) 0;overflow:visible}
+.ap-card{background:none;box-shadow:none;border-radius:0;padding:clamp(8px,2vw,24px) 0;overflow:visible;isolation:isolate}
+/* el brillo va en una capa propia que se desvanece del todo antes de su orilla: ya no se ve cortado en recto */
+.ap-card::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:50%;left:72%;width:min(120%,1000px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent) 8%,transparent) 55%,transparent)}
+@media (max-width:900px){.ap-card::before{top:170px;left:50%;width:150%}}
+.sec.ap{overflow-x:clip}
 /* cotizador: los pasos van sobre la página; solo el resultado es una superficie (es la respuesta) */
 .diag-in{background:none;box-shadow:none;border-radius:0;padding:0}
 /* rastreo: el formulario sin caja */
@@ -1445,6 +1467,10 @@ body.is-admin .toast,html.ov-on .toast{bottom:calc(92px + env(safe-area-inset-bo
 #app > main:has(> .cta:last-child){padding-bottom:0}
 /* D-20: el arte del anuncio del asistente se funde con el fondo (sin borde de rectángulo) */
 .ap-art{-webkit-mask-image:radial-gradient(75% 75% at 60% 50%,#000 60%,transparent);mask-image:radial-gradient(75% 75% at 60% 50%,#000 60%,transparent)}
+/* la mascota está cortada a la cintura: su borde de abajo se desvanece (si no, queda una línea recta bajo el arte) */
+.ap-art{-webkit-mask-image:radial-gradient(75% 75% at 60% 50%,#000 60%,transparent),linear-gradient(#000 78%,transparent);-webkit-mask-composite:source-in;mask-image:radial-gradient(75% 75% at 60% 50%,#000 60%,transparent),linear-gradient(#000 78%,transparent);mask-composite:intersect}
+/* el halo detrás de la mascota cabe dentro del arte: si se sale, la máscara lo corta en recto arriba y abajo */
+.ap-glow{width:auto;height:84%;max-width:90%;bottom:7%}
 /* D-16: la cifra de seguidores lleva a Facebook */
 a.stat-fb{color:inherit}
 a.stat-fb span::after{content:" ↗";color:var(--accent)}

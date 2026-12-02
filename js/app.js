@@ -96,7 +96,9 @@
   const askPriceUrl = (p) => waUrl('Hola, ¿qué precio tiene ' + p.name + '?');
   Object.assign(TF, { ic, esc, money, S, waUrl, $, $$, fmtDate, safeUrl, fresh, img, okImg, logoHtml, T: (k) => T(k), STK: (n) => STK(n), findP: (id) => findP(id), forDev: (d) => forDev(d), repIc: (p) => repIc(p), facLink: (f) => facLink(f) });
 
-  function toast(msg) {
+  // Avisos breves (palabras de acción). quiet = sin aviso visible: solo se anuncia al lector de pantalla.
+  function toast(msg, quiet) {
+    if (quiet) { const l = $('#sr-live'); if (l) { l.textContent = ''; setTimeout(() => { l.textContent = msg; }, 50); } return; }
     const t = $('#toast'); t.textContent = msg; t.classList.add('on');
     clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2200);
   }
@@ -177,21 +179,30 @@
   function addToCart(id, q) {
     const p = findP(id); if (!sellable(p)) return;
     const it = TF.cart.find((i) => i.id === id);
-    const want = (it ? it.q : 0) + (q || 1);
+    const had = it ? it.q : 0, want = had + (q || 1);
     const qty = Math.min(want, p.stock);
     if (it) it.q = qty; else TF.cart.push({ id, q: qty });
     saveCart(); updateCartBadge();
     // el encabezado se oculta al bajar: al agregar algo vuelve a mostrarse para que se vea el carrito
     const hd = $('.hdr'); if (hd) hd.classList.remove('hide');
-    const bn = $('#cart-n'); if (bn) { bn.classList.remove('bump'); void bn.offsetWidth; bn.classList.add('bump'); }
-    toast(qty < want ? `Solo hay ${p.stock} disponibles de ${p.name}` : `Listo: ${p.name} en tu pedido`);
+    $$('#cart-n, #cart-bar .cb-n').forEach((bn) => { bn.classList.remove('bump'); void bn.offsetWidth; bn.classList.add('bump'); });
+    // agregado: el número de la burbuja salta (sin texto); solo se avisa si no alcanzaron las piezas
+    if (qty < want) toast(maxMsg(p, qty > had)); else toast('Agregado al pedido', true);
+    // el botón de la tarjeta confirma un momento «✓ Agregado» (como Mercado Libre/Amazon): el cliente ve que sí entró
+    if (qty > had) $$(`.card [data-a="add"][data-id="${CSS.escape(String(id))}"]`).forEach((b) => {
+      clearTimeout(b._ok); if (!b._txt) b._txt = b.innerHTML;
+      b.innerHTML = `${ic('check')} Agregado`; b.classList.add('ok');
+      b._ok = setTimeout(() => { b.innerHTML = b._txt; b._txt = null; b.classList.remove('ok'); }, 1600);
+    });
   }
+  // aviso cuando ya no caben más piezas: dice qué pasó, no solo un número
+  const maxMsg = () => 'No hay más piezas';
   function updateCartBadge() {
     const c = cartCount(), n = $('#cart-n'); if (n) { n.textContent = c; n.style.display = c ? 'grid' : 'none'; }
-    // barra «Ver pedido» (celular, tienda y portada): siempre a la mano aunque el encabezado se oculte al bajar
+    // burbuja del pedido (tienda y portada, celular y computadora): siempre a la mano aunque el encabezado se oculte al bajar
     const b = $('#cart-bar');
     document.documentElement.classList.toggle('cart-on', !!b && c > 0);
-    if (b) { b.classList.toggle('on', c > 0); b.setAttribute('aria-hidden', c > 0 ? 'false' : 'true'); b.tabIndex = c > 0 ? 0 : -1; const t = $('.cb-t', b); if (t) t.textContent = `Ver pedido · ${c} · ${money(cartTotal())}`; }
+    if (b) { b.classList.toggle('on', c > 0); b.setAttribute('aria-hidden', c > 0 ? 'false' : 'true'); b.tabIndex = c > 0 ? 0 : -1; const t = $('.cb-n', b); if (t) t.textContent = c > 99 ? '99+' : c; b.setAttribute('aria-label', `Ver pedido: ${c} ${c === 1 ? 'producto' : 'productos'}, ${money(cartTotal())}`); }
   }
   function renderCart() {
     const d = $('#drawer');
@@ -245,12 +256,12 @@
   }
   function sendOrder(e, el) {
     const stop = () => { if (e) e.preventDefault(); };
-    if (TF.enVista && TF.enVista()) { stop(); toast('En la vista previa no se envían pedidos. Pruébalo en la página normal.'); return; }
+    if (TF.enVista && TF.enVista()) { stop(); toast('Vista previa: no se envía'); return; }
     const name = ($('#c-name').value || '').trim();
     if (!name) { stop(); const ni = $('#c-name'), er = $('#c-name-err'); ni.setAttribute('aria-invalid', 'true'); if (er) er.hidden = false; ni.focus(); return; }
     const note = ($('#c-note').value || '').trim();
     const before = cartCount(); cleanCart();
-    if (!TF.cart.length || cartCount() !== before) { stop(); renderCart(); toast('Algunos productos cambiaron de disponibilidad. Revisa tu pedido.'); return; }
+    if (!TF.cart.length || cartCount() !== before) { stop(); renderCart(); toast('Revisa tu pedido'); return; }
     if (TF._sending) { stop(); return; }
     // referencia corta que va en el mensaje de WhatsApp y en las notas del pedido: la tienda los relaciona en el panel
     // (el número de pedido lo da el servidor después, y WhatsApp debe abrirse en el mismo toque para que el celular lance la app)
@@ -294,7 +305,7 @@
       <img src="${img(p.img)}" alt="${esc(p.name)}">
       <div class="bd"><span class="kicker">${esc(p.cat)}</span><h3>${esc(p.name)}</h3>
         <div class="mp" style="font-size:${p.price > 0 ? 40 : 26}px">${p.price > 0 ? money(p.price) : 'Consultar precio'}</div>
-        <p class="md">${esc(p.desc)}</p>
+        ${stockTxt(p, 'm')}<p class="md">${esc(p.desc)}</p>
         ${p.stock <= 0 ? '<p class="y">Agotado por ahora. Pregúntanos cuándo llega.</p>' : ''}
         ${p.price > 0 ? `<div class="m-row"><div class="qty"><button data-a="mq" data-d="-1" aria-label="Menos">−</button><span id="mq">1</span><button data-a="mq" data-d="1" aria-label="Más">+</button></div>
           <button class="btn" data-a="add-modal" data-id="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>${ic('cart')} Agregar al pedido</button></div>` : ''}
@@ -551,10 +562,17 @@
   }
 
   /* tienda */
+  /* existencias discretas bajo el precio (como Mercado Libre): «5 disponibles», «Último disponible» */
+  function stockTxt(p, cls) {
+    const n = Number(p.stock);
+    // existencia sin confirmar en el panel: no se publica un número que nadie revisó
+    if (p.stockPending || !Number.isFinite(n) || n <= 0) return '';
+    return `<p class="stk${n === 1 ? ' last' : ''}${cls ? ' ' + cls : ''}">${n === 1 ? 'Último disponible' : `${n} disponibles`}</p>`;
+  }
   function prodCard(p) {
     const out = p.stock <= 0;
     return `<div class="card ${out ? 'out' : ''}" data-r><div class="ph" data-a="open-product" data-id="${p.id}" role="button" tabindex="0" aria-label="Ver ${esc(p.name)}">${out ? '<span class="new sold">Agotado</span>' : p.isNew ? '<span class="new">Nuevo</span>' : ''}<img src="${img(p.img)}" alt="${esc(p.name)}" loading="lazy"><span class="ph-cta">${ic('plus')}</span></div>
-      <div class="bd"><span class="cat">${esc(p.cat)}</span><h4 data-a="open-product" data-id="${p.id}">${esc(p.name)}</h4><div class="pr${p.price > 0 ? '' : ' ask'}">${p.price > 0 ? money(p.price) : 'Consultar precio'}</div>
+      <div class="bd"><span class="cat">${esc(p.cat)}</span><h4 data-a="open-product" data-id="${p.id}">${esc(p.name)}</h4><div class="pr${p.price > 0 ? '' : ' ask'}">${p.price > 0 ? money(p.price) : 'Consultar precio'}</div>${stockTxt(p)}
       <div class="row">${p.price > 0 ? `<button class="btn sm" data-a="add" data-id="${p.id}" ${out ? 'disabled' : ''}>${ic('cart')} ${out ? 'Agotado' : 'Agregar'}</button>` : `<a class="btn sm" target="_blank" rel="noopener" href="${askPriceUrl(p)}">${ic('wa')} Consultar</a>`}
       <a class="btn-soft sm" target="_blank" rel="noopener" title="Pedir información" aria-label="Pedir información de ${esc(p.name)} por WhatsApp" href="${esc(waUrl('Hola, quiero información de: ' + p.name))}">${ic('wa')}</a></div></div></div>`;
   }
@@ -969,7 +987,7 @@
       <div><h5 class="mono">Visítanos</h5><p>${esc(s.address)}${s.addressRef ? `<br><span>${esc(s.addressRef)}</span>` : ''}</p>${waRows().map(([n, l, rep, msg]) => `<a class="y" target="_blank" rel="noopener" href="${esc(waUrl(msg, rep))}">WhatsApp ${esc(l.toLowerCase())} · <span class="nowrap">${esc(n)}</span></a>`).join('')}${s.waOnly ? `<p><span>${esc(s.waOnly)}</span></p>` : ''}${s.payments ? `<p><span>${esc(s.payments)}</span></p>` : ''}${safeUrl(s.instagram) ? `<a target="_blank" rel="noopener" href="${esc(safeUrl(s.instagram))}">Instagram</a>` : ''}</div></div>
       <div class="ftr-mid"><div class="ftr-word" aria-hidden="true">${esc(s.name || 'Orange')}</div>${(() => { const u = okImg((s.art || {}).footer); return u ? `<img class="ftr-m" src="${esc(u)}"${/^assets\/mascota\/mascota-celular\.webp(\?v=\d+)?$/.test(u) ? ` srcset="${fresh('assets/mascota/mascota-celular-272.webp')} 272w, ${esc(u)} 543w" sizes="(max-width: 640px) 82px, 158px"` : ''} alt="" aria-hidden="true" loading="lazy" decoding="async">` : ''; })()}</div>
       <div class="ftr-bot"><span>© ${new Date().getFullYear()} ${esc(s.name)}</span>${String((s.footer || {}).privacy || '').trim() ? '<button type="button" class="lnk" data-a="privacidad">Aviso de privacidad</button>' : ''}<button type="button" class="lnk" data-a="quieto" aria-pressed="${quieto()}">${quieto() ? 'Activar animaciones' : 'Pausar animaciones'}</button><a href="#/admin">Acceso administrador</a></div></div></footer>
-    ${shop && (route === 'home' || route === 'tienda') ? `<button type="button" class="cart-bar" id="cart-bar" data-a="open-cart" aria-hidden="true" tabindex="-1">${ic('cart')}<span class="cb-t">Ver pedido</span>${ic('arrow')}</button>` : ''}
+    ${shop && (route === 'home' || route === 'tienda') ? `<button type="button" class="cart-bar" id="cart-bar" data-a="open-cart" aria-hidden="true" tabindex="-1" aria-label="Ver pedido">${ic('cart')}<span class="cb-n">0</span></button>` : ''}
     <a class="wa-fab" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" href="${esc(route === 'rastreo' ? waUrl(`Hola, quiero saber cómo va mi reparación.`, true) : route === 'tienda'
       ? waUrl(`Hola, vengo de la página de ${S().name || 'Orange'}. Busco un accesorio.`)
       : waUrl(`Hola, vengo de la página de ${S().name || 'Orange'}. Quiero cotizar una reparación.`, true))}">${ic('wa')}</a>
@@ -1103,13 +1121,13 @@
       case 'quieto': { let q = !quieto(); try { localStorage.setItem('tf_quieto', q ? '1' : '0'); } catch (_) { q = false; } toast(q ? 'Animaciones en pausa' : 'Animaciones activadas');
         // si hay algo escrito en un campo no se recarga (se perdería): se aplica lo que se puede y lo demás al recargar
         const typed = $$('input:not([type=hidden]):not([type=checkbox]), textarea').some((f) => f.value && f.value.trim());
-        if (typed) { document.documentElement.classList.toggle('no-fx', q); toast(q ? 'Animaciones en pausa (completo al recargar la página)' : 'Animaciones activadas al recargar la página'); break; }
+        if (typed) { document.documentElement.classList.toggle('no-fx', q); toast(q ? 'Animaciones en pausa' : 'Animaciones activadas'); break; }
         try { sessionStorage.setItem('tf_qfocus', '1'); } catch (_) {} setTimeout(() => location.reload(), 500); break; }
       case 'qty': {
         const it = TF.cart.find((i) => i.id === id), p = findP(id);
         if (it) {
           const d = Number(el.dataset.d);
-          if (d > 0 && p && it.q >= p.stock) { toast(`Solo hay ${p.stock} disponibles`); break; }
+          if (d > 0 && p && it.q >= p.stock) { toast(maxMsg(p)); break; }
           it.q += d; if (it.q <= 0) TF.cart = TF.cart.filter((i) => i.id !== id); saveCart(); updateCartBadge(); renderCart();
         }
         break;

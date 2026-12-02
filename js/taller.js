@@ -397,7 +397,7 @@
       device: { type: d.type || C.g.dev || 'Otro', brand: d.brand || '', model: d.model || (C.g.model && C.g.model !== 'Modelo por confirmar' ? C.g.model : '') },
       appt: A.t && A.t !== 'libre' ? A.t : null,
       ai: C.diag ? Object.assign({}, C.diag, { mode: C.mode, products: (C.sug && C.sug.length ? C.sug : (C.m.slice().reverse().find((m) => m.products && m.products.length) || {}).products) || [] }) : null });
-    if (!r.ok) { btn.disabled = false; btn.textContent = 'Registrar mi folio'; TF.toast(r.j.error || 'No pudimos registrar tu folio. Inténtalo de nuevo.'); return; }
+    if (!r.ok) { btn.disabled = false; btn.textContent = 'Registrar mi folio'; TF.toast(r.j.error || 'No se registró. Intenta de nuevo'); return; }
     saveFolio({ folio: r.j.folio, token: r.j.token, at: new Date().toISOString() });
     if (C !== conv) return; // empezó otra plática mientras se registraba: el folio queda guardado en «Mis folios»
     C.m.forEach((m) => { if (m.form) delete m.form; });
@@ -544,7 +544,7 @@
     else if (f.dataset.t === 'track') {
       const n = f.f.value.replace(/\D/g, ''), t = f.t.value.replace(/\D/g, '');
       if (!n) { TF.toast('Escribe tu folio'); f.f.focus(); return; }
-      if (!/^\d{4}$/.test(t)) { TF.toast('Escribe los últimos 4 dígitos de tu teléfono'); f.t.focus(); return; }
+      if (!/^\d{4}$/.test(t)) { TF.toast('Faltan 4 dígitos del teléfono'); f.t.focus(); return; }
       track({ folio: n, tel: t });
     }
   });

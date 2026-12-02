@@ -50,11 +50,11 @@ module.exports = async (req, res) => {
         if (Number.isFinite(t) && t > now + 15 * 60e3 && t < now + 31 * 864e5) appt = new Date(t).toISOString();
       }
       const ok = await db`select rate_hit('folio', ${ip}, 5, 60) as ok`;
-      if (!ok[0].ok) return send(res, 429, { error: 'Ya registraste varios equipos seguidos. Escríbenos por WhatsApp y te ayudamos.' });
+      if (!ok[0].ok) return send(res, 429, { error: 'Varios registros seguidos. Escríbenos por WhatsApp' });
       // tope global contra abuso desde muchas conexiones: 60 folios GUARDADOS en la última hora (cuentan los reales, no los
       // intentos). Un taller de pueblo registra unos pocos al día: nunca estorba al uso normal.
       const recent = await db`select count(*)::int as n from repairs where created_at > now() - interval '60 minutes'`;
-      if (recent[0].n >= 60) return send(res, 429, { error: 'Estamos recibiendo muchos registros. Escríbenos por WhatsApp y te ayudamos.' });
+      if (recent[0].n >= 60) return send(res, 429, { error: 'Muchos registros ahora. Escríbenos por WhatsApp' });
       const ai = cleanAi(b.ai);
       const hist = JSON.stringify([{ s: 'agendado', at: new Date().toISOString(), note: '' }]);
       const r = await db`insert into repairs (customer, phone, device, issue, ai, appt, history, ip_hash)
@@ -95,6 +95,6 @@ module.exports = async (req, res) => {
     return send(res, 400, { error: 'Acción no válida' });
   } catch (e) {
     console.error('taller', e);
-    return send(res, 500, { error: 'No pudimos completar la solicitud. Inténtalo de nuevo o escríbenos por WhatsApp.' });
+    return send(res, 500, { error: 'No se pudo. Intenta de nuevo o escríbenos por WhatsApp' });
   }
 };
