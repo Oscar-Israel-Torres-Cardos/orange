@@ -113,10 +113,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 /* el desenfoque va en ::before: un backdrop-filter en .hdr encerraría al menú fijo de celular dentro del encabezado */
 .hdr::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(11,11,13,.72);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);box-shadow:0 1px 0 var(--line);opacity:0;transition:opacity 300ms ease;pointer-events:none}
 .hdr.scrolled::before{opacity:1}
-.hdr:has(.nav.open),.hdr:focus-within{transform:none}
 html.menu-open{overflow:hidden}
 .rv-wait{transition:none!important}
 .hdr.hide{transform:translateY(-105%)}
+/* va después de .hdr.hide y con la misma clase: antes perdía por orden y el teclado no hacía salir el encabezado escondido */
+.hdr.hide:has(.nav.open),.hdr.hide:has(:focus-visible){transform:none}
 .nav{display:flex;gap:4px;margin:0 auto}
 .nav a{position:relative;padding:10px 14px;font-weight:600;font-size:15px;color:#dedbd7;border-radius:999px;transition:color 200ms ease,background-color 200ms ease}
 .nav a::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform 300ms var(--ease-out)}
@@ -1575,9 +1576,9 @@ html.asis-on .asis-cart,html.ov-on .asis-cart,html.menu-open .asis-cart{opacity:
 .asis-cart .ico{width:24px;height:24px}
 .asis-cart .ac-n{top:-2px;right:-2px;background:#fff;color:#141417;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 html.fab-off .asis-cart,html.ftr-in .asis-cart{translate:0 16px}
-html:has(.hdr.hide:not(:focus-within)) .asis-cart:not([hidden]){opacity:1;visibility:visible;pointer-events:auto;translate:none;transition:translate 260ms var(--ease-out),opacity 200ms ease,visibility 0s}
+html:has(.hdr.hide):not(:has(.hdr :focus-visible)) .asis-cart:not([hidden]){opacity:1;visibility:visible;pointer-events:auto;translate:none;transition:translate 260ms var(--ease-out),opacity 200ms ease,visibility 0s}
 html.asis-on .asis-cart,html.ov-on .asis-cart,html.menu-open .asis-cart{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
-@media (hover:hover) and (pointer:fine){.asis-cart:hover{background:var(--accent)}html:has(.hdr.hide:not(:focus-within)) .asis-cart:not([hidden]):hover{translate:0 -2px}}
+@media (hover:hover) and (pointer:fine){.asis-cart:hover{background:var(--accent)}html:has(.hdr.hide):not(:has(.hdr :focus-visible)) .asis-cart:not([hidden]):hover{translate:0 -2px}}
 .asis-cart:focus-visible{outline:3px solid #fff;outline-offset:3px}
 /* sin efectos / movimiento reducido: la burbuja solo aparece con fundido, sin desplazarse */
 html.no-fx .asis-cart,html.no-fx .asis-cart:hover{translate:none!important;scale:none}

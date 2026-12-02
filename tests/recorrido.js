@@ -97,6 +97,19 @@ async function sitio(b, nombre, vp, extra) {
   ok(await p.locator('#asis-cart').isVisible() && await p.locator('#asis-cart-n').innerText() === '2' && /2 piezas/.test(await p.locator('#asis-cart').getAttribute('aria-label')), 'al esconderse el encabezado sale la burbuja del pedido con su número');
   await p.click('#asis-cart'); await p.waitForTimeout(500);
   ok(await p.locator('#ov-cart').evaluate((e) => e.classList.contains('on')) && await p.locator('#asis-cart').isHidden(), 'la burbuja abre el pedido y se esconde mientras está abierto');
+  // error reportado (dic-2026): al cerrar el pedido el foco quedaba en el encabezado y la burbuja no volvía
+  await p.locator('#drawer header [data-a="close-cart"]').click(); await p.waitForTimeout(500);
+  ok(await p.locator('#asis-cart').isVisible(), 'al cerrar el pedido la burbuja regresa');
+  for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, -300); await p.waitForTimeout(120); }
+  await p.waitForTimeout(400);
+  for (let k = 0; k < 6; k++) { await p.mouse.wheel(0, 300); await p.waitForTimeout(120); }
+  await p.waitForTimeout(600);
+  ok(await p.locator('#asis-cart').isVisible(), 'después de subir y bajar la burbuja vuelve a salir');
+  // con teclado, el encabezado escondido sale al recibir el foco (antes .hdr.hide ganaba por orden)
+  await p.focus('.hdr .logo'); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); await p.waitForTimeout(400);
+  ok(await p.evaluate(() => !!document.activeElement.closest('.hdr') && document.querySelector('.hdr').classList.contains('hide') && document.querySelector('.hdr').getBoundingClientRect().bottom > 10), 'con Tab el encabezado escondido vuelve a verse');
+  await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(500);
+  await p.click('#asis-cart'); await p.waitForTimeout(500);
   { const n0 = await p.locator('#drawer .ci').count(); await p.locator('#drawer [data-a="qty"][data-d="-1"]').first().click(); await p.waitForTimeout(300);
     ok(await p.locator('#drawer .ci').count() === n0 - 1 && /Quitaste/.test(await p.locator('#drawer .ci-undo').innerText()), 'al quitar un producto aparece «Deshacer»');
     await p.click('#drawer [data-a="undo-rm"]'); await p.waitForTimeout(300);
@@ -123,7 +136,9 @@ async function sitio(b, nombre, vp, extra) {
   await p.keyboard.press('Escape');
 
   // producto sin precio: modal con «Consultar precio»
-  // asistente
+  // asistente (antes se sube: al bajar, el asistente se esconde)
+  for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, -400); await p.waitForTimeout(120); }
+  await p.waitForTimeout(500);
   await p.click('.asis-btn'); await p.waitForTimeout(300);
   ok(await p.locator('.asis').evaluate((e) => e.classList.contains('open')), 'abre asistente');
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
